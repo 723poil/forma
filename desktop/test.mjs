@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { _electron as electron } from 'playwright-core'
+const profile = mkdtempSync(join(tmpdir(), 'forma-desktop-'))
+const contents = resolve(process.argv[2] || 'dist/mac-arm64/Forma.app', 'Contents')
+const executablePath = join(contents, 'MacOS/Forma')
+const env = { ...process.env, FORMA_HOME: profile }
+delete env.FORMA_PROJECT
+delete env.FORMA_COPY
+const command = join(profile, 'forma')
+symlinkSync(join(contents, 'Resources/runtime/forma'), command)
+const cli = (...args) => JSON.parse(execFileSync(command, args, { env, cwd: profile, encoding: 'utf8' }))
+console.log(profile)
+let origin
+for (const round of [1, 2]) {
+  const app = await electron.launch({ executablePath, env, timeout: 20000 })
+  try {
+    const page = await app.firstWindow({ timeout: 15000 })
+    page.setDefaultTimeout(8500)
+    page.on('pageerror', console.error)
+    await page.locator('.project .trigger').waitFor()
+    const url = new URL(page.url()).origin
+    assert.equal((await fetch(url + '/api/document')).status, 403)
+    assert.equal(await page.evaluate(() => typeof window.require), 'undefined')
+    if (round === 1) {
+      origin = url
+      const window = await app.browserWindow(page)
+      const frame = await window.evaluate((w) => [
+        w.getBounds(),
+        w.getContentBounds(),
+        w.getWindowButtonPosition(),
+      ])
+      assert.equal(frame[0].height, frame[1].height)
+      assert.deepEqual(frame[2], { x: 18, y: 21 })
+      for (const width of [760, 1061, 1440]) {
+        await window.evaluate((w, x) => w.setSize(x, 800), width)
+        await page.waitForFunction((x) => innerWidth === x, width)
+        const metrics = await page.locator('header').evaluate((h) => {
+          const buttons = [...h.querySelectorAll('button')].filter((b) => b.offsetWidth && !b.disabled)
+          return {
+            height: h.offsetHeight,
+            drag: getComputedStyle(h).getPropertyValue('app-region'),
+            first: buttons[0].getBoundingClientRect().left,
+            blocked: buttons
+              .filter((b) => {
+                const r = b.getBoundingClientRect()
+                return (
+                  !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) ||
+                  getComputedStyle(b).getPropertyValue('app-region') !== 'no-drag'
+                )
+              })
+              .map((b) => b.title || b.textContent),
+          }
+        })
+        console.log(width, metrics)
+        assert.equal(metrics.height, 56)
+        assert.equal(metrics.drag, 'drag')
+        assert(metrics.first >= 94)
+        assert.deepEqual(metrics.blocked, [])
+        await page.getByTitle('명령 검색', { exact: true }).first().click()
+        await page.locator('.dialog').waitFor()
+        await page.keyboard.press('Escape')
+        await page.locator('.dialog').waitFor({ state: 'hidden' })
+        await page.locator('header .primary').click()
+        await page.locator('.dialog').waitFor()
+        await page.keyboard.press('Escape')
+        await page.locator('.dialog').waitFor({ state: 'hidden' })
+        await page.screenshot({ path: join(profile, 'editor-' + width + '.png'), scale: 'css' })
+      }
+      await page.locator('.project .trigger').click()
+      await page.getByText('문서 이름 변경', { exact: true }).click()
+      await page.locator('.dialog input').fill('데스크톱 확인')
+      const saved = page.waitForResponse(
+        (r) => r.request().method() === 'PUT' && r.url().includes('api/document'),
+      )
+      await page.locator('.dialog input').press('Enter')
+      assert.equal((await saved).status(), 200)
+      assert.equal(cli('get').name, '데스크톱 확인')
+      await page.getByTitle('CLI 공개 설정', { exact: true }).first().click()
+      await page.getByRole('switch', { name: '프로젝트 관리' }).click()
+      await page.getByRole('button', { name: '설정 저장' }).click()
+      await page
+        .getByText(/forma project list/)
+        .first()
+        .waitFor()
+      await page.keyboard.press('Escape')
+      cli('set', 'title', '--text', 'Desktop sync')
+      await page.locator('[data-layer="title"]').getByText('Desktop sync').waitFor()
+      cli('export', 'title.svg', '--id', 'title')
+      const svg = readFileSync(join(profile, 'title.svg'), 'utf8')
+      assert.match(svg, /Inter Project Authors/)
+      assert.match(svg, /Space Grotesk Project Authors/)
+    } else {
+      assert.equal(origin, url)
+      assert.equal(
+        await page
+          .locator('.project .trigger')
+          .innerText()
+          .then((t) => t.trim()),
+        '데스크톱 확인',
+      )
+      await page.locator('[data-layer="title"]').getByText('Offline edit').waitFor()
+      assert.ok(readFileSync(join(profile, 'forma.json'), 'utf8').endsWith('\n\n'))
+      await app.evaluate(({ Menu }) => {
+        const item = Menu.getApplicationMenu().items.find((i) => i.label === '파일').submenu.items[0]
+        item.click()
+      })
+      await page.getByText('이동용 파일 열기', { exact: true }).waitFor()
+      await page
+        .locator('input[aria-label="이동용 파일"]')
+        .setInputFiles(join(profile, 'copy.forma.json'))
+      await page.getByText('새 프로젝트로 열기', { exact: true }).click()
+      await page.waitForURL(/project=/)
+    }
+  } finally {
+    await app.close()
+  }
+  await assert.rejects(fetch(origin + '/api/document'))
+  assert(!readdirSync(join(profile, 'designs')).some((n) => n.endsWith('.lock.tmp')))
+  if (round === 1) {
+    writeFileSync(join(profile, 'forma.json'), '\n\n', { flag: 'a' })
+    cli('set', 'title', '--text', 'Offline edit')
+    cli('project', 'pack', 'copy.forma.json')
+  }
+}
+console.log('Forma desktop passed')

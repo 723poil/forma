@@ -145,3 +145,7 @@ Chrome에서 CDP로 한글을 조합하고 Enter를 보낼 때 전역 단축키�
 ## SVG에서 둥근 버튼이 타원으로 보이는 경우
 
 반경 999를 그대로 SVG에 주면 각 축의 반경이 따로 줄어든다. [공통 렌더러](../src/render.ts)에서 너비와 높이 중 짧은 변의 절반으로 반경을 제한한다. 원래 토큰과 레이어 반경은 보존한다. [F35 검사](pdd/library.md#f35)에서 180×40의 버튼이 20으로 출력되고 배지가 함께 보이는지 확인했다.
+
+## macOS 패키지에서 글꼴이 빠질 때
+
+electron-builder는 extraResources 아래의 node_modules를 제외할 수 있다. [앱 준비](../desktop/prepare.mjs)에서 복사한 dist의 글꼴을 [CLI와 이동용 파일](../application/assets.ts)도 읽는다. 설치본의 CLI로 SVG와 이동용 JSON을 만들어 확인한다. 브라우저 실행만 확인하면 이 문제를 놓친다.

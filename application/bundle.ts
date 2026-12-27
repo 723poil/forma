@@ -1,3 +1,4 @@
+import { fontAsset as face, knot } from './assets.ts'
 import { lstatSync, readFileSync } from 'node:fs'
 import { maxBundleBytes, type BundleInfo } from '../src/api/projects.ts'
 import { maxBytes, serialize } from '../src/format.ts'
@@ -13,18 +14,7 @@ type Bundle = {
   systemFonts: string[]
 }
 
-const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url))
 const builtIn = ['Inter', 'Space Grotesk', 'Pretendard']
-function face(name: string): Face {
-  if (!builtIn.includes(name)) throw Error('지원하지 않는 글꼴입니다.')
-  const family = name.toLowerCase().replace(' ', '-')
-  const root = 'node_modules/@fontsource-variable/' + family + '/'
-  const [file, license] =
-    name === 'Pretendard'
-      ? ['assets/pretendard.woff2', 'assets/pretendard-LICENSE.txt']
-      : [root + 'files/' + family + '-latin-wght-normal.woff2', root + 'LICENSE']
-  return { data: read(file).toString('base64'), license: read(license).toString('utf8') }
-}
 
 // Component definitions may contain images even when no instance is visible.
 function visit(doc: Doc, image: (l: Layer) => void) {
@@ -65,10 +55,7 @@ export function pack(doc: Doc) {
   const ids = new Map<string, string>()
   let example: string | undefined
   const { fonts, systemFonts } = visit(document, (l) => {
-    const src =
-      l.src === 'knot.png'
-        ? (example ??= 'data:image/png;base64,' + read('examples/knot.png').toString('base64'))
-        : l.src!
+    const src = l.src === 'knot.png' ? (example ??= 'data:image/png;base64,' + knot()) : l.src!
     let id = ids.get(src)
     if (!id) {
       id = 'image-' + (ids.size + 1)

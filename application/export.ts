@@ -1,20 +1,16 @@
-import { readFileSync } from 'node:fs'
+import { fontAsset, knot } from './assets.ts'
 import type { Extent } from '../src/paint.ts'
 import type { Layer } from '../src/model.ts'
-import { svg, needsPretendard, pretendardCSS } from '../src/render.ts'
+import { svg, needsPretendard, fontCSS } from '../src/render.ts'
 
 export function renderSVG(layers: Layer[], extent?: Extent) {
-  const asset = (path: string) => readFileSync(new URL('../' + path, import.meta.url)).toString('base64')
-  let css = ['Inter', 'Space Grotesk']
-    .map(
-      (font) =>
-        `@font-face{font-display:swap;font-family:${font};font-weight:100 900;src:url(data:font/woff2;base64,${asset('./node_modules/@fontsource-variable/' + font.toLowerCase().replace(' ', '-') + '/files/' + font.toLowerCase().replace(' ', '-') + '-latin-wght-normal.woff2')})}`,
-    )
+  const families = ['Inter', 'Space Grotesk']
+  if (needsPretendard(layers)) families.push('Pretendard')
+  const css = families
+    .map((font) => {
+      const { data, license } = fontAsset(font)
+      return fontCSS(font, 'data:font/woff2;base64,' + data, license)
+    })
     .join('')
-  if (needsPretendard(layers))
-    css += pretendardCSS(
-      'data:font/woff2;base64,' + asset('./assets/pretendard.woff2'),
-      readFileSync(new URL('../assets/pretendard-LICENSE.txt', import.meta.url), 'utf8'),
-    )
-  return svg(layers, 'data:image/png;base64,' + asset('./examples/knot.png'), css, extent)
+  return svg(layers, 'data:image/png;base64,' + knot(), css, extent)
 }

@@ -18,6 +18,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 | 작업 | 시작 파일 | 역할 |
 | --- | --- | --- |
+| macOS 설치본 | [앱](../desktop/main.mjs), [빌드](../desktop/prepare.mjs), [저장 경로](../desktop/workspace.mjs) | [결정 0034](adr/0034-desktop.md)에 따라 창과 CLI가 사전 빌드된 코드를 사용한다. 앱은 이전 포트를 우선 사용하고 점유되면 다른 포트를 선택한다. 이때 최근 작업 목록이 초기화될 수 있다. |
 | 실행과 빌드 | [server.ts](../server.ts), [build.mjs](../scripts/build.mjs) | 시작 시 esbuild로 화면 코드를 묶고 글꼴과 예제 그림을 복사한다. 허용 목록의 파일만 응답한다. |
 | 선택과 편집 | [app.tsx](../src/app.tsx), [Canvas.tsx](../src/Canvas.tsx), [Inspector.tsx](../src/Inspector.tsx) | 앱에서 페이지와 선택을 관리한다. 캔버스가 화면 좌표를 문서 좌표로 바꾸고 속성 패널이 변경값을 전달한다. |
 | 문서 규칙 | [model.ts](../src/model.ts), [layout.ts](../src/layout.ts) | 기본값, ID와 속성 검증, 상대 좌표, 자동 배치와 순서 계산을 맡는다. |

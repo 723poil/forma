@@ -739,11 +739,16 @@ function App({ initial }: { initial: State }) {
       const t = keys.find((a) => tools[a][2].toLowerCase() === k)
       if (t) choose(t)
     }
+    const projects = () => {
+      if (!modal && !saving && !error && !drag.source.current.length) open('projects')
+    }
+    window.addEventListener('forma:projects', projects)
     const up = () => setHand(false)
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', up)
     return () => {
+      window.removeEventListener('forma:projects', projects)
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', up)
       window.removeEventListener('blur', up)

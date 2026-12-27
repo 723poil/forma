@@ -1,0 +1,18 @@
+/* Loaded only by the macOS package. Keep the native controls at (18, 21). */
+.app > header {
+  height: 56px;
+  padding-inline: 18px;
+  app-region: drag;
+}
+.app > header .header-start {
+  padding-left: 78px;
+}
+.app > header :is(button, a, input, .menu, .saved, .error),
+.app > header[inert] {
+  app-region: no-drag;
+}
+@media (max-width: 1060px) {
+  .app > header :is(.brand, .brand + b, .library-trigger span, .cli + b, .saved) {
+    display: none;
+  }
+}

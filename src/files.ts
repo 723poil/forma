@@ -1,6 +1,6 @@
 import type { Extent } from './paint.ts'
 import { type Doc, type Layer } from './model.ts'
-import { svg, needsPretendard, pretendardCSS } from './render.ts'
+import { svg, needsPretendard, fontCSS } from './render.ts'
 export function download(blob: Blob, name: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
@@ -33,14 +33,15 @@ export async function exportImage(
   extent: Extent = 'crop',
 ) {
   const css = await Promise.all(
-    ['Inter', 'Space Grotesk'].map(
-      async (f) =>
-        `@font-face{font-display:swap;font-family:${f};font-weight:100 900;src:url(${await local(f.toLowerCase().replace(' ', '-') + '.woff2')})}`,
-    ),
+    ['Inter', 'Space Grotesk'].map(async (font) => {
+      const id = font.toLowerCase().replace(' ', '-')
+      return fontCSS(font, await local(id + '.woff2'), await (await asset(id + '-LICENSE.txt')).text())
+    }),
   )
   if (needsPretendard(layers)) {
     css.push(
-      pretendardCSS(
+      fontCSS(
+        'Pretendard',
         await local('pretendard.woff2'),
         await (await asset('pretendard-LICENSE.txt')).text(),
       ),

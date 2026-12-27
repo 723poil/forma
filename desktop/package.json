@@ -1,0 +1,40 @@
+{
+  "name": "forma-desktop",
+  "productName": "Forma",
+  "version": "0.1.0",
+  "private": true,
+  "description": "로컬 디자인 편집기",
+  "license": "MIT",
+  "author": "723poil",
+  "main": "main.mjs",
+  "scripts": {
+    "dist": "node prepare.mjs && electron-builder --mac dmg --arm64 --publish never",
+    "test": "node test.mjs"
+  },
+  "devDependencies": {
+    "@electron/osx-sign": "1.3.3",
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.723poil.forma",
+    "files": [
+      "main.mjs"
+    ],
+    "extraResources": [
+      {
+        "from": "runtime",
+        "to": "runtime"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "identity": "-",
+      "icon": "build/icon.icns",
+      "entitlements": "entitlements.plist",
+      "entitlementsInherit": "entitlements.plist",
+      "sign": "./sign.cjs"
+    },
+    "artifactName": "Forma-${version}-${arch}.${ext}"
+  }
+}

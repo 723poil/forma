@@ -6,16 +6,19 @@ import { syncLibrary, syncStatus, projects, pollLibrary, linkedCopies } from './
 import { themeCSS } from './src/library.ts'
 import { createServer } from 'node:http'
 import { readFileSync, existsSync, watch } from 'node:fs'
-import { basename, dirname } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { basename, dirname, join } from 'node:path'
 import { design, importCopy } from './application/design.ts'
 import { access, configure } from './application/access.ts'
 import { projectPath, file, base, designFile, read, recoverable, Conflict } from './store.ts'
 import { FileIssue } from './src/model.ts'
 import { maxBytes, parseDocument } from './src/format.ts'
-await import('./scripts/build.mjs')
+if (!process.versions.electron) await import('./scripts/build.mjs')
+export const desktopKey = process.versions.electron ? randomUUID() : undefined
+const publicDir = desktopKey ? join(import.meta.dirname, '../dist') : 'dist'
 if (!existsSync(file)) read()
-const port = Number(process.env.PORT || 4173)
-const address = '127.0.0.1:' + port
+let port = Number(process.env.PORT || 4173)
+export let address = ''
 const assets: Record<string, string> = {
   'index.html': 'text/html',
   'app.js': 'text/javascript',
@@ -23,6 +26,8 @@ const assets: Record<string, string> = {
   'knot.png': 'image/png',
   'pretendard.woff2': 'font/woff2',
   'pretendard-LICENSE.txt': 'text/plain',
+  'inter-LICENSE.txt': 'text/plain',
+  'space-grotesk-LICENSE.txt': 'text/plain',
   'inter.woff2': 'font/woff2',
   'space-grotesk.woff2': 'font/woff2',
 }
@@ -42,6 +47,7 @@ let streams = 0
 const server = createServer(async (req, res) => {
   const origin = 'http://' + req.headers.host
   if (
+    (desktopKey && req.headers['x-forma-key'] !== desktopKey) ||
     ![address, 'localhost:' + port].includes(req.headers.host || '') ||
     (req.headers.origin && req.headers.origin !== origin)
   ) {
@@ -75,7 +81,7 @@ const server = createServer(async (req, res) => {
       throw Error('프로젝트 ID만 지정하세요.')
     if (req.method === 'GET' && Object.hasOwn(assets, key)) {
       res.setHeader('Content-Type', assets[key])
-      res.end(readFileSync('dist/' + key))
+      res.end(readFileSync(join(publicDir, key)))
     } else if (key === 'api/changes' && req.method === 'GET') {
       if (streams >= 3 || !existsSync(target) || req.headers.accept !== 'text/event-stream') {
         res.writeHead(204).end()
@@ -298,4 +304,19 @@ const server = createServer(async (req, res) => {
       )
   }
 })
-server.listen(port, '127.0.0.1', () => console.log('Forma http://' + address + '\n' + file))
+await new Promise<void>((resolve, reject) => {
+  server.on('error', (error: NodeJS.ErrnoException) => {
+    if (!desktopKey || !port || error.code !== 'EADDRINUSE') return reject(error)
+    port = 0
+    server.listen(0, '127.0.0.1')
+  })
+  server.once('listening', () => {
+    const socket = server.address()
+    if (!socket || typeof socket === 'string') return reject(Error('로컬 주소를 확인하세요.'))
+    port = socket.port
+    address = '127.0.0.1:' + port
+    resolve()
+  })
+  server.listen(port, '127.0.0.1')
+})
+if (!desktopKey) console.log('Forma http://' + address + '\n' + file)

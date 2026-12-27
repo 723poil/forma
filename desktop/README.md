@@ -1,0 +1,27 @@
+# Forma macOS 배포
+
+Apple Silicon Mac에서 Node.js 24, Python 3.11 이상, Homebrew, Xcode 명령줄 도구와 GitHub CLI를 사용한다. 저장소 루트에서 실행한다.
+
+```sh
+npm ci
+npm ci --prefix desktop
+npm run desktop
+npm test
+npm run test:desktop
+python3 desktop/codec_sources.py
+tap="$(mktemp -d)/tap"
+gh repo clone 723poil/homebrew-tap "$tap" -- --depth=1
+(cd desktop && node release.mjs "$tap")
+bash desktop/check-tap.sh
+```
+
+[앱 검사](test.mjs)는 임시 프로필로 패키지의 실행 파일을 두 번 연다. [설치 검사](check-tap.sh)는 기존 Forma Cask와 forma 명령이 없는 Mac에서 임시 Tap을 쓴다. 같은 DMG를 이전 버전으로 등록한 다음 실제 버전으로 올려 문서가 남는지 확인한다. 검사용 Tap과 Cask는 종료 시 제거한다.
+
+## 새 버전 배포
+
+1. [앱 버전](package.json)과 잠금 파일을 함께 올리고 [변경 사항](notes.md)을 작성한다. Electron 변경 시 [FFmpeg 리비전과 패치](licenses/codecs.json), [소스 빌드 안내](licenses/SOURCES.md)를 재검토한다.
+2. main에 반영한 커밋에서 위 절차로 DMG와 소스 ZIP을 검사한다. 기본 출력은 desktop/dist다.
+3. 로컬에서 게시하려면 위 셸의 tap 변수를 유지하고 `bash desktop/publish.sh "$tap" "forma-v$(node -p 'require("./desktop/package.json").version')"`을 실행한다. [게시 스크립트](publish.sh)는 두 파일의 SHA256을 원격 해시와 대조한 뒤 탭의 Casks/forma.rb와 updates/forma.json만 갱신한다. 기존 공개 파일은 덮어쓰지 않는다. 게시 중단 시 같은 산출물로 다시 실행한다.
+4. [Actions](../.github/workflows/desktop.yml)에서는 수동 실행으로 검사만 한다. 자동 게시를 쓰려면 Forma 저장소에 탭 콘텐츠 쓰기 권한이 있는 HOMEBREW_TAP_TOKEN을 등록하고 검증한 main 커밋에 forma-v로 시작하는 앱 버전 태그를 푸시한다. 같은 버전을 로컬과 Actions 양쪽에서 게시하지 않는다.
+
+설치 앱은 임시 서명이며 Apple 공증은 받지 않았다. 개발용 포트와 설치 앱 포트는 분리된다. 기본 프로필을 쓰는 사용자에게는 [설치와 사용법](../docs/usage.md#macos-앱)을 안내한다.

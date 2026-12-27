@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+runtime=$(dirname "$(/bin/realpath "$0")")
+export ELECTRON_RUN_AS_NODE=1
+exec "$runtime/../../MacOS/Forma" "$runtime/cli.mjs" "$@"

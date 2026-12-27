@@ -55,3 +55,6 @@ forma-project-*.json
 *.dmg
 *.pkg
 /*.zip
+/desktop/build/
+/desktop/runtime/
+__pycache__/

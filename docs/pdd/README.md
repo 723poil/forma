@@ -40,8 +40,8 @@
 | F28 | [배율별 일괄 내보내기와 PDF](delivery.md#f28) | — |
 | F29 | [React, CSS와 Tailwind 코드 생성](platform.md#f29) | — |
 | F30 | [SwiftUI 코드 생성](platform.md#f30) | — |
-| F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | — |
-| F32 | [오프라인 설치, 업데이트와 이전 버전 복구](platform.md#f32) | — |
+| F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | [기본 창](evidence/desktop/editor-1440.png), [좁은 창](evidence/desktop/editor-760.png) |
+| F32 | [오프라인 설치, 업데이트와 이전 버전 복구](platform.md#f32) | [설치 검사](../../desktop/check-tap.sh) |
 | F33 | [Forma 디자인 프로젝트, 공통 기능 API와 CLI 공개 설정](forma.md#f33) | — |
 | F34 | [편집기 토큰과 공통 컴포넌트 관리, API와 CLI](forma.md#f34) | [토큰](evidence/library/tokens.png), [컴포넌트](evidence/library/components.png), [좁은 화면](evidence/library/mobile.png) |
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](library.md#f35) | [카드](evidence/project-library/card.png), [모바일](evidence/project-library/mobile.png) |

@@ -17,6 +17,7 @@ await build({
   define: { 'process.env.NODE_ENV': '"production"' },
 })
 for (const [from, to] of [
+  ...['inter', 'space-grotesk'].map((f) => ['assets/' + f + '-LICENSE.txt', f + '-LICENSE.txt']),
   ['assets/pretendard.woff2', 'pretendard.woff2'],
   ['assets/pretendard-LICENSE.txt', 'pretendard-LICENSE.txt'],
   ['src/index.html', 'index.html'],

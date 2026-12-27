@@ -1,0 +1,61 @@
+import { build } from 'esbuild'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+rmSync('runtime', { recursive: true, force: true })
+mkdirSync('build', { recursive: true })
+function copy(from, to = from) {
+  mkdirSync(dirname('runtime/' + to), { recursive: true })
+  copyFileSync(from, 'runtime/' + to)
+}
+for (const file of ['workspace.mjs', 'forma', 'cli.mjs']) copy(file)
+copy('../projects/forma.json', 'default.json')
+for (const file of [
+  'index.html',
+  'app.js',
+  'inter.woff2',
+  'space-grotesk.woff2',
+  'pretendard.woff2',
+  'knot.png',
+  'inter-LICENSE.txt',
+  'space-grotesk-LICENSE.txt',
+  'pretendard-LICENSE.txt',
+])
+  copy('../dist/' + file, 'dist/' + file)
+writeFileSync(
+  'runtime/dist/app.css',
+  readFileSync('../dist/app.css', 'utf8') + '\n' + readFileSync('header.css', 'utf8'),
+)
+const notices = [
+  '../LICENSE',
+  '../THIRD_PARTY_NOTICES.md',
+  'licenses/SOURCES.md',
+  'licenses/saxes.txt',
+  ...['clipper', 'jsbn', 'lucide', 'inter', 'space-grotesk', 'pretendard'].map(
+    (n) => '../assets/' + n + '-LICENSE.txt',
+  ),
+  ...['react', 'react-dom', 'scheduler', 'svg-pathdata', 'xmlchars'].map(
+    (n) => '../node_modules/' + n + '/LICENSE',
+  ),
+]
+writeFileSync(
+  'runtime/NOTICES.txt',
+  notices.map((file) => file + '\n' + readFileSync(file, 'utf8')).join('\n\n'),
+)
+await build({
+  entryPoints: ['../server.ts', '../cli.ts'],
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  target: 'node24',
+  outdir: 'runtime/application',
+  outExtension: { '.js': '.mjs' },
+  define: { 'process.versions.electron': JSON.stringify(require('electron/package.json').version) },
+  banner: {
+    js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);",
+  },
+})
+execFileSync(require('electron'), ['icon.cjs'], { stdio: 'inherit' })
+execFileSync('iconutil', ['-c', 'icns', 'build/icon.iconset'])

@@ -1,0 +1,17 @@
+{
+  "electron": "45.8.1",
+  "sources": {
+    "9db86ce5b5b454dfc96c435f9f0723012980c37f": "96bcc6457c73494783a2769ff733745d6b5e7b47e859a23abebd7cacb854c5c5"
+  },
+  "patches": {
+    ".patches": "d992ce223e663e4d0563c6c40fc02ee85d792e5cff4e8b8102e990920a522862",
+    "link_with_loader_path.patch": "e2f63a2036ffa803db9a50dfec74c4f5628abc476cb44a5ede9d7e775bc7b238",
+    "cherry-pick-f4bee18dadeb.patch": "058d8da4c2c7ca0ca6a78a6b70b8f9d7f599f2b8244aadd8a14283e0988c36e6",
+    "cherry-pick-5eed87f44b0a.patch": "f036e4f0c6d131ec832c3727bb0dc5da51810cedcc146c0c8128c3a89e2e4ade",
+    "cherry-pick-fb424c4f78d1.patch": "37bf2d50981a61f42cb3907aa9e3e612eecb5322c6a0ca53a6c68b3415df868f",
+    "cherry-pick-42a2a7a2b2ce.patch": "bfb1114ccb772126576e172c03abbc883fde5aa1d49b878a06e61101f56c06bd",
+    "cherry-pick-53a707254426.patch": "ac2b475bbba5eacb97bb17ac8a7b977ee11e954586bbca910ac212b4fa867c21",
+    "cherry-pick-14908894b769.patch": "9543cef2ab1ca15118fe4db11710e5e526d06b7edab0a29e75b605fb90950b5b",
+    "cherry-pick-878e4c23c639.patch": "39209a339d950e7242179c09ad6960c3d0fdf3ec11b5e7d3b59f8f2310985658"
+  }
+}

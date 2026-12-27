@@ -2,6 +2,17 @@
 
 [Forma](../README.md) | [오토 레이아웃](#오토-레이아웃) | [Codex와 함께 쓰기](#codex와-함께-쓰기) | [저장과 복구](#저장과-복구)
 
+## macOS 앱
+
+[설치 명령](../README.md#macos-앱-설치)으로 앱과 CLI를 설치합니다. 임시 서명 빌드라 macOS에서 실행을 차단할 수 있습니다. [Apple의 앱 안전 확인 안내](https://support.apple.com/ko-kr/102445)를 확인하세요.
+
+1. 먼저 응용 프로그램에서 Forma를 엽니다. 첫 실행 시 기본 예제가 열립니다. 창 제어 버튼과 편집 도구가 같은 줄에 있습니다. 상단 빈 공간을 드래그해 창을 옮기세요. **파일 → 프로젝트 열기** 또는 ⌘O로 최근 작업과 다른 프로젝트를 선택합니다.
+2. 기존 웹 시안을 옮길 때는 웹에서 **프로젝트 열기 → 이동용 파일 저장**을 누릅니다. 앱에서 ⌘O를 누르고 **이동용 파일 열기 → 새 프로젝트로 열기**를 선택합니다. 웹 원본은 그대로 남습니다.
+3. **CLI**에서 현재 프로젝트의 명령을 복사합니다. 아래 문서의 `node cli.ts`는 Homebrew 설치본에서 `forma`로 바꿔 실행합니다. `forma list`는 기본 작업을 읽습니다. 다른 프로젝트는 복사한 명령의 `FORMA_PROJECT` 또는 `FORMA_COPY`를 유지하세요. 앱을 닫아도 CLI는 동작합니다.
+4. **파일 → 저장 폴더 열기**로 작업 파일을 확인합니다. 기본 작업은 `~/Library/Application Support/Forma/designs/workspace.json`, 편집기 테마는 `~/Library/Application Support/Forma/forma.json`에 저장합니다. 앱을 종료하고 두 경로를 포함한 Forma 폴더를 백업하세요.
+
+앱을 종료하고 `brew update`, `brew upgrade --cask 723poil/tap/forma` 순서로 업데이트합니다. 설치가 중단되면 `brew reinstall --cask 723poil/tap/forma`로 다시 설치하세요. `brew uninstall --cask 723poil/tap/forma`는 앱과 명령을 제거하고 작업 파일은 남깁니다.
+
 ## 시작하기
 
 Node.js 24 이상이 필요합니다. 처음에는 프로젝트 폴더에서 `npm ci`로 설치하세요. 설치 후에는 오프라인에서도 실행할 수 있습니다.

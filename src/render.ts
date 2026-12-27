@@ -112,8 +112,8 @@ export function needsPretendard(layers: Layer[]): boolean {
     (l) => !l.hidden && (l.textWrap === 'word' || (l.children && needsPretendard(l.children))),
   )
 }
-export function pretendardCSS(url: string, license: string) {
-  return `/*${escape(license)}*/@font-face{font-display:swap;font-family:Pretendard;font-weight:100 900;src:url(${url})}`
+export function fontCSS(family: string, url: string, license: string) {
+  return `/*${escape(license)}*/@font-face{font-display:swap;font-family:${family};font-weight:100 900;src:url(${url})}`
 }
 export function svg(layers: Layer[], art: string, css = '', extent: Extent = 'crop') {
   const visible = layers.filter((l) => !l.hidden)

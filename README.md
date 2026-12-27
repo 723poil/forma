@@ -4,6 +4,18 @@ Forma는 웹과 앱 시안을 만드는 개인용 디자인 편집기입니다. 
 
 [사용법과 단축키](docs/usage.md) | [개발 계획](docs/roadmap.md) | [새 세션 작업 지침](AGENTS.md) | [개발 문서](#개발-문서)
 
+## macOS 앱 설치
+
+Apple Silicon Mac에서 macOS 13 이상을 사용하세요. 별도 Node.js 설치 없이 앱과 CLI를 함께 설치합니다.
+
+```sh
+brew tap 723poil/tap
+brew trust --cask 723poil/tap/forma
+brew install --cask 723poil/tap/forma
+```
+
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하고 터미널에서 `forma list`로 기본 작업을 확인하세요. [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.1.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+
 ## 로컬 실행
 
 Node.js 24 이상이 필요합니다. 프로젝트 폴더에서 실행하세요. `npm ci`는 처음 설치할 때만 실행합니다.

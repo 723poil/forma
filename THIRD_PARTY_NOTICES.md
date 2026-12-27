@@ -35,8 +35,8 @@ clipper-lib의 BSL은 [Boost Software License 1.0](https://www.boost.org/LICENSE
 
 [JSBN 보관본](https://github.com/andyperlitch/jsbn/blob/8c0e93ee5dc989013d3fde318c383e7a692ab712/LICENSE)의 원문에 더해 Clipper에 남은 2005년과 2005–2009년 저작권 표기를 함께 보존한다. [빌드 스크립트](scripts/build.mjs)는 두 라이선스를 `app.js` 끝에 주석으로 넣는다. 데스크톱 앱에서 코드를 다시 압축하거나 별도로 묶을 때도 같은 고지를 유지한다.
 
-## 앱을 배포하기 전에
+## macOS 설치본
 
-- 배포본에 실제로 포함한 코드의 저작권 고지와 라이선스 원문을 묶는다. saxes의 ISC 원문은 설치본에 빠져 있어 v6.0.0 태그에서 확인한다. Apache-2.0 구성 요소를 동봉하면 해당 NOTICE와 외부 코드 고지도 확인한다.
-- [빌드](scripts/build.mjs), [브라우저 SVG](src/files.ts), [CLI SVG](application/export.ts)에 Inter와 Space Grotesk 고지를 포함한다. 현재 세 경로가 별도 원문을 넣는 글꼴은 Pretendard뿐이다.
-- [설치형 앱](docs/pdd/platform.md#f31)에 추가할 런타임과 [배포 파일](docs/pdd/platform.md#f32)의 고지를 최종 설치본에서 다시 확인한다.
+[설치본 빌드](desktop/prepare.mjs)는 사용한 라이브러리와 글꼴의 고지를 Resources/runtime/NOTICES.txt에 모은다. saxes 6.0.0은 [해당 태그의 원문](desktop/licenses/saxes.txt)을 사용한다. SVG는 포함한 글꼴의 고지를 스타일에 기록한다.
+
+Electron 45.8.1의 MIT 라이선스와 Chromium 고지는 Resources의 LICENSE.electron.txt와 LICENSES.chromium.html에 있다. FFmpeg의 대응 소스와 패치, [빌드 안내](desktop/licenses/SOURCES.md)는 설치 파일과 같은 릴리스의 소스 ZIP으로 제공한다. 이 라이브러리의 수정과 디버깅을 위한 역공학을 제한하지 않는다.

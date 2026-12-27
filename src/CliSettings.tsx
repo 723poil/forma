@@ -20,6 +20,7 @@ export function CliSettings({
   const [busy, setBusy] = useState(false)
   const [copied, copy] = useState('')
   const [notice, notify] = useState('')
+  const desktop = navigator.userAgent.includes('Electron/')
   const prefix =
     initial.project === 'copy'
       ? 'FORMA_COPY=' + initial.copy + ' '
@@ -140,10 +141,14 @@ export function CliSettings({
             {notice || '이 프로젝트의 CLI 권한만 바뀝니다. 일괄 편집도 허용한 작업만 실행합니다.'}
           </p>
           <h3>사용할 수 있는 명령</h3>
-          <p>서버를 시작한 폴더에서 같은 환경 설정으로 실행하세요.</p>
+          <p>
+            {desktop
+              ? 'Homebrew로 설치한 forma 명령을 터미널에서 실행하세요.'
+              : '서버를 시작한 폴더에서 같은 환경 설정으로 실행하세요.'}
+          </p>
           <p>외부 AI에 제공한 내용은 기기 밖으로 전송될 수 있습니다.</p>
           {examples.map((example) => {
-            const cmd = prefix + 'node cli.ts ' + example
+            const cmd = prefix + (desktop ? 'forma ' : 'node cli.ts ') + example
             return (
               <div key={cmd} className="command">
                 <code>

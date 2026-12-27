@@ -1,0 +1,47 @@
+name: Forma macOS
+on:
+  workflow_dispatch:
+  push:
+    tags: ['forma-v*']
+permissions:
+  contents: read
+concurrency:
+  group: forma-macos
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build and test the installed app
+        run: |
+          test "$(uname -m)" = arm64
+          npm ci
+          npm ci --prefix desktop
+          npm run desktop
+          npm test
+          npm run test:desktop
+      - name: Prepare source archive and verify Cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh repo clone 723poil/homebrew-tap "$RUNNER_TEMP/tap" -- --depth=1
+          python3 desktop/codec_sources.py
+          (cd desktop && node release.mjs "$RUNNER_TEMP/tap")
+          bash desktop/check-tap.sh
+      - name: Publish release and update Cask
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo 'HOMEBREW_TAP_TOKEN is required'; exit 1; }
+          bash desktop/publish.sh "$RUNNER_TEMP/tap" "$GITHUB_REF_NAME"
