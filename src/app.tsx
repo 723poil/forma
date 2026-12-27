@@ -222,7 +222,15 @@ function App({ initial }: { initial: State }) {
     [scale, setScale] = useState(1)
   const [menu, setMenu] = useState(''),
     [query, search] = useState(''),
-    [left, showLeft] = useState(true)
+    [left, showLeft] = useState(true),
+    [right, showRight] = useState(true)
+  const [compactRight, setCompactRight] = useState(() => narrow('right').matches)
+  useEffect(() => {
+    const media = narrow('right')
+    const resize = () => setCompactRight(media.matches)
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
   const menuAnchor = useRef<HTMLElement | null>(null)
   const main = useRef<HTMLElement>(null),
     upload = useRef<HTMLInputElement>(null),
@@ -249,6 +257,7 @@ function App({ initial }: { initial: State }) {
   }
   function panel(side: Side) {
     if (side === 'left') showLeft(true)
+    else showRight(true)
     if (narrow(side).matches) {
       drawerFocus.current = document.activeElement as HTMLElement
       setDrawer(side)
@@ -912,7 +921,11 @@ function App({ initial }: { initial: State }) {
           >
             <PanelLeft />
           </Button>
-          <Button title="속성 패널" onClick={() => panel('right')}>
+          <Button
+            title="속성 패널"
+            aria-expanded={compactRight ? drawer === 'right' : right}
+            onClick={() => (compactRight || !right ? panel('right') : showRight(false))}
+          >
             <PanelRight />
           </Button>
           <Button
@@ -1291,7 +1304,7 @@ function App({ initial }: { initial: State }) {
             </Notice>
           )}
         </main>
-        <Panel side="right" drawer={drawer} close={() => closeDrawer()}>
+        <Panel side="right" collapsed={!right} drawer={drawer} close={() => closeDrawer()}>
           <Inspector
             entry={sel}
             kind={tool}

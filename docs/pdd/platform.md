@@ -56,3 +56,9 @@ macOS 26.5.2, arm64, Node.js 24.6.0, Electron 45.8.1에서 `npm run desktop`, `n
 위 Mac에서 `python3 desktop/codec_sources.py`, [Cask 생성](../../desktop/release.mjs), `bash desktop/check-tap.sh`를 실행했다. 임시 Tap에 동일 DMG를 0.0.0으로 등록했다. 잘못된 체크섬의 업데이트는 거부됐고 원본 문서가 일치했다. 정상 DMG로 0.1.0 업그레이드 후 임시 서명, 설치 사본 전체와 CLI 링크를 대조했다. 제거 후 문서와 테마가 바이트 단위로 일치했다.
 
 첫 검사에서 Homebrew가 설치한 사본을 Finder에서 열기 전에 CLI를 실행하자 SIGKILL로 종료됐다. Apple 공증은 받지 않았다. 보호 설정은 변경하지 않았다. [설치 검사](../../desktop/check-tap.sh)는 배포본과 로컬 빌드를 대조하고 CLI 실행은 로컬 빌드에서만 확인했다. 다음 검사는 다운로드한 앱을 Finder에서 승인한 뒤 터미널에서 `forma list`를 실행하는 것이다. 이전 실배포 버전으로의 복구와 강제 종료 복구는 미검증이다.
+
+### 0.2.0 배포 기준
+
+기존 사용자가 작업 파일을 보존하고 Homebrew에서 0.2.0을 받을 수 있어야 한다. 배포 전 앱의 실행 코드와 현재 빌드를 대조하고, 개인 작업 파일이 없는지 확인한다. 태그에 올린 DMG와 대응 소스의 SHA256을 대조한 뒤 Cask와 업데이트 기록을 함께 바꾼다. 검증에 실패하면 기존 Cask를 유지한다.
+
+2026-12-28 macOS arm64에서 `npm run build`, `cd desktop && node prepare.mjs` 후 `diff -qr`로 앱의 runtime과 비교해 차이가 없었다. `codesign --verify --deep --strict`, `hdiutil verify`, `npm run test:desktop`, `python3 desktop/codec_sources.py`, `node release.mjs`와 Cask의 `ruby -c`를 통과했다. [임시 프로필 검사](../../desktop/test.mjs)에서 재실행 뒤 파일 소속을 확인했다. 기존 설치본은 유지했으며 실제 사용자 환경에서의 교체와 Apple 공증은 검증하지 않았다.

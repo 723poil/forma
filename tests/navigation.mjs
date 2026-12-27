@@ -179,6 +179,13 @@ try {
     await key('Enter')
     assert.equal(await layer(2).getAttribute('aria-pressed'), 'true')
     await canvas()
+    if (width > 650) {
+      const oldWidth = (await board.boundingBox()).width
+      await title('속성 패널').click()
+      await page.locator('.right').waitFor({ state: 'hidden' })
+      assert((await board.boundingBox()).width > oldWidth)
+      assert.equal(await title('속성 패널').getAttribute('aria-expanded'), 'false')
+    }
     await front(title('속성 패널'))
     await title('속성 패널').click()
     await page.waitForFunction(() => !!document.activeElement.closest('.right'))

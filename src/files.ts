@@ -1,3 +1,4 @@
+import { serialize } from './format.ts'
 import type { Extent } from './paint.ts'
 import { type Doc, type Layer } from './model.ts'
 import { svg, needsPretendard, fontCSS } from './render.ts'
@@ -9,7 +10,7 @@ export function download(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }
 export function json(doc: Doc) {
-  download(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }), doc.name + '.json')
+  download(new Blob([serialize(doc)], { type: 'application/json' }), doc.name + '.json')
 }
 export function dataURL(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

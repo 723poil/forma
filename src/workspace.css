@@ -1,0 +1,125 @@
+.dialog.projects.home {
+  width: 900px;
+  min-height: min(560px, 84dvh);
+}
+.file-home {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 24px;
+}
+.file-home nav {
+  border-right: 1px solid var(--line);
+  padding-right: 14px;
+}
+.file-home nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 10px;
+  white-space: normal;
+  text-align: left;
+  border-radius: var(--radius-item);
+}
+.file-home nav button[aria-pressed='true'],
+.file-tools button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--highlight-fill);
+}
+.file-home .folder-add {
+  margin-top: 16px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.file-home .file-line,
+.file-tools,
+.file-search,
+.file-edit,
+.folder-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.file-home .file-line {
+  border-bottom: 1px solid var(--line);
+}
+.file-home .project-row {
+  min-width: 0;
+  flex: 1;
+}
+.file-home svg {
+  width: 16px;
+  height: 16px;
+}
+.file-home .file-tools button,
+.folder-head button {
+  padding: 7px;
+  min-width: 30px;
+  border-radius: var(--radius-item);
+  color: var(--muted);
+}
+.file-search {
+  margin-top: 16px;
+  padding: 0 12px;
+  background: var(--field);
+  border-radius: var(--radius-item);
+}
+.projects .file-search input {
+  margin: 0;
+  background: transparent;
+}
+.file-edit {
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.file-edit label,
+.folder-head strong {
+  flex: 1;
+  min-width: 0;
+}
+.file-edit select {
+  display: block;
+  width: 100%;
+  padding: 9px;
+}
+.file-edit button {
+  padding: 10px;
+}
+.folder-head {
+  margin-bottom: 14px;
+}
+.file-home .project-actions {
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+}
+.file-home .project-actions button {
+  padding: 10px;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  .file-home {
+    display: block;
+  }
+  .file-home nav {
+    display: flex;
+    overflow: auto;
+    border: none;
+    margin-bottom: 14px;
+    padding: 0 0 8px;
+  }
+  .file-home nav button {
+    white-space: nowrap;
+    width: auto;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .file-line {
+    flex-direction: column;
+  }
+  .file-tools {
+    align-self: flex-end;
+  }
+  .file-home .project-row {
+    flex: auto;
+  }
+}

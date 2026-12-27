@@ -19,7 +19,7 @@
 | F07 | [스냅, 가이드, 거리 측정, 정렬과 균등 배분](editing.md#f07) | [거리 측정](evidence/guides/distance.png), [가이드](evidence/guides/guide.png), [같은 간격](evidence/guides/equal.png) |
 | F08 | [탐색, 단축키, 좁은 창, 키보드 접근성](editing.md#f08) | [레이어](evidence/navigation/layers.png), [속성](evidence/navigation/properties.png), [명령 검색](evidence/navigation/search.png), [선택 확대](evidence/navigation/zoom.png) |
 | F09 | [파일 호환성, 검증, 안전한 가져오기와 복구](workspace.md#f09) | — |
-| F10 | [여러 프로젝트, 최근 작업, 자산을 포함한 이동](workspace.md#f10) | [최근 작업](evidence/projects/projects.png), [이미지 연결](evidence/projects/relink.png), [다시 연 시안](evidence/projects/opened.png) |
+| F10 | [프로젝트별 파일 관리, 최근 작업, 자산을 포함한 이동](workspace.md#f10) | [최근 작업](evidence/projects/projects.png), [이미지 연결](evidence/projects/relink.png), [다시 연 시안](evidence/projects/opened.png) |
 | F11 | [버전 기록, 비교, 충돌 사본과 복원](workspace.md#f11) | [변경 내용](evidence/history/compare.png), [충돌한 초안](evidence/history/conflict.png), [좁은 창](evidence/history/small.png) |
 | F12 | [큰 문서의 저장과 렌더링 성능](workspace.md#f12) | [개선 전](evidence/performance/before.json), [개선 후](evidence/performance/after.json), [긴 목록](evidence/performance/layers.png) |
 | F13 | [편집기와 CLI의 작업 단위 통일](automation.md#f13) | [잠금 거부 화면](evidence/operations/locked.png) |

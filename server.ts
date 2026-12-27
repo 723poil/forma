@@ -1,3 +1,4 @@
+import { catalog, organize } from './application/catalog.ts'
 import { historyAction, listHistory } from './application/history.ts'
 import { listProjects, startProject, createProject, currentProject } from './application/projects.ts'
 import { pack, unpack } from './application/bundle.ts'
@@ -112,6 +113,8 @@ const server = createServer(async (req, res) => {
       }
     } else if (key === 'api/history' && req.method === 'GET') {
       send(listHistory(target))
+    } else if (key === 'api/projects/catalog' && req.method === 'GET') {
+      send(catalog())
     } else if (key === 'api/projects' && req.method === 'GET') {
       send(listProjects())
     } else if (key === 'api/document' && req.method === 'GET') {
@@ -197,6 +200,7 @@ const server = createServer(async (req, res) => {
       ((['api/document', 'api/cli-access'].includes(key) && req.method === 'PUT') ||
         ([
           'api/projects',
+          'api/projects/catalog',
           'api/projects/pack',
           'api/projects/check',
           'api/projects/open',
@@ -217,7 +221,7 @@ const server = createServer(async (req, res) => {
       let total = 0
       for await (const chunk of req) {
         total += chunk.length
-        if (total > (bundle ? maxBundleBytes : maxBytes)) {
+        if (total > (bundle ? maxBundleBytes : maxBytes + (key === 'api/document' ? 1024 : 0))) {
           res.writeHead(413).end()
           return
         }
@@ -226,6 +230,9 @@ const server = createServer(async (req, res) => {
       const raw = Buffer.concat(chunks)
       if (key === 'api/history') {
         send(historyAction(target, JSON.parse(raw.toString())))
+      } else if (key === 'api/projects/catalog') {
+        const result = organize(JSON.parse(raw.toString()))
+        send({ ...result, ...catalog() })
       } else if (key === 'api/projects') {
         send(startProject(target, JSON.parse(raw.toString())))
       } else if (key === 'api/projects/pack') {
@@ -238,7 +245,7 @@ const server = createServer(async (req, res) => {
         const { info, doc } = unpack(raw)
         if (key === 'api/projects/check') send(info)
         else if (!doc) throw Error('빠진 이미지를 모두 연결하세요.')
-        else send(createProject(doc))
+        else send(createProject(doc, req.headers['x-forma-folder'] as string | undefined))
       } else if (key === 'api/library/sync') {
         const data = syncLibrary(target, JSON.parse(raw.toString()))
         watched.add(target)

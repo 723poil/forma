@@ -9,7 +9,8 @@ import { basename, resolve } from 'node:path'
 import { syncStatus, syncLibrary, pollLibrary } from './application/sync.ts'
 import { summary } from './src/format.ts'
 import { FileIssue, types } from './src/model.ts'
-import { file, read, Conflict } from './store.ts'
+import { catalog, organize, filePath, inFolder } from './application/catalog.ts'
+import { file as defaultFile, read, Conflict } from './store.ts'
 import { design } from './application/design.ts'
 import { access, requireCommand, requireOperations, protectLibrary } from './application/access.ts'
 import { commands } from './src/api/commands.ts'
@@ -98,6 +99,11 @@ node cli.ts restore backup.json                              복구 대상, 백�
 node cli.ts restore backup.json --revision 대상값 --source-revision 원본값
 
 프로젝트 관리
+node cli.ts projects
+node cli.ts files [--project 프로젝트명]
+node cli.ts get [레이어ID] --file 파일명 [--project 프로젝트명]
+node cli.ts project create 프로젝트명
+node cli.ts project move 파일ID --to 프로젝트ID
 node cli.ts project list
 node cli.ts project new 문서명
 node cli.ts project save-as 문서명 --revision 기준값
@@ -137,12 +143,11 @@ function main() {
     console.log(help)
     return
   }
+  let file = defaultFile
   if (cmd === 'tools' && !args.length) {
     const { allowed } = access(file)
     return { allowed, commands: commands(allowed) }
   }
-  requireCommand(file, cmd)
-  const api = design(file, (before, after, library) => protectLibrary(file, before, after, library))
   const pos: string[] = [],
     opts: Record<string, string> = Object.create(null)
   const flags: Record<string, string> = Object.create(null)
@@ -158,6 +163,32 @@ function main() {
       opts[key] = args[++i]
     }
   }
+  if (cmd === 'projects' || cmd === 'files') {
+    requireCommand(file, 'project')
+    requireCommand(file, 'get')
+    if (pos.length || Object.keys(opts).some((k) => k !== 'project' || cmd === 'projects'))
+      throw usage(cmd)
+    const data = catalog(true)
+    return cmd === 'projects' ? data.folders : inFolder(data, opts.project)
+  }
+  if (opts.file !== undefined) {
+    if (!['get', 'list', 'tokens', 'components', 'preview', 'export', 'validate'].includes(cmd))
+      throw usage(cmd)
+    const matches = inFolder(catalog(true), opts.project).filter(
+      (row) => row.id === opts.file || row.name === opts.file,
+    )
+    if (matches.length !== 1)
+      throw Error(
+        matches.length
+          ? '같은 이름이 여러 개입니다. 파일 ID를 지정하세요.'
+          : '읽을 수 있는 파일을 찾을 수 없습니다.',
+      )
+    file = filePath(matches[0].id)
+    delete opts.file
+    delete opts.project
+  }
+  requireCommand(file, cmd)
+  const api = design(file, (before, after, library) => protectLibrary(file, before, after, library))
   if (cmd === 'history') {
     requireCommand(file, 'get')
     const [action, value, to] = pos
@@ -179,6 +210,10 @@ function main() {
   if (cmd === 'project') {
     const [action, value] = pos
     const keys = Object.keys(opts)
+    if (action === 'create' && pos.length === 2 && !keys.length)
+      return organize({ action: 'folder', name: value }, true)
+    if (action === 'move' && pos.length === 2 && keys.length === 1 && opts.to)
+      return organize({ action: 'move', id: value, folder: opts.to }, true)
     if (action === 'list' && pos.length === 1 && !keys.length) {
       requireCommand(file, 'get')
       return listProjects(true)

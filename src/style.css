@@ -508,7 +508,7 @@ main {
   stroke-width: var(--tool-stroke);
 }
 .zoom,
-.help {
+.floating.help {
   bottom: var(--measure-23);
   height: var(--measure-35);
   padding: var(--space-3);
@@ -525,7 +525,7 @@ main {
   height: var(--measure-16);
   margin: 0 var(--space-4);
 }
-.help {
+.floating.help {
   left: var(--space-22);
   right: auto;
   width: var(--measure-35);
@@ -623,7 +623,7 @@ kbd {
   .field {
     gap: var(--space-5);
   }
-  .help {
+  .floating.help {
     display: none;
   }
 }
@@ -689,7 +689,7 @@ kbd {
 }
 
 @container (max-width: 770px) {
-  .help {
+  .floating.help {
     display: none;
   }
 }
@@ -1256,6 +1256,9 @@ kbd {
   }
 }
 
+.panel-hidden {
+  display: none;
+}
 .panel-host {
   display: contents;
 }

@@ -58,3 +58,4 @@ forma-project-*.json
 /desktop/build/
 /desktop/runtime/
 __pycache__/
+*.catalog.sqlite*

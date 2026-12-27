@@ -1,5 +1,5 @@
 import type { Versions, HistoryAction, Difference, ConflictPair } from './history.ts'
-import type { ProjectRow, ProjectAction, BundleInfo } from './projects.ts'
+import type { ProjectRow, ProjectAction, BundleInfo, Catalog, Organize } from './projects.ts'
 import type { SyncAction, SyncStatus, SyncPlan } from './sync.ts'
 import type { Doc } from '../model.ts'
 import type { Access } from './commands.ts'
@@ -27,7 +27,12 @@ export class SaveConflict extends Error {
   }
 }
 async function json<T>(response: Response): Promise<T> {
-  if (response.status === 413) throw Error('문서 크기는 최대 32MB입니다.')
+  if (response.status === 413)
+    throw Error(
+      response.url.includes('/projects/')
+        ? '이동용 파일은 144MiB까지 열 수 있습니다.'
+        : '문서 크기는 최대 128MiB입니다.',
+    )
   const body = await response.json()
   if (response.status === 409 && body.pair) throw new SaveConflict(body.error, body.pair)
   if (!response.ok) throw Error(body.error)
@@ -40,12 +45,16 @@ function put<T>(action: string, body: unknown) {
     body: JSON.stringify(body),
   }).then(json<T>)
 }
-function postProject(action: string, body: string, revision?: string) {
+function postProject(action: string, body: string, revision?: string, folder?: string) {
   const headers = new Headers({ 'Content-Type': 'application/json' })
   if (revision) headers.set('If-Match', revision)
+  if (folder) headers.set('X-Forma-Folder', folder)
   return request('projects' + action, { method: 'POST', headers, body })
 }
 export const projectFiles = {
+  catalog: () => request('projects/catalog').then(json<Catalog>),
+  organize: (input: Organize) =>
+    postProject('/catalog', JSON.stringify(input)).then(json<Catalog & { id: string }>),
   list: () => request('projects').then(json<ProjectRow[]>),
   create: (input: ProjectAction) => postProject('', JSON.stringify(input)).then(json<{ id: string }>),
   async pack(revision: string) {
@@ -54,7 +63,8 @@ export const projectFiles = {
     return response.blob()
   },
   check: (raw: string) => postProject('/check', raw).then(json<BundleInfo>),
-  open: (raw: string) => postProject('/open', raw).then(json<{ id: string }>),
+  open: (raw: string, folder?: string) =>
+    postProject('/open', raw, undefined, folder).then(json<{ id: string }>),
 }
 function postHistory<T>(body: HistoryAction) {
   return request('history', {

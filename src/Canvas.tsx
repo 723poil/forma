@@ -1,3 +1,4 @@
+import { ScreenLinks } from './ScreenLinks.tsx'
 import { PathEditor } from './PathEditor.tsx'
 import { delta, contains, point, local, place, oriented, extentOf } from './transform.ts'
 import { targets, measure, snapMove, type Guide, type Targets } from './guides.ts'
@@ -551,6 +552,17 @@ export function Canvas({
         )}
         {rulers && <Rulers key={page.id} view={v} guides={guides} change={changeGuides} />}
       </div>
+      <ScreenLinks
+        key={page.id}
+        page={page}
+        entries={all}
+        selection={sel}
+        select={select}
+        view={v}
+        setView={setView}
+        rulers={rulers}
+        editing={mode !== 'select' || pathMode}
+      />
       <Toolbar label="배율" className={'zoom floating' + (rulers ? ' with-rulers' : '')}>
         <Button title="축소" onClick={() => zoomTo(zoomSteps.findLast((s) => s < z - 0.001) ?? 0.03)}>
           <Minus />

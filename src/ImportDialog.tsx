@@ -83,7 +83,7 @@ export function ImportDialog({ projects, filename, revision, failure, close }: P
           프로젝트 열기
         </Button>
       )}
-      <p>32MB 이하의 JSON 백업을 선택하면 호환성을 검사합니다.</p>
+      <p>128MiB 이하의 JSON 백업을 선택하면 호환성을 검사합니다.</p>
       <Input
         hidden
         ref={input}

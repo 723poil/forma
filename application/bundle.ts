@@ -46,7 +46,7 @@ function visit(doc: Doc, image: (l: Layer) => void) {
 }
 
 function checkSize(n: number) {
-  if (n > maxBundleBytes) throw Error('이동용 파일은 40MiB까지 열 수 있습니다.')
+  if (n > maxBundleBytes) throw Error('이동용 파일은 144MiB까지 열 수 있습니다.')
 }
 
 export function pack(doc: Doc) {
@@ -74,7 +74,7 @@ export function pack(doc: Doc) {
   }
   const raw = Buffer.from(JSON.stringify(bundle))
   checkSize(raw.length)
-  // Do not offer an export that cannot be opened as a 32 MiB v1 document.
+  // Do not offer an export that cannot be opened as a 128 MiB v1 document.
   unpack(raw)
   return raw
 }
@@ -127,7 +127,7 @@ export function unpack(bytes: Uint8Array, replacements: Record<string, string> =
       if (typeof value !== 'string' || !value.startsWith('data:image/'))
         throw Error('외부 이미지를 연결할 수 없습니다.')
       total += value.length
-      if (total > maxBytes) throw Error('이미지를 포함한 문서가 32MiB를 넘습니다.')
+      if (total > maxBytes) throw Error('이미지를 포함한 문서가 128MiB를 넘습니다.')
       if (!rows.has(id)) {
         const prefix = value.slice(0, value.indexOf(','))
         const type = imageType(Buffer.from(value.slice(prefix.length + 1, prefix.length + 25), 'base64'))

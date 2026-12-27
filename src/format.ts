@@ -1,12 +1,13 @@
 import { entries, FileIssue, prepare, type Doc } from './model.ts'
 
-export const maxBytes = 32 * 1024 * 1024
+export const maxBytes = 128 * 1024 * 1024
 export function checkSize(size: number) {
-  if (size > maxBytes) throw new FileIssue('too_large', '문서 크기는 최대 32MB입니다.')
+  if (size > maxBytes) throw new FileIssue('too_large', '문서 크기는 최대 128MiB입니다.')
 }
 
 export function serialize(doc: Doc) {
-  const data = JSON.stringify(doc, null, 2) + '\n'
+  const compact = JSON.stringify(doc)
+  const data = (compact.length > 1024 * 1024 ? compact : JSON.stringify(doc, null, 2)) + '\n'
   checkSize(new TextEncoder().encode(data).byteLength)
   return data
 }
@@ -46,7 +47,7 @@ export function parseDocument(bytes: Uint8Array) {
     throw new FileIssue('json', 'JSON이 잘렸거나 형식이 잘못되었습니다.')
   }
   const doc = prepare(upgrade(value, 1, new Map()) as Doc)
-  // A compact input must still fit after layout and pretty printing.
+  // A compact input must still fit after layout and serialization.
   serialize(doc)
   return doc
 }

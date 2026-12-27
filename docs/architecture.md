@@ -23,6 +23,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 | 선택과 편집 | [app.tsx](../src/app.tsx), [Canvas.tsx](../src/Canvas.tsx), [Inspector.tsx](../src/Inspector.tsx) | 앱에서 페이지와 선택을 관리한다. 캔버스가 화면 좌표를 문서 좌표로 바꾸고 속성 패널이 변경값을 전달한다. |
 | 문서 규칙 | [model.ts](../src/model.ts), [layout.ts](../src/layout.ts) | 기본값, ID와 속성 검증, 상대 좌표, 자동 배치와 순서 계산을 맡는다. |
 | CLI | [cli.ts](../cli.ts), [ops.ts](../src/ops.ts) | CLI 플래그를 작업 배열로 바꾼다. 브라우저, HTTP, CLI에서 [같은 레이어 작업](#공통-편집-작업)을 실행한다. |
+| 작업 공간 | [파일 목록](../src/Workspace.tsx), [분류](../application/catalog.ts), [결정 0035](adr/0035-workspace.md) | 기본 문서 옆의 SQLite 파일에 프로젝트와 소속, 즐겨찾기, 휴지통을 기록한다. 문서와 이력의 경로는 그대로 유지한다. |
 | 프로젝트와 이동용 파일 | [프로젝트 창](../src/ProjectDialog.tsx), [목록과 생성](../application/projects.ts), [자산 처리](../application/bundle.ts) | 브라우저는 ID로 문서를 전환한다. 서버와 CLI는 같은 자산 검사와 새 파일 저장 절차를 쓴다. |
 | 버전 기록 | [비교 화면](../src/HistoryDialog.tsx), [버전 작업](../application/history.ts), [버전 저장](../application/versions.ts) | 문서마다 기록을 분리한다. 복원도 일반 편집과 같은 잠금과 리비전 검사를 거친다. |
 | 저장과 갱신 | [storage.ts](../src/storage.ts), [store.ts](../store.ts) | 브라우저가 저장 요청 순서와 실행 취소를 관리한다. 파일 잠금, 리비전, 최종 교체는 Node가 맡는다. |
@@ -149,7 +150,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 `GET /api/preview?id=cta`에 쿼리 `events`를 추가한다. 예를 들어 `[{"id":"cta","on":"click"},{"id":"cta","on":"delay","ms":800}]`을 URL 인코딩해 전달한다. CLI는 [같은 배열](usage.md#상태-시험과-병합-명령)을 받는다. 이벤트는 256개까지 순서대로 평가한다. 대기는 한 번의 입력으로 현재 상태의 대기 조건 하나를 시험한다. 해당 조건이 없거나 대기 시간이 짧으면 상태를 유지한다. 반환값은 기존 리비전과 시험 프레임이다.
 
-`POST /api/library/merge`의 본문에 대상 `revision`과 원본 문서 JSON 객체 `source`를 넣는다. `components`는 선택한 정의 ID 배열이며 생략하면 전체를 가져온다. `apply`는 기본 false다. [병합 모듈](../src/merge.ts)은 참조 순서로 ID를 매핑한다. 결과의 `rows`에는 종류 `kind`, 원래 ID `id`, 대상 ID `target`, 재사용 여부 `reuse`가 있다. 같은 원본과 조건에 `apply: true`를 추가하면 대상 리비전을 다시 검사하고 한 번 저장한다. 모두 재사용하면 파일을 교체하지 않는다. CLI는 파일 경로를 로컬에서 읽고 별도로 원본 리비전도 검사한다. 요청 크기와 저장 크기는 각각 32MiB 이내다.
+`POST /api/library/merge`의 본문에 대상 `revision`과 원본 문서 JSON 객체 `source`를 넣는다. `components`는 선택한 정의 ID 배열이며 생략하면 전체를 가져온다. `apply`는 기본 false다. [병합 모듈](../src/merge.ts)은 참조 순서로 ID를 매핑한다. 결과의 `rows`에는 종류 `kind`, 원래 ID `id`, 대상 ID `target`, 재사용 여부 `reuse`가 있다. 같은 원본과 조건에 `apply: true`를 추가하면 대상 리비전을 다시 검사하고 한 번 저장한다. 모두 재사용하면 파일을 교체하지 않는다. CLI는 파일 경로를 로컬에서 읽고 별도로 원본 리비전도 검사한다. 요청 크기와 저장 크기는 각각 128MiB 이내다.
 
 ### 라이브러리 동기화 API
 
@@ -228,11 +229,11 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 | POST /api/projects/check | 이동용 JSON을 검사하고 이미지 ID별 누락 여부와 글꼴 목록을 반환한다. 파일을 쓰지 않는다. |
 | POST /api/projects/open | 본문을 다시 검사한다. 이미지가 모두 연결되면 새 프로젝트를 만든다. |
 
-이동용 파일은 `format`이 `forma-project`이고 `version`이 1인 JSON이다. `document`의 이미지 참조 `asset:image-N`을 `images`의 데이터 URL로 바꾼다. 페이지와 컴포넌트 정의를 함께 순회한다. `fonts`의 글꼴과 라이선스는 설치본과 대조하고 `systemFonts`에는 시스템 글꼴 이름을 둔다. 포함된 글꼴 파일을 실행하지 않는다. 이동용 입력은 40MiB, 복원한 v1 문서는 32MiB로 제한한다. [CLI 사용법](usage.md#cli로-프로젝트-다루기)과 [검증 기록](pdd/workspace.md#f10)을 참고한다.
+이동용 파일은 `format`이 `forma-project`이고 `version`이 1인 JSON이다. `document`의 이미지 참조 `asset:image-N`을 `images`의 데이터 URL로 바꾼다. 페이지와 컴포넌트 정의를 함께 순회한다. `fonts`의 글꼴과 라이선스는 설치본과 대조하고 `systemFonts`에는 시스템 글꼴 이름을 둔다. 포함된 글꼴 파일을 실행하지 않는다. 이동용 입력은 144MiB, 복원한 v1 문서는 128MiB로 제한한다. [CLI 사용법](usage.md#cli로-프로젝트-다루기)과 [검증 기록](pdd/workspace.md#f10)을 참고한다.
 
 ## 파일 검사와 복구
 
-[ADR 0006](adr/0006-format.md)에 따라 [가져오기 화면](../src/ImportDialog.tsx), 서버, CLI가 [공통 파서](../src/format.ts)를 사용한다. 원문 32MiB, UTF-8, JSON, 버전을 확인한 뒤 소유한 문서에 `prepare`를 실행하고 저장할 바이트 수도 검사한다. v1은 변환하지 않는다. 지원하는 이전 형식이 생기면 `upgrade`에 연속된 변환 단계를 등록한다. 실제 변환과 가상 검증은 [F09 기록](pdd/workspace.md#f09)에 구분한다.
+[ADR 0006](adr/0006-format.md)에 따라 [가져오기 화면](../src/ImportDialog.tsx), 서버, CLI가 [공통 파서](../src/format.ts)를 사용한다. 원문 128MiB, UTF-8, JSON, 버전을 확인한 뒤 소유한 문서에 `prepare`를 실행하고 저장할 바이트 수도 검사한다. v1은 변환하지 않는다. 지원하는 이전 형식이 생기면 `upgrade`에 연속된 변환 단계를 등록한다. 실제 변환과 가상 검증은 [F09 기록](pdd/workspace.md#f09)에 구분한다.
 
 - 서버는 기본 경로가 없을 때만 예제를 초기화한다. 기존 파일을 읽지 못하면 편집기를 시작하는 대신 가져오기 화면을 표시한다. 검사용 `inspect`와 `readExisting`은 예제를 만들지 않는다.
 - 브라우저는 파일 선택 시 로컬에서 검사한다. 확정할 때 다시 읽은 바이트와 비교한 뒤 서버에 보내고 서버가 재검증한다. 서버가 생성한 UUID로만 `?copy=`를 지정한다. CLI는 같은 작업 폴더의 `FORMA_COPY`로 해당 사본을 선택한다. 사본이 없어도 예제를 만들지 않는다.

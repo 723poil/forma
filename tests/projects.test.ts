@@ -182,6 +182,6 @@ test('F10 새 버전, 외부 참조, 위조된 글꼴과 잘못된 이미지 거
   reject((b) => (b.fonts.Inter.license = ''))
   reject((b) => (b.fonts.Unknown = {}))
   reject((b) => (b.path = '../out.json'))
-  assert.throws(() => unpack(Buffer.alloc(40 * 1024 * 1024 + 1)), /40MiB/)
+  assert.throws(() => unpack(Buffer.alloc(144 * 1024 * 1024 + 1)), /144MiB/)
   assert.throws(() => unpack(Buffer.from([255])), /JSON/)
 })

@@ -104,6 +104,6 @@ async function start() {
       { label: '창', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'togglefullscreen' }] },
     ]),
   )
-  await win.loadURL(origin + '/')
+  await win.loadURL(origin + '/?start')
   win.show()
 }

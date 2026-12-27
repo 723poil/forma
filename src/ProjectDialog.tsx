@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, Copy, FilePlus2, FileText, Package, PackageOpen } from 'lucide-react'
+import { Check, Copy, FilePlus2, Package, PackageOpen } from 'lucide-react'
 import { Button, Dialog, Input } from '../packages/design-system/index.ts'
 import { projectFiles, type State } from './api/client.ts'
-import { maxBundleBytes, type BundleInfo, type ProjectRow } from './api/projects.ts'
+import { maxBundleBytes, type BundleInfo, type Catalog } from './api/projects.ts'
+import { Workspace } from './Workspace.tsx'
 import { dataURL, download } from './files.ts'
 import { cycleFocus } from './NavigationControls.tsx'
 
@@ -65,7 +66,9 @@ function ImagePicker({ id, busy, select }: { id: string; busy: boolean; select: 
 type Preview = { raw: string; info: BundleInfo }
 export function ProjectDialog({ current, close }: { current?: State; close: () => void }) {
   const picker = useRef<HTMLInputElement>(null)
-  const [rows, setRows] = useState<ProjectRow[]>([])
+  const [data, setData] = useState<Catalog>({ files: [], folders: [] })
+  const [view, select] = useState('all')
+  const folder = data.folders.find((f) => f.id === view)?.id
   const [recent] = useState(recentIds)
   const [mode, setMode] = useState<'new' | 'save-as' | 'list'>('list')
   const [name, setName] = useState('')
@@ -76,9 +79,9 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
   useEffect(() => {
     let active = true
     projectFiles
-      .list()
+      .catalog()
       .then((data) => {
-        if (active) setRows(data)
+        if (active) setData(data)
       })
       .catch((e) => {
         if (active) fail(e.message)
@@ -124,10 +127,10 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
       bundle.images[asset] = await dataURL(file)
       raw = JSON.stringify(bundle)
     } else {
-      if (file.size > maxBundleBytes) throw Error('이동용 파일은 40MiB까지 열 수 있습니다.')
+      if (file.size > maxBundleBytes) throw Error('이동용 파일은 144MiB까지 열 수 있습니다.')
       raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
     }
-    if (new Blob([raw]).size > maxBundleBytes) throw Error('이동용 파일은 40MiB까지 열 수 있습니다.')
+    if (new Blob([raw]).size > maxBundleBytes) throw Error('이동용 파일은 144MiB까지 열 수 있습니다.')
     const info = await projectFiles.check(raw)
     const images = JSON.parse(raw).images
     for (const item of info.images) {
@@ -142,39 +145,6 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
     }
     show({ raw, info })
   }
-  const recentRows = recent.flatMap((key) => rows.filter((r) => r.id === key))
-  function group(label: string, items: ProjectRow[]) {
-    if (!items.length) return null
-    return (
-      <section aria-label={label}>
-        <h3>{label}</h3>
-        {items.map((row) => (
-          <Button
-            key={row.id}
-            data-project={row.id}
-            title={row.id}
-            className="project-row"
-            disabled={busy || !!row.error}
-            onClick={() => (row.id === id ? close() : navigate(row.id))}
-          >
-            <FileText />
-            <span>
-              <strong>{row.name}</strong>
-              <small>
-                {row.id === 'workspace'
-                  ? '기본 작업'
-                  : row.id.startsWith('copy:')
-                    ? '사본 ' + row.id.slice(5, 13)
-                    : row.id.slice(0, 8)}{' '}
-                / {row.error ?? '페이지 ' + row.pages + '개'}
-              </small>
-            </span>
-            {row.id === id ? <small>열려 있음</small> : <ChevronRight />}
-          </Button>
-        ))}
-      </section>
-    )
-  }
   const info = preview?.info
   const missing = info?.images.filter((i) => i.missing).length
   const title = preview
@@ -185,7 +155,13 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
         ? '다른 이름으로 저장'
         : '프로젝트'
   return (
-    <Dialog key={title} title={title} className="projects" busy={busy} close={back}>
+    <Dialog
+      key={title}
+      title={title}
+      className={!preview && mode === 'list' ? 'projects home' : 'projects'}
+      busy={busy}
+      close={back}
+    >
       {!preview && mode === 'list' && error && <p role="alert">{error}</p>}
       {preview && info ? (
         <>
@@ -221,7 +197,7 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
           <Button
             variant="primary"
             disabled={busy || !!missing}
-            onClick={() => run(async () => navigate((await projectFiles.open(preview.raw)).id))}
+            onClick={() => run(async () => navigate((await projectFiles.open(preview.raw, folder)).id))}
           >
             새 프로젝트로 열기
           </Button>
@@ -234,7 +210,7 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
               mode === 'new'
                 ? { action: mode, name }
                 : { action: mode, name, revision: current!.revision }
-            void run(async () => navigate((await projectFiles.create(action)).id))
+            void run(async () => navigate((await projectFiles.create({ ...action, folder })).id))
           }}
         >
           <label>
@@ -254,68 +230,80 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
         </form>
       ) : (
         <>
-          <div className="project-actions">
-            <Button
-              disabled={busy}
-              onClick={() => {
-                setMode('new')
-                setName('')
-                fail('')
-              }}
-            >
-              <FilePlus2 />새 문서
-            </Button>
-            {current && (
+          <Workspace
+            data={data}
+            recent={recent}
+            current={id}
+            busy={busy}
+            view={view}
+            select={select}
+            open={(file) => (file === id ? close() : navigate(file))}
+            change={(action, done) =>
+              void run(async () => {
+                const next = await projectFiles.organize(action)
+                setData(next)
+                done?.(next.id)
+              })
+            }
+          >
+            <div className="project-actions">
               <Button
                 disabled={busy}
                 onClick={() => {
-                  setMode('save-as')
-                  setName(current.doc.name)
+                  setMode('new')
+                  setName('')
                   fail('')
                 }}
               >
-                <Copy />
-                다른 이름으로 저장
+                <FilePlus2 />새 문서
               </Button>
-            )}
-            <Button disabled={busy} onClick={() => picker.current?.click()}>
-              <PackageOpen />
-              이동용 파일 열기
-            </Button>
-            {current && (
-              <Button
-                disabled={busy}
-                onClick={() =>
-                  run(async () =>
-                    download(
-                      await projectFiles.pack(current.revision),
-                      current.doc.name + '.forma.json',
-                    ),
-                  )
-                }
-              >
-                <Package />
-                이동용 파일 저장
+              {current && (
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    setMode('save-as')
+                    setName(current.doc.name)
+                    fail('')
+                  }}
+                >
+                  <Copy />
+                  다른 이름으로 저장
+                </Button>
+              )}
+              <Button disabled={busy} onClick={() => picker.current?.click()}>
+                <PackageOpen />
+                이동용 파일 열기
               </Button>
-            )}
-          </div>
-          <Input
-            type="file"
-            hidden
-            ref={picker}
-            aria-label="이동용 파일"
-            accept=".json,application/json"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (file) void run(() => inspect(file))
-            }}
-          />
-          {group('최근 작업', recentRows)}
-          {group(
-            recentRows.length ? '다른 문서' : '이 컴퓨터의 문서',
-            rows.filter((r) => !recent.includes(r.id)),
-          )}
+              {current && (
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () =>
+                      download(
+                        await projectFiles.pack(current.revision),
+                        current.doc.name + '.forma.json',
+                      ),
+                    )
+                  }
+                >
+                  <Package />
+                  이동용 파일 저장
+                </Button>
+              )}
+            </div>
+            <Input
+              type="file"
+              hidden
+              ref={picker}
+              aria-label="이동용 파일"
+              accept=".json,application/json"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                e.target.value = ''
+                if (file) void run(() => inspect(file))
+              }}
+            />
+          </Workspace>
         </>
       )}
       {(preview || mode !== 'list') && error && <p role="alert">{error}</p>}

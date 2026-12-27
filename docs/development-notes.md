@@ -149,3 +149,7 @@ Chrome에서 CDP로 한글을 조합하고 Enter를 보낼 때 전역 단축키�
 ## macOS 패키지에서 글꼴이 빠질 때
 
 electron-builder는 extraResources 아래의 node_modules를 제외할 수 있다. [앱 준비](../desktop/prepare.mjs)에서 복사한 dist의 글꼴을 [CLI와 이동용 파일](../application/assets.ts)도 읽는다. 설치본의 CLI로 SVG와 이동용 JSON을 만들어 확인한다. 브라우저 실행만 확인하면 이 문제를 놓친다.
+
+### 단축키 창이 버튼 크기로 잘릴 때
+
+[캔버스](../src/Canvas.tsx)의 버튼과 [편집기](../src/app.tsx)의 대화상자에 모두 `help`가 붙는다. [스타일](../src/style.css)에서 크기, 위치, 숨김 규칙을 `.floating.help`로 한정한다. [데스크톱 검사](../desktop/test.mjs)에서 넓은 창의 클릭과 좁은 창의 키 입력을 모두 확인한다.

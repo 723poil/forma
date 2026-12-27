@@ -46,7 +46,7 @@ export function LibraryTools({
     choose('')
     if (!file) return
     try {
-      if (file.size > maxBytes) throw Error('32MB 이하의 프로젝트 JSON을 선택하세요.')
+      if (file.size > maxBytes) throw Error('128MiB 이하의 프로젝트 JSON을 선택하세요.')
       const bytes = await file.arrayBuffer()
       if (request === reading.current) load(parseDocument(new Uint8Array(bytes)))
     } catch (e) {
