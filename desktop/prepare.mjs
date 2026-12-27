@@ -1,3 +1,4 @@
+import { parseFeed } from './updater/feed.mjs'
 import { build } from 'esbuild'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -12,6 +13,14 @@ function copy(from, to = from) {
 }
 for (const file of ['workspace.mjs', 'forma', 'cli.mjs']) copy(file)
 copy('../projects/forma.json', 'default.json')
+const feed = {
+  version: require('./package.json').version,
+  date: new Date().toISOString().slice(0, 10),
+  notes: readFileSync('notes.md', 'utf8').trim(),
+  history: parseFeed(require('./previous.json')).slice(0, 20),
+}
+parseFeed(feed)
+writeFileSync('runtime/updates.json', JSON.stringify(feed, null, 2) + '\n')
 for (const file of [
   'index.html',
   'app.js',

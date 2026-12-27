@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
 const profile = mkdtempSync(join(tmpdir(), 'forma-desktop-'))
+mkdirSync(join(profile, 'updates'))
+writeFileSync(join(profile, 'updates/manual'), 'off')
 const contents = resolve(process.argv[2] || 'dist/mac-arm64/Forma.app', 'Contents')
 const executablePath = join(contents, 'MacOS/Forma')
 const env = { ...process.env, FORMA_HOME: profile }
@@ -22,6 +24,70 @@ for (const round of [1, 2]) {
     page.setDefaultTimeout(8500)
     page.on('pageerror', console.error)
     await page.locator('.dialog.projects').waitFor()
+    const ready = app.waitForEvent('window')
+    await app.evaluate(({ Menu }) =>
+      Menu.getApplicationMenu()
+        .items[0].submenu.items.find((i) => i.label === 'Forma 정보')
+        .click(),
+    )
+    const info = await ready
+    info.setDefaultTimeout(16000)
+    await info
+      .locator('#version')
+      .filter({ hasText: JSON.parse(readFileSync('package.json', 'utf8')).version })
+      .waitFor()
+    assert.equal(await info.locator('#auto').isChecked(), false)
+    assert.equal(await info.locator('details[open]').count(), 1)
+    assert.equal(await info.locator('#install').isVisible(), false)
+    assert.equal(await page.evaluate(() => typeof window.updates), 'undefined')
+    if (round === 1) {
+      await info.locator('#auto').click()
+      await info.waitForFunction(() => document.querySelector('#auto').checked)
+      await info.locator('#auto').click()
+      await info.locator('details').last().locator('summary').click()
+      await info.locator('main').hover()
+      await info.mouse.wheel(0, 360)
+      await info.waitForFunction(() => document.querySelector('main').scrollTop > 0)
+      await info.locator('main').evaluate((el) => (el.scrollTop = 0))
+      await info.screenshot({ path: join(profile, 'updates.png'), scale: 'css' })
+      // Preview a future release without changing the main process or calling brew.
+      await info.evaluate(async () => {
+        const state = await window.updates.request('info')
+        const target = '9.1.0'
+        const entries = [
+          { version: target, notes: '파일 목록을 개선했습니다.', date: '2027-01-01' },
+          ...state.entries,
+        ]
+        window.show({ ...state, entries, target, managed: true })
+      })
+      assert.equal(await info.locator('#install').innerText(), 'Homebrew로 업데이트')
+      const install = info.locator('#install')
+      const before = await install.boundingBox()
+      await info.locator('details').last().locator('summary').click()
+      await info.locator('main').hover()
+      await info.mouse.wheel(0, 460)
+      await info.waitForFunction(() => document.querySelector('main').scrollTop > 0)
+      assert.deepEqual(await install.boundingBox(), before)
+      assert(
+        await install.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el
+        }),
+      )
+      await install.click()
+      await install.waitFor({ state: 'hidden' })
+      if (process.env.FORMA_TEST_LIVE) {
+        await info.locator('#check').click()
+        await info.locator('#status').filter({ hasText: '최신 버전입니다.' }).waitFor()
+        console.log('live update check passed')
+      }
+    }
+    const closed = info.waitForEvent('close', { timeout: 3000 })
+    await info.keyboard.down('Escape').catch((err) => {
+      if (!info.isClosed()) throw err
+    })
+    await closed
+
     if (round === 1) {
       await page.locator('.folder-add').click()
       await page.locator('.file-edit input').fill('제품')

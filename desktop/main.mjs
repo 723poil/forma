@@ -1,3 +1,4 @@
+import { inProgress, setupUpdates } from './updater/main.mjs'
 import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,7 +10,7 @@ const home = process.env.FORMA_HOME || join(homedir(), 'Library/Application Supp
 mkdirSync(home, { recursive: true, mode: 0o700 })
 app.setPath('userData', home)
 let win
-if (!app.requestSingleInstanceLock()) app.quit()
+if (!app.requestSingleInstanceLock() || inProgress()) app.quit()
 else {
   app.on('second-instance', () => {
     win?.restore()
@@ -54,6 +55,7 @@ async function start() {
     trafficLightPosition: { x: 18, y: 21 },
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true },
   })
+  const updates = setupUpdates(win, runtime)
   const wc = win.webContents
   wc.session.setPermissionRequestHandler((_wc, _permission, cb) => cb(false))
   wc.session.webRequest.onBeforeSendHeaders((details, done) => {
@@ -67,6 +69,12 @@ async function start() {
     if (new URL(url).origin !== origin) event.preventDefault()
   })
   wc.on('will-prevent-unload', (event) => {
+    if (updates.cancel()) {
+      dialog.showMessageBoxSync(win, {
+        message: '업데이트를 취소했습니다. 변경을 저장한 뒤 다시 시도하세요.',
+      })
+      return
+    }
     const answer = dialog.showMessageBoxSync(win, {
       type: 'warning',
       message: '저장하지 못한 변경이 있습니다.',
@@ -81,7 +89,7 @@ async function start() {
       {
         label: 'Forma',
         submenu: [
-          { role: 'about', label: 'Forma 정보' },
+          ...updates.menu,
           { label: '라이선스 보기', click: () => shell.openPath(join(runtime, 'NOTICES.txt')) },
           { type: 'separator' },
           { role: 'hide' },
@@ -106,4 +114,5 @@ async function start() {
   )
   await win.loadURL(origin + '/?start')
   win.show()
+  void updates.startup()
 }

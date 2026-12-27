@@ -1,0 +1,136 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #faf9f8;
+  color: #2f292c;
+  font:
+    13px -apple-system,
+    sans-serif;
+}
+header {
+  app-region: drag;
+  text-align: center;
+  font-weight: 600;
+  line-height: 44px;
+}
+section,
+main {
+  background: white;
+  border: 1px solid #e5e0e2;
+  border-radius: 16px;
+  margin: 0 22px;
+}
+section {
+  padding: 18px 20px;
+}
+.line,
+footer,
+h1,
+label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 25px;
+  letter-spacing: -1px;
+}
+svg {
+  width: 30px;
+  fill: #704657;
+}
+.line + .line {
+  margin-top: 12px;
+  color: #655b60;
+}
+input {
+  accent-color: #704657;
+}
+p {
+  margin-top: 12px;
+  line-height: 1.55;
+  color: #75485c;
+}
+.heading {
+  padding: 20px 24px 10px;
+}
+h2 {
+  font-size: 15px;
+}
+button {
+  border: 0;
+  border-radius: 30px;
+  padding: 9px 15px;
+  background: #efe5e9;
+  color: #623749;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover,
+summary:hover {
+  background: #f5eef1;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+main {
+  overflow: auto;
+  margin-bottom: 18px;
+  overscroll-behavior: contain;
+}
+details + details {
+  border-top: 1px solid #eee9eb;
+}
+summary {
+  padding: 15px 18px;
+  font-weight: 650;
+  cursor: pointer;
+}
+time {
+  float: right;
+  font-weight: 400;
+  color: #70666b;
+}
+summary span {
+  margin-left: 10px;
+  background: #f2e9ed;
+  color: #743d54;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+}
+details div {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  padding: 0 20px 16px;
+  color: #514a4d;
+  overflow-wrap: anywhere;
+}
+footer {
+  padding: 12px 22px 18px;
+  border-top: 1px solid #e5e0e2;
+  margin-top: auto;
+}
+footer button {
+  background: #30292c;
+  color: white;
+}
+footer button:hover {
+  background: #583a48;
+}
+[hidden] {
+  display: none;
+}

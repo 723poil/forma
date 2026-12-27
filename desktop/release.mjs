@@ -17,7 +17,10 @@ const history = previous
     ].slice(0, 20)
   : []
 const notes = read('notes.md').trim()
-const date = new Date().toISOString().slice(0, 10)
+const bundled = read('dist/mac-arm64/Forma.app/Contents/Resources/runtime/updates.json')
+const { date } = JSON.parse(bundled)
+if (bundled !== JSON.stringify({ version, date, notes, history }, null, 2) + '\n')
+  throw Error('설치 이력과 배포 내역이 다릅니다. previous.json과 notes.md를 확인한 뒤 다시 빌드하세요.')
 const dmg = 'Forma-' + version + '-arm64.dmg'
 const source = 'Forma-' + version + '-sources.zip'
 const hash = (file) =>

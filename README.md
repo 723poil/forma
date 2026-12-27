@@ -14,9 +14,11 @@ brew trust --cask 723poil/tap/forma
 brew install --cask 723poil/tap/forma
 ```
 
-응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하고 터미널에서 `forma list`로 기본 작업을 확인하세요. [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.2.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하고 터미널에서 `forma list`로 기본 작업을 확인하세요. [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.3.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
-0.2.0에서는 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 상단 속성 버튼으로 오른쪽 패널을 접고 다시 여세요. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
+0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 상단 속성 버튼으로 오른쪽 패널을 접고 다시 여세요. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
+
+0.3.0부터 **Forma → 업데이트 확인**에서 변경 내역과 설치 방법을 확인할 수 있습니다. 새 버전 조회에는 로그인한 GitHub CLI가 필요합니다. [앱에서 업데이트하기](docs/usage.md#앱에서-업데이트하기)
 
 ## 로컬 실행
 

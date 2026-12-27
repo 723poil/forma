@@ -62,3 +62,17 @@ macOS 26.5.2, arm64, Node.js 24.6.0, Electron 45.8.1에서 `npm run desktop`, `n
 기존 사용자가 작업 파일을 보존하고 Homebrew에서 0.2.0을 받을 수 있어야 한다. 배포 전 앱의 실행 코드와 현재 빌드를 대조하고, 개인 작업 파일이 없는지 확인한다. 태그에 올린 DMG와 대응 소스의 SHA256을 대조한 뒤 Cask와 업데이트 기록을 함께 바꾼다. 검증에 실패하면 기존 Cask를 유지한다.
 
 2026-12-28 macOS arm64에서 `npm run build`, `cd desktop && node prepare.mjs` 후 `diff -qr`로 앱의 runtime과 비교해 차이가 없었다. `codesign --verify --deep --strict`, `hdiutil verify`, `npm run test:desktop`, `python3 desktop/codec_sources.py`, `node release.mjs`와 Cask의 `ruby -c`를 통과했다. [임시 프로필 검사](../../desktop/test.mjs)에서 재실행 뒤 파일 소속을 확인했다. 기존 설치본은 유지했으며 실제 사용자 환경에서의 교체와 Apple 공증은 검증하지 않았다.
+
+### F32 앱에서 업데이트하기
+
+기존에는 사용자가 터미널에서 직접 업데이트해야 했다. Forma 메뉴에서 앱 정보와 업데이트 확인을 열고 설치 버전, 배포일, 변경 내역을 확인한다. 시작 시 확인을 끌 수 있다. 인터넷이나 GitHub CLI가 없으면 설치 시점까지의 내역과 다시 확인할 방법을 제공한다. 새 버전이 없으면 설치 버튼을 숨긴다.
+
+Homebrew가 현재 실행 파일을 관리할 때만 종료 후 업데이트를 제안한다. 취소, 저장 대기, 백업 실패, 다른 버전의 Cask에서는 교체하지 않는다. 앱이 닫힌 뒤 백업과 설치 진행 상황을 표시하고 버전과 서명을 확인한 뒤 다시 연다. 중복 실행을 막고 중단 또는 실패하면 로그와 복구 방법을 남긴다. 직접 설치한 앱은 새 설치 파일만 받아 Finder에서 표시한다. 테스트 중 실제 설치와 사용자 문서를 변경하지 않는다.
+
+### 2026-12-28 앱 업데이트 검증
+
+macOS arm64, Node.js 24.6, Electron 45.8.1에서 `npm run desktop`, `npm run build`, `npm test` 149건, `npm run test:proof`, `hdiutil verify`를 통과했다. `python3 desktop/codec_sources.py`와 `node release.mjs`로 서명, 대응 소스, 기존 탭과 설치 내역을 확인했다. `ruby -c`로 Cask 문법을 확인했다.
+
+- `FORMA_TEST_LIVE=1 npm run test:desktop`에서 설치본 0.3.0이 GitHub CLI로 공개 버전 0.2.0을 읽고 최신으로 표시했다. [앱 정보](evidence/desktop/updates.png)에서 설치 시점의 이력, 항목 펼치기와 스크롤, Escape, 자동 확인 설정의 재시작 후 보존을 확인했다. 편집기에서는 업데이트 브리지가 노출되지 않았다. 가상 신규 버전에서는 설치 버튼의 중앙 클릭과 스크롤 후 고정 위치를 확인했다. 메인 프로세스가 조회하지 않은 대상은 설치하지 않았다.
+- [업데이트 검사](../../tests/updater.test.ts)에서 임시 영수증과 가짜 Homebrew로 경로와 버전, 중복 실행 방지, 목록 갱신 실패, 설치 실패, 서명 실패, 정상 단계와 문서 백업을 확인했다. 진행 창은 가상 상태 파일을 갱신하며 macOS에서 별도로 실행했다.
+- 실제 Homebrew 앱 교체, 저장 중 종료 취소, 수동 DMG 다운로드, 설치 후 자동 실행과 이전 버전 복구는 미검증이다. 다음 검사는 별도 Mac에 이전 버전을 설치해 저장 대기 중 업데이트가 취소되는지 확인하는 것이다.

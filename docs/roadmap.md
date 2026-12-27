@@ -56,7 +56,7 @@
 | F29 | [React, CSS와 Tailwind 코드 생성](pdd/platform.md#f29) | F03, F27 | 예정 |
 | F30 | [SwiftUI 코드 생성](pdd/platform.md#f30) | F03, F27 | 보류 |
 | F31 | [macOS 설치형 앱과 로컬 파일 연동](pdd/platform.md#f31) | F10, F13 | 진행 |
-| F32 | [오프라인 설치, 업데이트와 이전 버전 복구](pdd/platform.md#f32) | F31 | 진행 |
+| F32 | [오프라인 설치, 앱에서 업데이트와 이전 버전 복구](pdd/platform.md#f32) | F31 | 진행 |
 | F33 | [Forma 디자인 프로젝트, 공통 기능 API와 CLI 공개 설정](pdd/forma.md#f33) | F09 | 완료 |
 | F34 | [편집기 토큰과 공통 컴포넌트 관리, API와 CLI](pdd/forma.md#f34) | F33 | 완료 |
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](pdd/library.md#f35) | F34 | 완료 |

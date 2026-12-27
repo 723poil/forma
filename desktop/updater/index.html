@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'"
+    />
+    <title>Forma 정보</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script defer src="panel.js"></script>
+  </head>
+  <body>
+    <header>Forma 정보</header>
+    <section>
+      <div class="line">
+        <h1>
+          <svg aria-hidden="true" viewBox="0 0 32 32">
+            <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-5 8H3z" /></svg
+          >Forma
+        </h1>
+        <button id="check">업데이트 확인</button>
+      </div>
+      <div class="line">
+        <span id="version"></span><label><input type="checkbox" id="auto" />시작할 때 확인</label>
+      </div>
+      <p role="status" id="status"></p>
+    </section>
+    <div class="line heading">
+      <h2>업데이트 내역</h2>
+      <button hidden id="log">업데이트 로그</button>
+    </div>
+    <main></main>
+    <footer hidden><strong></strong><button id="install"></button></footer>
+  </body>
+</html>
