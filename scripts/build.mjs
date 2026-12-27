@@ -1,6 +1,13 @@
 import { build } from 'esbuild'
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, readFileSync } from 'node:fs'
+// Keep the notices with the minified code even when app.js is copied on its own.
+const notices = [
+  readFileSync('assets/clipper-LICENSE.txt', 'utf8'),
+  'JSBN in clipper-lib\nCopyright (c) 2005  Tom Wu\nCopyright (c) 2005-2009  Tom Wu',
+  readFileSync('assets/jsbn-LICENSE.txt', 'utf8'),
+].join('\n')
 await build({
+  footer: { js: notices.replace(/^/gm, '// ') },
   entryPoints: ['src/app.tsx'],
   outdir: 'dist',
   bundle: true,

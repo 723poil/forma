@@ -130,6 +130,12 @@ try {
     await page.locator('.saved').filter({ hasText: '로컬 저장됨' }).waitFor({ state: 'attached' })
   }
   await page.goto(origin)
+  const bundle = await (await page.request.get(origin + '/app.js')).text()
+  for (const name of ['clipper', 'jsbn']) {
+    const notice = readFileSync('assets/' + name + '-LICENSE.txt', 'utf8')
+    assert.ok(bundle.replace(/^\/\/ /gm, '').includes(notice), name + ' 라이선스 누락')
+  }
+  assert.ok(bundle.includes('Copyright (c) 2005-2009  Tom Wu'))
 
   const shape = (id) => page.locator('g[data-layer="' + id + '"]')
   const pick = async (a, b) => {
