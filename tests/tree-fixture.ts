@@ -1,0 +1,117 @@
+import { make, prepare, type Doc } from '../src/model.ts'
+
+export function palette(): Doc {
+  return prepare({
+    version: 1,
+    name: '브랜드 팔레트',
+    pages: [
+      {
+        id: 'home',
+        name: '색상 가이드',
+        children: [
+          make('frame', {
+            id: 'board',
+            name: '색상 가이드',
+            x: 20,
+            y: 10,
+            w: 560,
+            h: 380,
+            fill: '#FAF9F6',
+            children: [
+              make('frame', {
+                id: 'free',
+                name: '기본 색상',
+                x: 80,
+                y: 30,
+                w: 390,
+                h: 165,
+                radius: 20,
+                children: [
+                  make('rect', {
+                    id: 'mint',
+                    name: '민트',
+                    x: 250,
+                    y: 50,
+                    w: 72,
+                    h: 72,
+                    radius: 18,
+                    fill: '#35B698',
+                  }),
+                ],
+              }),
+              make('frame', {
+                id: 'card',
+                name: '라벤더',
+                x: 130,
+                y: 80,
+                w: 72,
+                h: 72,
+                fill: '#7855CD',
+                radius: 18,
+                pinX: 'end',
+                children: [
+                  make('ellipse', {
+                    id: 'dot',
+                    name: '하이라이트',
+                    x: 16,
+                    y: 16,
+                    w: 22,
+                    h: 22,
+                    fill: '#F8F6FF',
+                  }),
+                ],
+              }),
+              make('rect', {
+                id: 'coral',
+                name: '코랄',
+                x: 230,
+                y: 80,
+                w: 72,
+                h: 72,
+                fill: '#FA805F',
+                radius: 18,
+              }),
+              make('frame', {
+                id: 'row',
+                name: '자동 배치',
+                x: 80,
+                y: 220,
+                w: 390,
+                h: 110,
+                layout: 'horizontal',
+                gap: 12,
+                padding: 19,
+                radius: 20,
+                children: [
+                  make('rect', { id: 'first', name: '레몬', w: 72, h: 72, radius: 18, fill: '#F7CF56' }),
+                  make('rect', {
+                    id: 'last',
+                    name: '인디고',
+                    w: 72,
+                    h: 72,
+                    radius: 18,
+                    fill: '#34406B',
+                  }),
+                ],
+              }),
+              make('frame', {
+                id: 'lock',
+                name: '잠긴 프레임',
+                x: 30,
+                y: 30,
+                w: 12,
+                h: 300,
+                fill: '#E3DBF2',
+                radius: 6,
+                locked: true,
+                children: [make('group', { id: 'nested', w: 8, h: 8 })],
+              }),
+              make('frame', { id: 'hide', name: '숨긴 프레임', hidden: true }),
+            ],
+          }),
+        ],
+      },
+      { id: 'other', name: '모바일', children: [] },
+    ],
+  })
+}

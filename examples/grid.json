@@ -1,0 +1,12 @@
+[
+  {"op":"page","id":"grid-demo","name":"그리드 예제"},
+  {"op":"add","page":"grid-demo","type":"frame","id":"cards","props":{"name":"카드 목록","layout":"grid","columns":3,"w":360,"heightMode":"hug","padding":12,"columnGap":12,"rowGap":8,"radius":16}},
+  {"op":"add","parent":"cards","type":"rect","id":"apricot","props":{"name":"살구","widthMode":"fill","h":40,"radius":8,"fill":"#F99D74"}},
+  {"op":"add","parent":"cards","type":"rect","id":"violet","props":{"name":"보라","widthMode":"fill","h":60,"radius":8,"fill":"#8C75DC"}},
+  {"op":"add","parent":"cards","type":"rect","id":"mint","props":{"name":"민트","widthMode":"fill","h":48,"radius":8,"fill":"#52B8AC"}},
+  {"op":"add","parent":"cards","type":"rect","id":"lemon","props":{"name":"레몬","widthMode":"fill","h":32,"radius":8,"fill":"#EBC654"}},
+  {"op":"add","page":"grid-demo","type":"frame","id":"stack","props":{"name":"세로 목록","layout":"vertical","columnWrap":true,"w":204,"h":100,"y":188,"rowGap":8,"columnGap":12,"radius":8}},
+  {"op":"add","parent":"stack","type":"rect","id":"first-tile","props":{"name":"첫째","w":60,"h":46,"radius":8,"fill":"#247E93"}},
+  {"op":"add","parent":"stack","type":"rect","id":"second-tile","props":{"name":"둘째","w":60,"h":46,"radius":8,"fill":"#53A3BA"}},
+  {"op":"add","parent":"stack","type":"rect","id":"third-tile","props":{"name":"셋째","w":60,"h":46,"radius":8,"fill":"#A0D1DB"}}
+]

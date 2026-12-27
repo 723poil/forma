@@ -1,0 +1,26 @@
+[
+  { "op": "init" },
+  { "op": "token", "id": "brand", "token": { "type": "color", "alias": "action" } },
+  {
+    "op": "component",
+    "id": "offer",
+    "component": {
+      "name": "혜택 카드",
+      "props": {
+        "background": "panel",
+        "foreground": "brand",
+        "gap": "medium",
+        "padding": "large",
+        "radius": "corner"
+      },
+      "variants": {
+        "compact": { "name": "작게", "props": { "gap": "small", "padding": "medium" } },
+        "disabled": { "name": "비활성", "props": { "foreground": "muted" } }
+      },
+      "parts": [
+        { "id": "label", "component": "badge", "text": "신규" },
+        { "id": "buy", "component": "primary", "variant": "compact", "text": "신청하기" }
+      ]
+    }
+  }
+]

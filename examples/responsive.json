@@ -1,0 +1,15 @@
+[
+  {"op":"page","id":"responsive","name":"반응형 예제"},
+  {"op":"add","page":"responsive","id":"signup-screen","type":"frame","props":{"name":"가입 화면","w":390,"h":360,"fill":"#FFFFFF","radius":20}},
+  {"op":"add","parent":"signup-screen","id":"nav-back","type":"text","props":{"name":"뒤로","x":16,"y":19,"w":24,"h":24,"text":"‹","align":"center","fontSize":26,"pinX":"start"}},
+  {"op":"add","parent":"signup-screen","id":"nav-title","type":"text","props":{"name":"화면 제목","x":145,"y":23,"w":100,"h":22,"text":"회원 가입","align":"center","fontSize":17,"weight":700,"pinX":"center"}},
+  {"op":"add","parent":"signup-screen","id":"nav-close","type":"text","props":{"name":"닫기 버튼","x":350,"y":20,"w":24,"h":24,"text":"×","align":"center","fontSize":23,"pinX":"end"}},
+  {"op":"add","parent":"signup-screen","id":"nav-bar","type":"rect","props":{"name":"구분선","x":20,"y":64,"w":350,"h":2,"fill":"#E7EAF1","pinX":"both"}},
+  {"op":"add","parent":"signup-screen","id":"progress-mark","type":"rect","props":{"name":"진행 표시","x":39,"y":63,"w":78,"h":4,"radius":2,"fill":"#345BFA","pinX":"scale"}},
+  {"op":"add","parent":"signup-screen","id":"policy-card","type":"frame","props":{"name":"약관 카드","x":20,"y":108,"w":350,"h":88,"pinX":"both","minW":240,"maxW":390,"layout":"horizontal","heightMode":"hug","padding":20,"gap":12,"fill":"#F1F5FE","radius":14}},
+  {"op":"add","parent":"policy-card","id":"policy-title","type":"text","props":{"name":"필수 약관","text":"필수 약관","fontSize":16,"weight":700,"fill":"#345BFA","widthMode":"fill","maxW":100,"h":24}},
+  {"op":"add","parent":"policy-card","id":"policy-copy","type":"text","props":{"name":"설명","text":"이용약관을 확인하고 동의합니다","fontSize":16,"leading":1.5,"textWrap":"word","widthMode":"fill","heightMode":"hug"}},
+  {"op":"add","parent":"policy-card","id":"policy-dot","type":"ellipse","props":{"name":"상태 표시","absolute":true,"x":334,"y":72,"w":6,"h":6,"pinX":"end","pinY":"end","fill":"#345BFA"}},
+  {"op":"add","parent":"signup-screen","id":"signup-btn","type":"frame","props":{"name":"가입 버튼","x":20,"y":300,"w":350,"h":40,"pinX":"both","pinY":"end","layout":"horizontal","alignItems":"center","radius":10,"fill":"#345BFA"}},
+  {"op":"add","parent":"signup-btn","id":"signup-caption","type":"text","props":{"name":"가입 문구","text":"동의하고 가입하기","align":"center","fontSize":15,"weight":600,"fill":"#FFFFFF","widthMode":"fill","h":16}}
+]

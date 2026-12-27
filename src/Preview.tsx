@@ -1,0 +1,102 @@
+import { extentOf, forExport } from './transform.ts'
+import { Button, Input } from '../packages/design-system/index.ts'
+import { useMemo, useState } from 'react'
+import { bounds, entries, type Doc, type Layer } from './model.ts'
+import { previewFrame } from './ops.ts'
+import { Playback } from './Playback.tsx'
+import { draw } from './render.ts'
+
+export function Preview({
+  doc,
+  frame,
+  visible,
+  apply,
+}: {
+  doc: Doc
+  frame?: Layer
+  visible: Layer[]
+  apply: (doc: Doc) => void
+}) {
+  const [width, setWidth] = useState(String(frame?.w ?? ''))
+  const [height, setHeight] = useState('')
+  const result = useMemo(() => {
+    if (!frame) return
+    const w = Number(width)
+    const h = height === '' ? undefined : Number(height)
+    if (![w, h ?? 1].every((n) => Number.isFinite(n) && n >= 1 && n <= 50000))
+      return { error: '크기는 1~50000px로 입력하세요.' }
+    try {
+      return previewFrame(doc, frame.id, w, h)
+    } catch (error) {
+      return { error: (error as Error).message }
+    }
+  }, [doc, frame, width, height])
+  const trial = result && 'frame' in result ? result : undefined
+  const error = result && 'error' in result ? result.error : undefined
+  const current = trial?.frame ?? frame
+  const target = current
+    ? [forExport((trial?.doc ?? doc).pages.flatMap(entries).find((e) => e.layer.id === current.id)!)]
+    : visible
+  const box = bounds(target.map((l) => extentOf(l)))
+  const interactive = Object.values(doc.library?.components ?? {}).some((c) => c.transitions?.length)
+  const changed = frame && current && (current.w !== frame.w || current.h !== frame.h)
+  return (
+    <>
+      {frame && (
+        <div className="preview-controls">
+          <label>
+            너비
+            <Input
+              aria-label="미리보기 너비"
+              type="number"
+              min="1"
+              max="50000"
+              value={width}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setWidth(e.target.value)}
+            />
+          </label>
+          <label>
+            높이
+            <Input
+              aria-label="미리보기 높이"
+              type="number"
+              min="1"
+              max="50000"
+              placeholder="유지"
+              value={height}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setHeight(e.target.value)}
+            />
+          </label>
+          <Button
+            onClick={() => {
+              setWidth(String(frame.w))
+              setHeight('')
+            }}
+          >
+            초기화
+          </Button>
+          <output>{error ?? `${current?.w} × ${current?.h} px${trial?.locked ? ' (잠김)' : ''}`}</output>
+          <Button
+            variant="primary"
+            disabled={!trial?.doc || trial.locked || !changed}
+            onClick={() => trial?.doc && apply(trial.doc)}
+          >
+            크기 적용
+          </Button>
+        </div>
+      )}
+      {interactive ? (
+        <Playback key={width + '-' + height} base={trial?.doc ?? doc} targets={target} box={box} />
+      ) : (
+        <svg
+          viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+          dangerouslySetInnerHTML={{
+            __html: target.map((l) => draw(l, false, 'knot.png', 'preview-')).join(''),
+          }}
+        />
+      )}
+    </>
+  )
+}

@@ -1,0 +1,15 @@
+@font-face {
+  font-family: Inter;
+  font-weight: 100 900;
+  src: url('/inter.woff2');
+}
+@font-face {
+  font-family: 'Space Grotesk';
+  font-weight: 300 700;
+  src: url('/space-grotesk.woff2');
+}
+@font-face {
+  font-family: Pretendard;
+  font-weight: 100 900;
+  src: url('/pretendard.woff2');
+}

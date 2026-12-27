@@ -1,0 +1,301 @@
+import { historyAction, listHistory } from './application/history.ts'
+import { listProjects, startProject, createProject, currentProject } from './application/projects.ts'
+import { pack, unpack } from './application/bundle.ts'
+import { maxBundleBytes } from './src/api/projects.ts'
+import { syncLibrary, syncStatus, projects, pollLibrary, linkedCopies } from './application/sync.ts'
+import { themeCSS } from './src/library.ts'
+import { createServer } from 'node:http'
+import { readFileSync, existsSync, watch } from 'node:fs'
+import { basename, dirname } from 'node:path'
+import { design, importCopy } from './application/design.ts'
+import { access, configure } from './application/access.ts'
+import { projectPath, file, base, designFile, read, recoverable, Conflict } from './store.ts'
+import { FileIssue } from './src/model.ts'
+import { maxBytes, parseDocument } from './src/format.ts'
+await import('./scripts/build.mjs')
+if (!existsSync(file)) read()
+const port = Number(process.env.PORT || 4173)
+const address = '127.0.0.1:' + port
+const assets: Record<string, string> = {
+  'index.html': 'text/html',
+  'app.js': 'text/javascript',
+  'app.css': 'text/css',
+  'knot.png': 'image/png',
+  'pretendard.woff2': 'font/woff2',
+  'pretendard-LICENSE.txt': 'text/plain',
+  'inter.woff2': 'font/woff2',
+  'space-grotesk.woff2': 'font/woff2',
+}
+const watched = new Set([file, base, designFile, ...linkedCopies()])
+setInterval(() => {
+  for (const target of watched) {
+    try {
+      pollLibrary(target)
+    } catch {
+      /* The status endpoint reports source errors and conflicts. Retry after the next edit. */
+    }
+  }
+}, 750).unref()
+// Reserve HTTP/1.1 connections for edits and downloads. Additional tabs keep
+// the existing conditional refresh, as do filesystems without watch support.
+let streams = 0
+const server = createServer(async (req, res) => {
+  const origin = 'http://' + req.headers.host
+  if (
+    ![address, 'localhost:' + port].includes(req.headers.host || '') ||
+    (req.headers.origin && req.headers.origin !== origin)
+  ) {
+    res.writeHead(403).end()
+    return
+  }
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'none'; object-src 'none'",
+  )
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Content-Type', 'application/json')
+  try {
+    const url = new URL(req.url!, origin)
+    const key = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
+    const copy = url.searchParams.get('copy')
+    const project = url.searchParams.get('project')
+    if (key.startsWith('api/') && ['project', 'copy'].some((k) => url.searchParams.getAll(k).length > 1))
+      throw Error('프로젝트는 하나만 지정하세요.')
+    const target =
+      key.startsWith('api/') && (copy !== null || project !== null) ? projectPath(project, copy) : file
+    const api = design(target)
+    const param = (key: string) => url.searchParams.get(key) ?? undefined
+    const size = (axis: string) =>
+      url.searchParams.has(axis) ? Number(url.searchParams.get(axis)) : undefined
+    const send = (data: unknown) => res.end(JSON.stringify(data))
+    if (
+      (key.startsWith('api/projects') || key === 'api/history' || key === 'api/changes') &&
+      [...url.searchParams.keys()].some((k) => !['project', 'copy'].includes(k))
+    )
+      throw Error('프로젝트 ID만 지정하세요.')
+    if (req.method === 'GET' && Object.hasOwn(assets, key)) {
+      res.setHeader('Content-Type', assets[key])
+      res.end(readFileSync('dist/' + key))
+    } else if (key === 'api/changes' && req.method === 'GET') {
+      if (streams >= 3 || !existsSync(target) || req.headers.accept !== 'text/event-stream') {
+        res.writeHead(204).end()
+        return
+      }
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const name = basename(target)
+      // Atomic saves replace the inode. Watch the directory, not the old file.
+      try {
+        const watcher = watch(dirname(target), (_event, changed) => {
+          if (changed !== name || timer) return
+          timer = setTimeout(() => {
+            timer = undefined
+            if (!res.writableNeedDrain) res.write('data: changed\n\n')
+          }, 20)
+        })
+        streams++
+        res.on('close', () => {
+          streams--
+          clearTimeout(timer)
+          watcher.close()
+        })
+        watcher.on('error', () => res.end())
+        res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+        res.write(': ready\n\n')
+      } catch {
+        res.writeHead(204).end()
+      }
+    } else if (key === 'api/history' && req.method === 'GET') {
+      send(listHistory(target))
+    } else if (key === 'api/projects' && req.method === 'GET') {
+      send(listProjects())
+    } else if (key === 'api/document' && req.method === 'GET') {
+      if (req.headers['if-none-match'] && req.headers['if-none-match'] === api.revision()) {
+        res.writeHead(304).end()
+        return
+      }
+      const state = api.inspect()
+      if (state.doc) watched.add(target)
+      const filename = basename(target)
+      if (state.error) {
+        res.writeHead(400).end(
+          JSON.stringify({
+            error: state.error.message,
+            filename,
+            revision: recoverable(state.error) ? state.revision : undefined,
+          }),
+        )
+      } else
+        send({
+          ...state,
+          filename,
+          project:
+            target === designFile
+              ? 'forma'
+              : target === base
+                ? 'workspace'
+                : copy
+                  ? 'copy'
+                  : (project ?? process.env.FORMA_PROJECT ?? 'copy'),
+          start:
+            !project &&
+            !copy &&
+            !process.env.FORMA_FILE &&
+            !process.env.FORMA_COPY &&
+            !process.env.FORMA_PROJECT,
+          copy: copy ?? (project === null ? process.env.FORMA_COPY : undefined),
+        })
+    } else if (key === 'api/cli-access' && req.method === 'GET') {
+      send(access(target))
+    } else if (key === 'api/library/sync' && req.method === 'GET') {
+      const status = syncStatus(target)
+      if (status.connection) watched.add(target)
+      send({ ...status, projects: status.connection ? [] : projects(target) })
+    } else if (key === 'api/library' && req.method === 'GET') {
+      send(api.read().library())
+    } else if (key === 'api/theme.css' && req.method === 'GET') {
+      res.setHeader('Content-Type', 'text/css')
+      try {
+        res.end(themeCSS(design(designFile).read().doc))
+      } catch {
+        // A damaged project must not disable the editor or recovery.
+        res.end('')
+      }
+    } else if (key === 'api/layers' && req.method === 'GET') {
+      send(api.read().list())
+    } else if (key === 'api/layer' && req.method === 'GET') {
+      const query = api.read()
+      send({ revision: query.revision, layer: query.get(url.searchParams.get('id') ?? '') })
+    } else if (key === 'api/export.svg' && req.method === 'GET') {
+      const data = api.read().exportSVG({
+        extent: param('extent'),
+        id: param('id'),
+        page: param('page'),
+        w: size('w'),
+        h: size('h'),
+      })
+      res.setHeader('Content-Type', 'image/svg+xml')
+      res.setHeader('Content-Disposition', 'attachment; filename="forma.svg"')
+      res.end(data)
+    } else if (key === 'api/preview' && req.method === 'GET') {
+      const query = api.read()
+      send({
+        revision: query.revision,
+        frame: query.preview(
+          url.searchParams.get('id') ?? '',
+          size('w'),
+          size('h'),
+          param('events') === undefined ? undefined : JSON.parse(param('events')!),
+        ),
+      })
+    } else if (
+      ((['api/document', 'api/cli-access'].includes(key) && req.method === 'PUT') ||
+        ([
+          'api/projects',
+          'api/projects/pack',
+          'api/projects/check',
+          'api/projects/open',
+          'api/history',
+          'api/import',
+          'api/restore',
+          'api/operations',
+          'api/library',
+          'api/library/merge',
+          'api/library/sync',
+        ].includes(key) &&
+          req.method === 'POST')) &&
+      req.headers.origin === origin &&
+      req.headers['content-type'] === 'application/json'
+    ) {
+      const bundle = key === 'api/projects/check' || key === 'api/projects/open'
+      const chunks: Buffer[] = []
+      let total = 0
+      for await (const chunk of req) {
+        total += chunk.length
+        if (total > (bundle ? maxBundleBytes : maxBytes)) {
+          res.writeHead(413).end()
+          return
+        }
+        chunks.push(chunk)
+      }
+      const raw = Buffer.concat(chunks)
+      if (key === 'api/history') {
+        send(historyAction(target, JSON.parse(raw.toString())))
+      } else if (key === 'api/projects') {
+        send(startProject(target, JSON.parse(raw.toString())))
+      } else if (key === 'api/projects/pack') {
+        const revision = req.headers['if-match']
+        if (!revision || raw.toString() !== '{}') throw Error('프로젝트 리비전을 확인하세요.')
+        const data = pack(currentProject(target, revision))
+        res.setHeader('Content-Disposition', 'attachment; filename="project.forma.json"')
+        res.end(data)
+      } else if (bundle) {
+        const { info, doc } = unpack(raw)
+        if (key === 'api/projects/check') send(info)
+        else if (!doc) throw Error('빠진 이미지를 모두 연결하세요.')
+        else send(createProject(doc))
+      } else if (key === 'api/library/sync') {
+        const data = syncLibrary(target, JSON.parse(raw.toString()))
+        watched.add(target)
+        send(data)
+      } else if (key === 'api/library/merge') {
+        const body = JSON.parse(raw.toString())
+        if (
+          !body ||
+          typeof body !== 'object' ||
+          Object.keys(body).some((k) => !['revision', 'source', 'components', 'apply'].includes(k)) ||
+          !body.source ||
+          typeof body.source !== 'object' ||
+          (body.apply !== undefined && typeof body.apply !== 'boolean')
+        )
+          throw Error('병합 입력을 확인하세요.')
+        send(
+          api.merge(
+            parseDocument(Buffer.from(JSON.stringify(body.source))),
+            body.revision,
+            body.components,
+            body.apply === true,
+          ),
+        )
+      } else if (key === 'api/import') {
+        send(importCopy(parseDocument(raw)))
+      } else if (key === 'api/cli-access') {
+        send(configure(target, JSON.parse(raw.toString())))
+      } else if (key === 'api/restore') {
+        const expected = req.headers['if-match']
+        if (!expected) throw new Conflict('복구 대상 리비전이 필요합니다.')
+        const result = api.restore(parseDocument(raw), expected)
+        res.end(JSON.stringify({ revision: result.revision, backup: basename(result.backup!) }))
+      } else {
+        const body = JSON.parse(raw.toString())
+        if (
+          ['api/library', 'api/operations'].includes(key) &&
+          (Object.keys(body).some((k) => !['revision', 'ops'].includes(k)) ||
+            [...url.searchParams.keys()].some((k) => !['copy', 'project'].includes(k)))
+        )
+          throw Error('작업 배열과 기준 리비전만 지정하세요.')
+        if (!body.revision) throw new Conflict('문서 리비전이 필요합니다.')
+        send(
+          key === 'api/library'
+            ? api.changes.library(body.ops, body.revision)
+            : key === 'api/operations'
+              ? api.changes.apply(body.ops, body.revision)
+              : api.changes.save(body.doc, body.revision),
+        )
+      }
+    } else res.writeHead(404).end()
+  } catch (e) {
+    res
+      .writeHead(
+        e instanceof Conflict ? 409 : e instanceof FileIssue && e.code === 'too_large' ? 413 : 400,
+      )
+      .end(
+        JSON.stringify({
+          error: (e as NodeJS.ErrnoException).syscall
+            ? '파일을 읽거나 저장할 수 없습니다. 권한과 남은 공간을 확인하세요.'
+            : (e as Error).message,
+          pair: e instanceof Conflict ? e.pair : undefined,
+        }),
+      )
+  }
+})
+server.listen(port, '127.0.0.1', () => console.log('Forma http://' + address + '\n' + file))

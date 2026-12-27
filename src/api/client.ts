@@ -1,0 +1,107 @@
+import type { Versions, HistoryAction, Difference, ConflictPair } from './history.ts'
+import type { ProjectRow, ProjectAction, BundleInfo } from './projects.ts'
+import type { SyncAction, SyncStatus, SyncPlan } from './sync.ts'
+import type { Doc } from '../model.ts'
+import type { Access } from './commands.ts'
+
+export type State = {
+  doc: Doc
+  revision: string
+  filename: string
+  project: string
+  start?: boolean
+  copy?: string
+}
+const params = new URLSearchParams(location.search)
+const scope = new URLSearchParams()
+for (const key of ['project', 'copy']) for (const value of params.getAll(key)) scope.append(key, value)
+const endpoint = (action: string) => '/api/' + action + (scope.size ? '?' + scope : '')
+function request(action: string, init?: RequestInit) {
+  return fetch(endpoint(action), init)
+}
+export class SaveConflict extends Error {
+  pair: ConflictPair
+  constructor(message: string, pair: ConflictPair) {
+    super(message)
+    this.pair = pair
+  }
+}
+async function json<T>(response: Response): Promise<T> {
+  if (response.status === 413) throw Error('문서 크기는 최대 32MB입니다.')
+  const body = await response.json()
+  if (response.status === 409 && body.pair) throw new SaveConflict(body.error, body.pair)
+  if (!response.ok) throw Error(body.error)
+  return body
+}
+function put<T>(action: string, body: unknown) {
+  return request(action, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then(json<T>)
+}
+function postProject(action: string, body: string, revision?: string) {
+  const headers = new Headers({ 'Content-Type': 'application/json' })
+  if (revision) headers.set('If-Match', revision)
+  return request('projects' + action, { method: 'POST', headers, body })
+}
+export const projectFiles = {
+  list: () => request('projects').then(json<ProjectRow[]>),
+  create: (input: ProjectAction) => postProject('', JSON.stringify(input)).then(json<{ id: string }>),
+  async pack(revision: string) {
+    const response = await postProject('/pack', '{}', revision)
+    if (!response.ok) throw Error((await response.json()).error)
+    return response.blob()
+  },
+  check: (raw: string) => postProject('/check', raw).then(json<BundleInfo>),
+  open: (raw: string) => postProject('/open', raw).then(json<{ id: string }>),
+}
+function postHistory<T>(body: HistoryAction) {
+  return request('history', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then(json<T>)
+}
+export const historyFiles = {
+  list: () => request('history').then(json<Versions>),
+  save: (label: string, revision: string) =>
+    postHistory<{ id: string }>({ action: 'save', label, revision }),
+  compare: (from: string, to: string, revision: string) =>
+    postHistory<Difference>({ action: 'compare', from, to, revision }),
+  restore: (id: string, revision: string) =>
+    postHistory<{ revision: string; prior: string }>({ action: 'restore', id, revision }),
+}
+export const documents = {
+  open: () => request('document'),
+  subscribe(onChange: () => void) {
+    const events = new EventSource(endpoint('changes'))
+    events.onmessage = onChange
+    return events
+  },
+  async refresh(revision: string) {
+    const response = await request('document', { headers: { 'If-None-Match': revision } })
+    if (response.status !== 304) return json<State>(response)
+  },
+  save: (doc: Doc, revision: string) => put<{ revision: string }>('document', { doc, revision }),
+  async import(bytes: ArrayBuffer, revision?: string) {
+    const headers = new Headers({ 'Content-Type': 'application/json' })
+    if (revision) headers.set('If-Match', revision)
+    return json<{ copy?: string }>(
+      await request(revision ? 'restore' : 'import', { method: 'POST', headers, body: bytes }),
+    )
+  },
+}
+export const cliAccess = {
+  load: () => request('cli-access').then(json<Access>),
+  save: (input: Access) => put<Access>('cli-access', input),
+}
+export const librarySync = {
+  status: () => request('library/sync').then(json<SyncStatus>),
+  run: (input: SyncAction) =>
+    request('library/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }).then(json<SyncPlan>),
+}

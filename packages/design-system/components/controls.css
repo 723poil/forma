@@ -1,0 +1,98 @@
+button.primary {
+  font-size: var(--ds-primary-fontSize);
+  background: var(--ds-primary-background);
+  color: var(--ds-primary-foreground);
+  font-weight: var(--ds-primary-weight);
+  padding: 0 var(--ds-primary-padding);
+  border-radius: var(--ds-primary-radius);
+  height: var(--ds-primary-height);
+}
+button.primary svg.lucide {
+  width: var(--measure-16);
+}
+button.primary:hover:not(:disabled) {
+  background: color-mix(
+    in srgb,
+    var(--ds-primary-background) calc(var(--opacity-hover) * 100%),
+    transparent
+  );
+  color: var(--ds-primary-foreground);
+}
+.ds-segments {
+  display: flex;
+  border-radius: var(--radius-pill);
+  padding: var(--space-4);
+  background: var(--soft);
+}
+button.segment {
+  flex: 1;
+  height: var(--ds-segment-height);
+  border-radius: var(--ds-segment-radius);
+}
+button.segment[aria-pressed='true'],
+button.chosen,
+button.chosen:hover:not(:disabled),
+button.segment[aria-pressed='true']:hover:not(:disabled) {
+  color: var(--ds-segment-foreground);
+  background: var(--ds-segment-background);
+  box-shadow: var(--lift-shadow);
+}
+.ds-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: var(--line-thin) solid var(--line);
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.ds-toggle small {
+  display: block;
+  font-weight: var(--weight-regular);
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.ds-toggle input {
+  appearance: none;
+  flex: none;
+  cursor: pointer;
+  margin: 0;
+  border-radius: var(--ds-toggle-radius);
+  width: var(--measure-40);
+  height: var(--measure-24);
+  padding: var(--space-3);
+  background: var(--line);
+  border: 0;
+}
+.ds-toggle input:checked {
+  background: var(--ds-toggle-background);
+}
+.ds-toggle input::before {
+  content: '';
+  display: block;
+  width: var(--measure-18);
+  height: var(--measure-18);
+  border-radius: 50%;
+  background: var(--ds-toggle-foreground);
+}
+.ds-toggle input:checked::before {
+  transform: translateX(var(--measure-16));
+}
+.ds-toggle input:focus-visible {
+  outline: var(--line-thick) solid var(--focus);
+  outline-offset: var(--line-thick);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-toggle input::before {
+    transition: transform var(--motion-feedback);
+  }
+  button,
+  .ds-toggle input {
+    transition:
+      background-color var(--motion-feedback),
+      color var(--motion-feedback);
+  }
+}

@@ -1,0 +1,21 @@
+@import './palette.css';
+:root {
+  color-scheme: light dark;
+  --font: var(--font-family), 'Apple SD Gothic Neo', system-ui, sans-serif;
+  --focus: var(--accent);
+  --field: color-mix(in srgb, var(--soft) calc(var(--opacity-field) * 100%), var(--panel));
+  --glass-fill: color-mix(
+    in srgb,
+    var(--ds-toolbar-background) calc(var(--opacity-glass) * 100%),
+    transparent
+  );
+  --glass-edge: color-mix(in srgb, var(--glint) calc(var(--opacity-edge) * 100%), transparent);
+  --elevation-shadow: color-mix(in srgb, var(--shade) calc(var(--opacity-shadow) * 100%), transparent);
+  --glass-shadow: color-mix(in srgb, var(--shade) calc(var(--opacity-lift) * 100%), transparent);
+  --lift-shadow:
+    inset 0 var(--line-thin) var(--glass-edge),
+    0 var(--space-5) var(--effect-raise) calc(-1 * var(--space-3)) var(--elevation-shadow),
+    0 var(--space-10) var(--space-20) calc(-1 * var(--space-9)) var(--glass-shadow);
+  --panel-shadow: 0 var(--line-thin) var(--effect-panel) var(--elevation-shadow);
+  --dialog-backdrop: color-mix(in srgb, var(--ink) calc(var(--opacity-backdrop) * 100%), transparent);
+}

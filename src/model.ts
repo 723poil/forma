@@ -1,0 +1,451 @@
+import { validStyles, type TextStyle } from './textStyles.ts'
+import { type Transform, type Matrix, compose, local, identity, extentOf } from './transform.ts'
+import { validPath, type VectorPath } from './vectorPath.ts'
+import { styleKeys, validateAppearance, type Appearance } from './appearance.ts'
+import {
+  icons,
+  type Icon,
+  type IconSlots,
+  type IconSlot,
+  type Bindings,
+  type Library,
+} from '../packages/design-system/catalog.ts'
+import { resolveComponents, refreshSources } from './library.ts'
+import {
+  active,
+  containerKeys,
+  wrapsColumns,
+  inFlow,
+  sizingKeys,
+  pins,
+  limitKeys,
+  spacingKeys,
+  layoutPage,
+  type LayoutProps,
+} from './layout.ts'
+export const types = ['frame', 'group', 'rect', 'ellipse', 'line', 'text', 'image', 'path'] as const
+export type Kind = (typeof types)[number]
+export const imageFocuses = [
+  'top-left',
+  'top',
+  'top-right',
+  'left',
+  'center',
+  'right',
+  'bottom-left',
+  'bottom',
+  'bottom-right',
+] as const
+export type Layer = LayoutProps &
+  Transform &
+  Appearance & {
+    id: string
+    name: string
+    type: Kind
+    x: number
+    y: number
+    w: number
+    h: number
+    fill: string
+    stroke: string
+    strokeWidth: number
+    radius: number
+    opacity: number
+    hidden: boolean
+    locked: boolean
+    component?: string
+    sourceNode?: string
+    icons?: IconSlots
+    glyph?: Icon
+    iconSlot?: IconSlot
+    part?: string
+    variant?: string
+    bindings?: Bindings
+    children?: Layer[]
+    maskId?: string
+    labelFit?: boolean
+    text?: string
+    textStyles?: TextStyle[]
+    textWrap?: 'manual' | 'word'
+    fontSize?: number
+    font?: string
+    weight?: number
+    leading?: number
+    tracking?: number
+    align?: 'left' | 'center' | 'right'
+    vector?: VectorPath
+    src?: string
+    imageFit?: 'contain' | 'cover' | 'crop'
+    imageFocus?: (typeof imageFocuses)[number]
+    imageZoom?: number
+  }
+export type Page = { id: string; name: string; children: Layer[] }
+export type Doc = { library?: Library; version: 1; name: string; pages: Page[] }
+export type Box = Pick<Layer, 'x' | 'y' | 'w' | 'h'>
+export const fonts = [
+  'Inter',
+  'Space Grotesk',
+  'Arial',
+  'Georgia',
+  'Courier New',
+  'Apple SD Gothic Neo',
+  'Malgun Gothic',
+]
+export const names = {
+  frame: '프레임',
+  group: '그룹',
+  rect: '사각형',
+  ellipse: '타원',
+  text: '텍스트',
+  line: '선',
+  image: '이미지',
+  path: '경로',
+}
+let allocate = () => 'l' + crypto.randomUUID().slice(0, 8)
+export const uid = () => allocate()
+
+// Scope an allocator to one synchronous batch, including component reconciliation.
+export function withLayerIds<T>(next: () => string, run: () => T): T {
+  const previous = allocate
+  allocate = next
+  try {
+    return run()
+  } finally {
+    allocate = previous
+  }
+}
+export const isContainer = (type: Kind) => type === 'frame' || type === 'group'
+export function make(type: Kind, props: Partial<Layer> = {}): Layer {
+  if (!types.includes(type)) throw Error('지원하지 않는 레이어 유형')
+  return {
+    id: props.id ?? uid(),
+    name: names[type],
+    x: 0,
+    y: 0,
+    w: 160,
+    h: 100,
+    fill: '#D8DCE4',
+    stroke: 'none',
+    strokeWidth: 1,
+    radius: 0,
+    opacity: 1,
+    hidden: false,
+    locked: false,
+    ...(isContainer(type)
+      ? { children: [], fill: type === 'frame' ? '#FFFFFF' : 'none', w: 390, h: 844 }
+      : {}),
+    ...(type === 'text'
+      ? {
+          text: '텍스트',
+          fontSize: 32,
+          font: 'Inter',
+          weight: 500,
+          leading: 1.25,
+          tracking: 0,
+          align: 'left' as const,
+          fill: '#191B20',
+          w: 240,
+          h: 40,
+        }
+      : {}),
+    ...(type === 'line' ? { stroke: '#191B20', fill: 'none', h: 1 } : {}),
+    ...(type === 'image' ? { fill: 'none' } : {}),
+    ...props,
+    type,
+  }
+}
+export type Entry = {
+  world: Matrix
+  container: Matrix
+  layer: Layer
+  parent: Page | Layer
+  x: number
+  y: number
+  locked: boolean
+  hidden: boolean
+  depth: number
+}
+export function entries(page: Page) {
+  const out: Entry[] = []
+  function walk(
+    parent: Page | Layer,
+    x = 0,
+    y = 0,
+    locked = false,
+    hidden = false,
+    depth = 0,
+    container = identity,
+  ) {
+    for (const layer of parent.children || []) {
+      const e = {
+        container,
+        world: compose(container, local(layer)),
+        layer,
+        parent,
+        x: x + layer.x,
+        y: y + layer.y,
+        locked: locked || layer.locked,
+        hidden: hidden || layer.hidden,
+        depth,
+      }
+      out.push(e)
+      if (layer.children) walk(layer, e.x, e.y, e.locked, e.hidden, depth + 1, e.world)
+    }
+  }
+  walk(page)
+  return out
+}
+export function bounds(boxes: Box[]): Box {
+  if (!boxes.length) return { x: 0, y: 0, w: 1000, h: 700 }
+  const x = Math.min(...boxes.map((b) => b.x)),
+    y = Math.min(...boxes.map((b) => b.y))
+  return {
+    x,
+    y,
+    w: Math.max(...boxes.map((b) => b.x + b.w)) - x,
+    h: Math.max(...boxes.map((b) => b.y + b.h)) - y,
+  }
+}
+export const absolute = (e: Entry) => extentOf(e.layer, e.world)
+export function maskShape(layer: Layer) {
+  return (layer.type === 'rect' && !layer.glyph) || layer.type === 'ellipse'
+}
+export function cloneLayer(layer: Layer): Layer {
+  const result = structuredClone(layer)
+  function renew(l: Layer) {
+    l.id = uid()
+    const mask = l.maskId && l.children?.find((c) => c.id === l.maskId)
+    l.children?.forEach(renew)
+    if (mask) l.maskId = mask.id
+  }
+  renew(result)
+  delete result.iconSlot
+  if (!result.component) delete result.sourceNode
+  delete result.part
+  return result
+}
+export const colorPattern = /^(none|#[\da-f]{6})$/i
+export class FileIssue extends Error {
+  code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.code = code
+  }
+}
+export function validate(doc: Doc) {
+  const ids = new Set<string>()
+  function check(ok: unknown, field: string, code = 'invalid') {
+    if (!ok) throw new FileIssue(code, '잘못된 디자인 속성, ' + field)
+  }
+  function name(s: string) {
+    check(typeof s === 'string' && s.trim() && s.length <= 200, 'name')
+  }
+  function identity(item: Page | Layer) {
+    check(item && typeof item === 'object' && !Array.isArray(item), '항목')
+    name(item.name)
+    check(typeof item.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(item.id), 'id')
+    check(!ids.has(item.id), '중복 id ' + item.id, 'duplicate_id')
+    ids.add(item.id)
+  }
+  function numeric(value: unknown, field: string, min = -1e6, max = 1e6) {
+    check(typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max, field)
+  }
+  function walk(children: Layer[], depth: number, parent?: Layer) {
+    check(depth <= 32, '중첩 깊이는 최대 32입니다.', 'depth')
+    check(Array.isArray(children), 'children')
+    for (const l of children) {
+      identity(l)
+      check(types.includes(l.type), '레이어 유형')
+      const defaults = make(l.type, { id: l.id })
+      for (const key of Object.keys(l))
+        check(
+          Object.hasOwn(defaults, key) ||
+            styleKeys.has(key) ||
+            ['rotation', 'flipX', 'flipY', 'pivotX', 'pivotY'].includes(key) ||
+            (key === 'vector' && l.type === 'path') ||
+            (key === 'maskId' && l.type === 'group' && typeof l.maskId === 'string') ||
+            (key === 'component' &&
+              l.type === 'frame' &&
+              !!doc.library &&
+              typeof l.component === 'string') ||
+            (key === 'sourceNode' &&
+              !!doc.library &&
+              typeof l.sourceNode === 'string' &&
+              /^[a-zA-Z0-9_-]{1,80}$/.test(l.sourceNode)) ||
+            (key === 'icons' && !!l.component) ||
+            (key === 'glyph' &&
+              l.type === 'rect' &&
+              typeof l.glyph === 'string' &&
+              Object.hasOwn(icons, l.glyph)) ||
+            (key === 'iconSlot' &&
+              !!parent?.component &&
+              l.type === 'rect' &&
+              (l.iconSlot === 'start' || l.iconSlot === 'end')) ||
+            (key === 'bindings' && !!doc.library) ||
+            ((key === 'part' || key === 'variant') && !!l.component && typeof l[key] === 'string') ||
+            (l.type === 'image' && ['src', 'imageFit', 'imageFocus', 'imageZoom'].includes(key)) ||
+            (key === 'labelFit' && l.type === 'text' && typeof l.labelFit === 'boolean') ||
+            ((key === 'textWrap' || key === 'textStyles') && l.type === 'text') ||
+            sizingKeys.has(key) ||
+            (isContainer(l.type) && containerKeys.has(key)),
+          key,
+        )
+      for (const [pinKey, baseKey, mode] of [
+        ['pinX', 'pinBaseX', 'widthMode'],
+        ['pinY', 'pinBaseY', 'heightMode'],
+      ] as const) {
+        const pin = l[pinKey],
+          base = l[baseKey]
+        if (pin !== undefined) {
+          check(pins.includes(pin), pinKey)
+          check(
+            parent && (!active(parent) || l.absolute),
+            '고정점은 자유 배치나 절대 위치에서만 사용하세요.',
+          )
+          check(
+            l[mode] !== 'hug' || (pin !== 'both' && pin !== 'scale'),
+            '양쪽 또는 비율 고정 시 해당 축을 고정 크기로 설정하세요.',
+          )
+        }
+        if (base !== undefined) {
+          check(pin && base && typeof base === 'object' && Object.keys(base).length === 3, baseKey)
+          numeric(base.parent, baseKey, 1, 50000)
+          numeric(base.start, baseKey)
+          numeric(base.size, baseKey, 1, 50000)
+        }
+      }
+      for (const key of limitKeys) if (l[key] !== undefined) numeric(l[key], key, 1, 50000)
+      check((l.minW ?? 1) <= (l.maxW ?? 50000), '최소 너비가 최대 너비보다 큽니다.')
+      check((l.minH ?? 1) <= (l.maxH ?? 50000), '최소 높이가 최대 높이보다 큽니다.')
+      for (const k of spacingKeys) if (l[k] !== undefined) numeric(l[k], k, 0, 50000)
+      if (l.layout !== undefined)
+        check(['none', 'horizontal', 'vertical', 'grid'].includes(l.layout), 'layout')
+      if (l.justify !== undefined)
+        check(['start', 'center', 'end', 'space-between'].includes(l.justify), 'justify')
+      if (l.alignItems !== undefined)
+        check(['start', 'center', 'end'].includes(l.alignItems), 'alignItems')
+      if (l.columns !== undefined)
+        check(
+          Number.isInteger(l.columns) && l.columns >= 1 && l.columns <= 100,
+          '열 수는 1~100 사이의 정수로 입력하세요.',
+        )
+      if (l.columnWrap !== undefined) check(typeof l.columnWrap === 'boolean', 'columnWrap')
+      if (wrapsColumns(l))
+        check(
+          (l.heightMode ?? 'fixed') === 'fixed' && l.pinY !== 'both' && l.pinY !== 'scale',
+          '세로 줄 바꿈을 쓰려면 부모 높이를 고정하세요.',
+        )
+      if (parent && wrapsColumns(parent) && inFlow(l))
+        check(l.heightMode !== 'hug', '세로 줄 바꿈 항목의 높이를 고정 또는 채우기로 바꾸세요.')
+      if (l.wrap !== undefined) check(typeof l.wrap === 'boolean', 'wrap')
+      if (l.absolute !== undefined) check(typeof l.absolute === 'boolean', 'absolute')
+      for (const key of ['widthMode', 'heightMode'] as const) {
+        const mode = l[key]
+        if (mode !== undefined)
+          check(
+            mode === 'fixed' ||
+              mode === 'fill' ||
+              (mode === 'hug' && (active(l) || (key === 'heightMode' && l.type === 'text'))),
+            key,
+          )
+      }
+      for (const k of ['x', 'y'] as const) numeric(l[k], k)
+      for (const k of ['w', 'h'] as const) numeric(l[k], k, 1, 50000)
+      if (l.rotation !== undefined) numeric(l.rotation, 'rotation')
+      for (const k of ['pivotX', 'pivotY'] as const) if (l[k] !== undefined) numeric(l[k], k, 0, 100)
+      for (const k of ['flipX', 'flipY'] as const)
+        if (l[k] !== undefined) check(typeof l[k] === 'boolean', k)
+      numeric(l.opacity, 'opacity', 0, 1)
+      numeric(l.radius, 'radius', 0)
+      if (
+        l.fills !== undefined ||
+        l.corners !== undefined ||
+        l.strokeAlign !== undefined ||
+        l.dash !== undefined ||
+        l.effects !== undefined
+      )
+        validateAppearance(l, check)
+      numeric(l.strokeWidth, 'strokeWidth', 0, 5000)
+      for (const c of [l.fill, l.stroke])
+        check(typeof c === 'string' && colorPattern.test(c), '색상 #RRGGBB')
+      check(typeof l.hidden === 'boolean' && typeof l.locked === 'boolean', 'hidden / locked')
+      if (l.type === 'text') {
+        check(
+          typeof l.text === 'string' &&
+            fonts.includes(l.font!) &&
+            ['left', 'center', 'right'].includes(l.align!),
+          'text / font / align',
+        )
+        if (l.textStyles !== undefined) check(validStyles(l.text!, l.textStyles), 'textStyles')
+        if (l.textWrap !== undefined) check(l.textWrap === 'manual' || l.textWrap === 'word', 'textWrap')
+        numeric(l.fontSize, 'fontSize', 1, 2000)
+        numeric(l.weight, 'weight', 100, 900)
+        numeric(l.leading, 'leading', 0.1, 10)
+        numeric(l.tracking, 'tracking', -1000, 1000)
+      }
+      if (l.type === 'path') check(validPath(l.vector), 'SVG 경로')
+      if (l.type === 'image') {
+        if (l.imageFit !== undefined)
+          check(['contain', 'cover', 'crop'].includes(l.imageFit), 'imageFit')
+        if (l.imageFocus !== undefined) check(imageFocuses.includes(l.imageFocus), 'imageFocus')
+        if (l.imageZoom !== undefined) numeric(l.imageZoom, 'imageZoom', 100, 1000)
+        check(
+          typeof l.src === 'string' &&
+            (l.src === 'knot.png' ||
+              /^data:image\/(png|jpeg|webp|gif);base64,[a-zA-Z\d+/]+=*$/.test(l.src)),
+          '로컬 이미지 참조',
+          'reference',
+        )
+        if (l.src !== 'knot.png') {
+          const data = l.src!.slice(l.src!.indexOf(',') + 1)
+          const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
+          check(data.length % 4 === 0 && !data.endsWith('==='), '이미지 데이터', 'reference')
+          check(
+            (data.length * 3) / 4 - padding <= 10 * 1024 * 1024,
+            '이미지는 최대 10MB입니다.',
+            'image_size',
+          )
+        }
+      }
+      if (isContainer(l.type)) walk(l.children!, depth + 1, l)
+      if (l.maskId !== undefined) {
+        check(
+          l.children!.length >= 2 && l.children!.some((c) => c.id === l.maskId && maskShape(c)),
+          '마스크 도형과 내용이 필요합니다. 먼저 마스크를 해제하세요.',
+        )
+      }
+    }
+  }
+  check(
+    doc &&
+      typeof doc === 'object' &&
+      Object.keys(doc).every((k) => ['name', 'version', 'pages', 'library'].includes(k)),
+    '문서',
+  )
+  name(doc.name)
+  check(doc.version === 1 && Array.isArray(doc.pages) && doc.pages.length, 'pages')
+  for (const p of doc.pages) {
+    identity(p)
+    check(
+      Object.keys(p).every((k) => ['name', 'id', 'children'].includes(k)),
+      '페이지',
+    )
+    walk(p.children, 0)
+  }
+  return doc
+}
+
+// Call only with an owned document. Existing free-positioned layers are preserved.
+export function prepare(doc: Doc) {
+  validate(doc)
+  for (let pass = 0; pass <= 16; pass++) {
+    if (doc.library !== undefined) {
+      if (!doc.library) throw new FileIssue('invalid', '라이브러리를 확인하세요.')
+      resolveComponents(doc)
+    }
+    for (const page of doc.pages) layoutPage(page)
+    validate(doc)
+    if (!refreshSources(doc)) return doc
+  }
+  throw new FileIssue('invalid', '원본 레이어 연결이 순환합니다.')
+}

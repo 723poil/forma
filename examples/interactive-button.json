@@ -1,0 +1,30 @@
+[
+  {
+    "op": "component",
+    "id": "signup",
+    "component": {
+      "name": "신청 버튼",
+      "props": {
+        "background": "action",
+        "foreground": "panel",
+        "height": "regular",
+        "padding": "medium",
+        "gap": "small",
+        "radius": "pill",
+        "fontSize": "body"
+      },
+      "icons": { "start": "star", "end": "arrow" },
+      "variants": {
+        "pressed": { "name": "눌림", "props": { "background": "ink" } },
+        "loading": { "name": "로딩", "props": { "background": "muted" } }
+      },
+      "transitions": [
+        { "from": "default", "on": "press", "to": "pressed" },
+        { "from": "pressed", "on": "leave", "to": "default" },
+        { "from": "pressed", "on": "release", "to": "default" },
+        { "from": "default", "on": "click", "to": "loading" },
+        { "from": "loading", "on": "delay", "ms": 800, "to": "default" }
+      ]
+    }
+  }
+]

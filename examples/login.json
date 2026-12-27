@@ -1,0 +1,17 @@
+[
+  {"op":"page","id":"mobile","name":"모바일 로그인"},
+  {"op":"add","page":"mobile","type":"frame","id":"login","props":{"name":"Login · Mobile","w":390,"h":844}},
+  {"op":"add","parent":"login","type":"text","id":"brand-mobile","props":{"name":"서비스명","x":28,"y":65,"fontSize":22,"weight":750,"fill":"#345BFA","text":"Forma"}},
+  {"op":"add","parent":"login","type":"text","id":"welcome","props":{"name":"제목","x":28,"y":173,"w":340,"h":50,"fontSize":32,"weight":700,"tracking":-1,"text":"다시 만나 반가워요"}},
+  {"op":"add","parent":"login","type":"text","id":"intro","props":{"name":"설명","x":28,"y":227,"w":340,"h":26,"fontSize":16,"fill":"#676D78","text":"로그인하고 작업을 이어 가세요."}},
+  {"op":"add","parent":"login","type":"text","id":"email-label","props":{"name":"이메일 레이블","x":28,"y":301,"fontSize":14,"h":20,"text":"이메일"}},
+  {"op":"add","parent":"login","type":"rect","id":"email","props":{"name":"이메일 입력창","x":28,"y":328,"w":334,"h":54,"fill":"#FFFFFF","stroke":"#D8DDE7","radius":12}},
+  {"op":"add","parent":"login","type":"text","id":"email-example","props":{"name":"입력 예시","x":44,"y":347,"h":20,"text":"name@example.com","fill":"#858B97","fontSize":15}},
+  {"op":"add","parent":"login","type":"text","id":"pw-label","props":{"name":"비밀번호 레이블","x":28,"y":409,"fontSize":14,"h":20,"text":"비밀번호"}},
+  {"op":"add","parent":"login","type":"rect","id":"password","props":{"name":"비밀번호 입력창","x":28,"y":436,"w":334,"h":54,"fill":"#FFFFFF","stroke":"#D8DDE7","radius":12}},
+  {"op":"add","parent":"login","type":"text","id":"pw-example","props":{"name":"비밀번호 예시","x":44,"y":455,"h":20,"text":"••••••••","fill":"#858B97","fontSize":15}},
+  {"op":"add","parent":"login","type":"group","id":"submit","props":{"name":"로그인 버튼","x":28,"y":530,"w":334,"h":56}},
+  {"op":"add","parent":"submit","type":"rect","id":"submit-bg","props":{"name":"배경","w":334,"h":56,"fill":"#345BFA","radius":12}},
+  {"op":"add","parent":"submit","type":"text","id":"submit-label","props":{"name":"레이블","w":334,"h":20,"y":19,"align":"center","text":"로그인","fontSize":17,"weight":650,"fill":"#FFFFFF"}},
+  {"op":"add","parent":"login","type":"text","id":"signup","props":{"name":"회원가입 안내","x":28,"y":622,"w":334,"h":22,"align":"center","text":"처음이신가요?   회원가입","fill":"#525866","fontSize":14}}
+]
