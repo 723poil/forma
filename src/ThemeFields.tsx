@@ -10,7 +10,7 @@ import {
 } from '../packages/design-system/index.ts'
 import { slots, type SharedStyle } from '../packages/design-system/catalog.ts'
 import { bindable, changeLibrary, describeLibrary, layerTheme, type LibraryOp } from './library.ts'
-import { type Doc, type Layer, uid } from './model.ts'
+import { type Doc, type Entry, type Layer, uid } from './model.ts'
 import { Effects } from './AppearanceFields.tsx'
 
 const fields = {
@@ -30,11 +30,13 @@ const modes = [
 type Draft = { id: string; style: SharedStyle; create: boolean }
 
 export function ThemeFields({
+  pageIndex,
   library,
   doc,
   layer,
   save,
 }: {
+  pageIndex: Map<string, Entry>
   library: ReturnType<typeof describeLibrary>
   doc: Doc
   layer: Layer
@@ -43,7 +45,10 @@ export function ThemeFields({
   const [draft, setDraft] = useState<Draft>()
   const [error, fail] = useState('')
   const { styles, styleUses, tokens } = library
-  const info = useMemo(() => layerTheme(doc, layer.id, library), [doc, layer.id, library])
+  const info = useMemo(
+    () => layerTheme(doc, layer.id, library, pageIndex),
+    [doc, layer.id, library, pageIndex],
+  )
   const allowed = bindable(layer)
   const compatible = (style: SharedStyle) =>
     Object.keys(style.props).every((k) => allowed.some((a) => a === k))

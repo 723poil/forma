@@ -17,7 +17,7 @@ import { automatic, digest as rev, preserve, preserveConflict } from './applicat
 import type { ConflictPair } from './src/api/history.ts'
 import { studio } from './examples/studio.ts'
 import { prepare, FileIssue, type Doc } from './src/model.ts'
-import { backupPath, checkSize, parseDocument, serialize } from './src/format.ts'
+import { backupPath, checkSize, parseDocument, parseForDisplay, serialize } from './src/format.ts'
 
 export const base = resolve(process.env.FORMA_FILE || 'designs/workspace.json')
 export const designFile = resolve(process.env.FORMA_DESIGN_FILE || 'projects/forma.json')
@@ -78,6 +78,43 @@ export function revision(path = file) {
 
 // Keep only the most recently verified content digest, never a mutable document.
 let validatedRevision: string | undefined
+
+// The catalog and editor may request the same large document back to back.
+// Never retain mutable objects or use the file's timestamps as a cache key.
+let recentJSON: { revision: string; json: string } | undefined
+let expiry: NodeJS.Timeout | undefined
+export function displayDocument(path: string, expected?: string) {
+  const { raw, revision } = snapshot(path)
+  if (revision === expected) return
+  try {
+    if (recentJSON?.revision === revision) {
+      validatedRevision = revision
+      const { json } = recentJSON
+      let doc: Doc | undefined
+      return {
+        revision,
+        json,
+        get doc(): Doc {
+          return (doc ??= JSON.parse(json) as Doc)
+        },
+      }
+    }
+    const { doc, json } = parseForDisplay(raw)
+    validatedRevision = revision
+    // The editor's theme request races the project read on startup.
+    if (path !== designFile && raw.length >= 1024 * 1024 && json.length <= 16 * 1024 * 1024) {
+      recentJSON = { revision, json }
+      clearTimeout(expiry)
+      expiry = setTimeout(() => {
+        recentJSON = undefined
+      }, 30000).unref()
+    }
+    return { doc, revision, json }
+  } catch (error) {
+    if (!(error instanceof FileIssue)) throw error
+    return { error, revision }
+  }
+}
 
 export function inspect(path: string) {
   return inspectIfChanged(path)!

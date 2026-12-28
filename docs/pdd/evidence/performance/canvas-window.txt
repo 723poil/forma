@@ -1,0 +1,79 @@
+macOS arm64, Node 24.6.0, Chrome 159, 1442x938 CSS px, devicePixelRatio 2
+fit and zoom = mounted SVG layers at fit and 100%, timing = frame intervals in ms
+Before, pages 1–6 and 20000 tiles
+1 {"fit":1048,"zoom":1048,"scale":1,"median":17,"p95":17,"max":17}
+2 {"fit":1383,"zoom":1383,"scale":1,"median":17,"p95":17,"max":33}
+3 {"fit":12582,"zoom":12582,"scale":0.999999,"median":17,"p95":17,"max":17}
+4 {"fit":3348,"zoom":3348,"scale":1,"median":17,"p95":17,"max":17}
+5 {"fit":5217,"zoom":5217,"scale":1,"median":17,"p95":17,"max":17}
+6 {"fit":3731,"zoom":3731,"scale":1,"median":17,"p95":17,"max":17}
+1 {"fit":20001,"zoom":20001,"scale":1,"median":17,"p95":17,"max":17}
+After, pages 1–6
+1 {"fit":1048,"zoom":126,"scale":1,"median":17,"p95":17,"max":17}
+2 {"fit":1383,"zoom":145,"scale":1,"median":17,"p95":17,"max":17}
+3 {"fit":12582,"zoom":627,"scale":0.999999,"median":17,"p95":17,"max":17}
+4 {"fit":3348,"zoom":230,"scale":1,"median":17,"p95":17,"max":17}
+5 {"fit":5217,"zoom":318,"scale":1,"median":17,"p95":17,"max":17}
+6 {"fit":3731,"zoom":281,"scale":1,"median":17,"p95":17,"max":17}
+After, 20000 and 100000 tiles
+1 {"fit":20001,"zoom":121,"scale":1,"median":17,"p95":17,"max":17}
+1 {"fit":100001,"zoom":177,"scale":1,"median":17,"p95":17,"max":17}
+macOS app, 1440x930 CSS px, devicePixelRatio 2
+page [fit transform, fit layers, zoom transform, zoom layers, pan [median,p95,max], zoom [median,p95,max]]
+after [ 1440, 930, 2 ]
+1 [
+  'translate(248px, 79px) scale(0.10655)',
+  1048,
+  'translate(254.682px, 79px) scale(0.999997)',
+  126,
+  [ 17, 18, 19 ],
+  [ 17, 18, 19 ]
+]
+2 [
+  'translate(135px, 79px) scale(0.111475)',
+  1383,
+  'translate(141.352px, 79px) scale(1)',
+  145,
+  [ 17, 19, 19 ],
+  [ 17, 18, 19 ]
+]
+3 [
+  'translate(103px, 79px) scale(0.0511278)',
+  12582,
+  'translate(117.789px, 79px) scale(1)',
+  627,
+  [ 17, 19, 19 ],
+  [ 17, 19, 19 ]
+]
+4 [
+  'translate(185px, 79px) scale(0.0553746)',
+  3348,
+  'translate(198.594px, 79px) scale(1)',
+  230,
+  [ 17, 19, 33 ],
+  [ 17, 18, 19 ]
+]
+5 [
+  'translate(122px, 79px) scale(0.0682731)',
+  5217,
+  'translate(132.875px, 79px) scale(1)',
+  316,
+  [ 17, 18, 19 ],
+  [ 17, 18, 19 ]
+]
+6 [
+  'translate(114px, 79px) scale(0.0699588)',
+  3731,
+  'translate(124.594px, 79px) scale(0.999999)',
+  281,
+  [ 17, 18, 19 ],
+  [ 17, 18, 18 ]
+]
+9%, page [transform, SVG descendants, pan [median,p95,max], zoom [median,p95,max]]
+after [ 1440, 930, 2 ]
+5 [
+  'translate(143.257px, 79px) scale(0.09)',
+  25180,
+  [ 17, 18, 18 ],
+  [ 17, 18, 19 ]
+]

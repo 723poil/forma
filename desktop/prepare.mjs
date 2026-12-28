@@ -28,6 +28,7 @@ for (const file of [
   'forma-figma.zip',
   'index.html',
   'app.js',
+  'tileWorker.js',
   'inter.woff2',
   'space-grotesk.woff2',
   'pretendard.woff2',
@@ -40,6 +41,11 @@ for (const file of [
 writeFileSync(
   'runtime/dist/app.css',
   readFileSync('../dist/app.css', 'utf8') + '\n' + readFileSync('header.css', 'utf8'),
+)
+// Use the same static opening screen before the loopback server is available.
+writeFileSync(
+  'runtime/dist/launch.html',
+  readFileSync('../dist/index.html', 'utf8').replace(/<script[^>]*><\/script>/g, ''),
 )
 cpSync('../node_modules/playwright-core', 'runtime/node_modules/playwright-core', { recursive: true })
 const notices = [

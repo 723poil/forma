@@ -3,7 +3,15 @@ import { lstatSync, chmodSync } from 'node:fs'
 import { createRequire as loadModule } from 'node:module'
 import type { DatabaseSync } from 'node:sqlite'
 import type { Catalog, DesignFile, Folder, Organize } from '../src/api/projects.ts'
-import { base, managedProjects, projectPath, readExisting, write, Conflict } from '../store.ts'
+import {
+  base,
+  displayDocument,
+  managedProjects,
+  projectPath,
+  readExisting,
+  write,
+  Conflict,
+} from '../store.ts'
 import { requireCommand } from './access.ts'
 
 const filename = base + '.catalog.sqlite'
@@ -43,7 +51,9 @@ export function projectSummary(id: string, path: string) {
   const stamp = [info.dev, info.ino, info.ctimeNs, info.mtimeNs, info.size].join('/')
   let summary = summaries.get(id)
   if (summary?.stamp !== stamp) {
-    const { doc, revision } = readExisting(path)
+    const state = displayDocument(path)!
+    if (state.error) throw state.error
+    const { doc, revision } = state
     summary = {
       stamp,
       row: {

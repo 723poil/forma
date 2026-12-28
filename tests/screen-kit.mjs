@@ -114,6 +114,7 @@ try {
   await apply('페이지에 삽입')
   assert.equal(run(['components', 'login']).instances.length, 2)
   await page.locator('.pages').getByText('원본 확인', { exact: true }).click()
+  await page.locator('[aria-current="page"][aria-label="페이지 열기 원본 확인"]').waitFor()
   const target = page.locator('.layers').getByText('원본 제목', { exact: true }).first()
   if (!(await target.count()))
     await page.locator('.layers .row').filter({ hasText: '원본 카드' }).getByTitle('하위 레이어').click()

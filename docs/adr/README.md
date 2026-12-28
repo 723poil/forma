@@ -54,7 +54,7 @@
 | 0021 | [열 수와 높이로 줄 바꿈 결정하기](0021-grid.md) | 채택 | — | [F04](../pdd/layout.md#f04) |
 | 0022 | [프로젝트 선택과 자산 이동](0022-projects.md) | 채택 | [0023 버전 기록](0023-version-history.md), [0026 이미지 자르기](0026-image-framing.md) | [F10](../pdd/workspace.md#f10) |
 | 0023 | [버전 기록과 충돌 복원](0023-version-history.md) | 채택 | [0024 큰 문서](0024-large-documents.md) | [F11](../pdd/workspace.md#f11) |
-| 0024 | [큰 문서에서 다시 그릴 범위와 외부 변경 감지](0024-large-documents.md) | 채택 | [조회와 미리보기](0024-large-documents.md#2026-12-28-문서-조회와-라이브러리-미리보기) | [F12](../pdd/workspace.md#f12) |
+| 0024 | [큰 문서에서 다시 그릴 범위와 외부 변경 감지](0024-large-documents.md) | 채택 | [미리보기 저장](0024-large-documents.md#첫-화면-준비와-미리보기-저장), [전체 보기 타일](0024-large-documents.md#전체-보기-타일), [전체 보기](0024-large-documents.md#전체-보기와-문서-열기), [화면 범위](0024-large-documents.md#화면-밖-레이어와-화면-위치-구독), [조회와 미리보기](0024-large-documents.md#2026-12-28-문서-조회와-라이브러리-미리보기) | [F12](../pdd/workspace.md#f12) |
 | 0025 | [겹친 채우기와 효과의 출력 범위](0025-layer-paints.md) | 채택 | [0026 이미지 자르기](0026-image-framing.md), [0029 레이어 변환](0029-transforms.md) | [F17](../pdd/graphics.md#f17) |
 | 0026 | [이미지 원본과 표시 영역 분리](0026-image-framing.md) | 채택 | — | [F18](../pdd/graphics.md#2026-12-27-이미지-구도와-이동-검증) |
 | 0027 | [도형을 참조하는 마스크 그룹](0027-mask-groups.md) | 채택 | — | [F18](../pdd/graphics.md#2026-12-27-마스크-그룹-검증) |

@@ -1,3 +1,4 @@
+import { canPreview, Overview, overviewCache, overviewHit } from './Overview.tsx'
 import { ScreenLinks } from './ScreenLinks.tsx'
 import { PathEditor } from './PathEditor.tsx'
 import { delta, contains, point, local, place, oriented, extentOf } from './transform.ts'
@@ -7,7 +8,15 @@ import { Button, Menu, Toolbar } from '../packages/design-system/index.ts'
 import { inside } from './selection.ts'
 import type { Operation } from './ops.ts'
 import { active, constrainSize } from './layout.ts'
-import { memo, useRef, useMemo, useState, useEffect, type PointerEvent as ReactPointer } from 'react'
+import {
+  memo,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useState,
+  useEffect,
+  type PointerEvent as ReactPointer,
+} from 'react'
 import { Minus, Plus, Scan, Keyboard, Ruler, Check } from 'lucide-react'
 import {
   absolute,
@@ -20,6 +29,8 @@ import {
   type Kind,
   type Entry,
 } from './model.ts'
+import { canvasIndex, renderWindow } from './canvasWindow.ts'
+import { useCanvasView, type Viewport } from './useViewport.ts'
 import { draw } from './render.ts'
 import type { View } from './navigation.ts'
 export type Tool = Exclude<Kind, 'image' | 'group'> | 'select' | 'hand'
@@ -66,6 +77,11 @@ type Drag = {
   point?: { clientX: number; clientY: number; shiftKey: boolean; target: EventTarget }
 }
 type Props = {
+  pageIndex: Map<string, Entry>
+  pagesToWarm: Page[]
+  revision: string
+  pageEntries: (page: Page) => Entry[]
+  inline: boolean
   all: Entry[]
   nodeId: string
   editPath: (id: string) => void
@@ -76,8 +92,7 @@ type Props = {
   others: Entry[]
   selectMany: (ids: string[]) => void
   select: (s: string, shift?: boolean) => void
-  view: View
-  setView: (v: View) => void
+  viewport: Viewport
   tool: Tool
   hand: boolean
   fit: () => void
@@ -101,6 +116,11 @@ const LayerGroup = memo(
 )
 
 export function Canvas({
+  pageIndex: byId,
+  pagesToWarm,
+  revision,
+  pageEntries,
+  inline,
   all,
   nodeId,
   editPath,
@@ -111,8 +131,7 @@ export function Canvas({
   select,
   selectMany,
   others,
-  view: v,
-  setView,
+  viewport,
   tool,
   hand,
   fit,
@@ -126,7 +145,19 @@ export function Canvas({
   toggleRulers,
   editText,
 }: Props) {
+  const v = useCanvasView(viewport)
+  const { setView } = viewport
   const board = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = sheet.current!
+    // Reuse the SVG raster during navigation, then repaint at the final scale.
+    el.style.willChange = 'transform'
+    const timer = window.setTimeout(() => {
+      el.style.willChange = ''
+    }, 160)
+    return () => clearTimeout(timer)
+  }, [v])
   const drag = useRef<Drag | null>(null)
   const guideButton = useRef<HTMLButtonElement>(null)
   const [snapping, setSnapping] = useState(true)
@@ -141,14 +172,52 @@ export function Canvas({
   const [hover, setHover] = useState('')
   const [region, setRegion] = useState<{ box: Box; ids: string[] }>()
   const [draft, setDraft] = useState<Layer>()
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const el = board.current!
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const [windows] = useState(() => new WeakMap<Page, Box>())
+  const areaToDraw = renderWindow(v, size.w, size.h, windows.get(page))
+  useLayoutEffect(() => {
+    if (size.w && size.h) windows.set(page, areaToDraw)
+  }, [page, areaToDraw, size, windows])
+  const [renderOverview] = useState(overviewCache)
+  useEffect(() => renderOverview.dispose, [renderOverview])
+  useEffect(() => renderOverview.persist(page), [renderOverview, page, revision])
+  useEffect(() => {
+    if (!pagesToWarm.includes(page)) return
+    return renderOverview.warm(pagesToWarm, page, size.w, size.h, pageEntries)
+  }, [pagesToWarm, page, size, pageEntries, renderOverview])
+  const supported = useMemo(() => all.length >= 1000 && canPreview(all), [all])
+  const overview = supported && !inline && !nodeId && v.z <= 0.18 && size.w > 0 && size.h > 0
+  const [visible] = useState(canvasIndex)
+  const large = all.length >= 500
   const svg = useMemo(() => {
+    if (overview || !size.w || !size.h) return null
+    const layers = large ? visible(page.children, areaToDraw) : page.children
     const groups = []
-    for (let i = 0; i < page.children.length; i += 32) {
-      groups.push(<LayerGroup key={i} layers={page.children.slice(i, i + 32)} />)
+    for (let i = 0; i < layers.length;) {
+      const start = i++
+      // Keep large containers separate so a neighbour entering the viewport
+      // doesn't replace the SVG and hit targets of an unchanged frame.
+      if (!layers[start].children) {
+        while (i < layers.length && i - start < 32 && !layers[i].children) i++
+      }
+      groups.push(<LayerGroup key={layers[start].id} layers={layers.slice(start, i)} />)
     }
     return groups
-  }, [page])
-  const find = (id?: string) => (id ? all.find((e) => e.layer.id === id) : undefined)
+  }, [page, areaToDraw, large, visible, size, overview])
+  const find = (id?: string) => (id ? byId.get(id) : undefined)
+  const captions = useMemo(
+    () =>
+      page.children.filter((l) => l.type === 'frame' && !l.hidden).map((l) => ({ l, box: extentOf(l) })),
+    [page],
+  )
   const selected = sel ? [sel, ...others] : []
   const pathEntry =
     nodeId &&
@@ -194,8 +263,12 @@ export function Canvas({
     const angle = Math.atan2(m.b * x + m.d * y, m.a * x + m.c * y)
     return ['ew', 'nwse', 'ns', 'nesw'][(Math.round((angle * 4) / Math.PI) + 4) % 4] + '-resize'
   }
-  function hit(e: { target: EventTarget }) {
-    return (e.target as Element).closest('[data-layer]')?.getAttribute('data-layer') || ''
+  function hit(e: { target: EventTarget; clientX: number; clientY: number }) {
+    const target = e.target as Element
+    const id = target.closest('[data-layer]')?.getAttribute('data-layer')
+    if (id || !overview || !target.closest('.overview')) return id ?? ''
+    const box = board.current!.getBoundingClientRect()
+    return overviewHit(page.children, (e.clientX - box.left - x) / z, (e.clientY - box.top - y) / z)
   }
   function down(e: ReactPointer<HTMLDivElement>) {
     if (drag.current || e.button === 2 || (e.target as HTMLElement).closest('button,.rulers')) return
@@ -384,14 +457,17 @@ export function Canvas({
     function wheel(e: WheelEvent) {
       e.preventDefault()
       if (drag.current || el.querySelector('.rulers[data-moving]')) return
-      const b = el.getBoundingClientRect()
-      if (e.ctrlKey || e.metaKey)
-        setView(zoom(v, z * Math.exp(-e.deltaY * 0.012), e.clientX - b.left, e.clientY - b.top))
-      else setView({ ...v, x: x - e.deltaX, y: y - e.deltaY })
+      const { deltaX, deltaY } = e
+      if (e.ctrlKey || e.metaKey) {
+        const b = el.getBoundingClientRect()
+        const px = e.clientX - b.left
+        const py = e.clientY - b.top
+        setView((prev) => zoom(prev, prev.z * Math.exp(-deltaY * 0.012), px, py))
+      } else setView((prev) => ({ ...prev, x: prev.x - deltaX, y: prev.y - deltaY }))
     }
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
-  }, [v])
+  }, [setView])
   function cancel() {
     if (!drag.current) return
     if (drag.current.previous) selectMany(drag.current.previous)
@@ -473,16 +549,22 @@ export function Canvas({
         onPointerLeave={() => setHover('')}
         onDoubleClick={(e) => {
           const element = document.elementFromPoint(e.clientX, e.clientY)
-          const target = find(element?.closest('[data-layer]')?.getAttribute('data-layer') || hit(e))
+          const target = find(
+            hit({ target: element ?? e.target, clientX: e.clientX, clientY: e.clientY }) || hit(e),
+          )
           if (mode === 'select' && target?.layer.type === 'path' && !target.locked)
             editPath(target.layer.id)
           if (target?.layer.type === 'text' && !target.locked) editText(target.layer.id)
         }}
       >
-        <div className="sheet" style={{ transform: `translate(${x}px,${y}px) scale(${z})` }}>
-          <svg width="1" height="1" overflow="visible">
-            {svg}
-          </svg>
+        <div ref={sheet} className="sheet" style={{ transform: `translate(${x}px,${y}px) scale(${z})` }}>
+          {overview ? (
+            <Overview page={page} area={areaToDraw} view={v} render={renderOverview} />
+          ) : (
+            <svg width="1" height="1" overflow="visible">
+              {svg}
+            </svg>
+          )}
           {draft && (
             <svg
               className="draft"
@@ -493,14 +575,21 @@ export function Canvas({
             />
           )}
         </div>
-        {page.children
-          .filter((l) => l.type === 'frame' && !l.hidden)
-          .map((l) => (
+        {captions
+          .filter(
+            ({ l, box }) =>
+              !large ||
+              (y + z * box.y >= -32 &&
+                y + z * box.y <= size.h + 32 &&
+                x + z * box.x <= size.w + 32 &&
+                x + z * box.x >= -32 * (l.name.length + 1)),
+          )
+          .map(({ l, box }) => (
             <span
               data-layer={l.id}
               key={l.id}
               className={'caption ' + (sel?.layer.id === l.id ? 'emphasis' : '')}
-              style={{ left: x + z * extentOf(l).x, top: y + z * extentOf(l).y - 24 }}
+              style={{ left: x + z * box.x, top: y + z * box.y - 24 }}
             >
               {l.name}
             </span>

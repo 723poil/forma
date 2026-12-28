@@ -2,6 +2,16 @@
 
 [설계 결정](adr/README.md) | [재현 조건과 검증 기록](pdd/README.md)
 
+## 전체 보기에서 페이지 전환이 느리면
+
+[전환 검사](../tests/overview-performance.mjs)를 `node tests/overview-performance.mjs 문서.json 이전.app 수정.app`으로 실행한다. 앱별로 임시 프로필에 문서를 복사한다. 목록이 나타나기까지의 시간, 프로젝트를 누른 뒤 편집기가 나타나는 시간, 페이지 전환과 새로고침을 구분한다. 전환은 클릭 후 두 번째 애니메이션 프레임까지의 시간과 시안 영역의 하위 요소 수를 출력한다. [전체 보기 검사](../tests/overview.mjs)에서는 가상 자료로 이미지와 클릭, 페이지 재방문과 편집 취소를 확인한다.
+
+## 큰 시안을 이동할 때 화면이 끊기면
+
+[화면 범위 검사](../tests/viewport-performance.mjs)를 `node tests/viewport-performance.mjs`로 실행한다. 기본 문서는 프레임 안에 도형 2만 개를 배치한다. 10만 개는 `FORMA_TILES=100000 node tests/viewport-performance.mjs`로 확인한다. JSON 경로를 인자로 주면 임시 사본의 각 페이지를 검사한다. `fit`과 `zoom`은 각각 전체 보기와 100% 배율에서 SVG로 만든 레이어 수다. `overview`가 참이면 전체 보기에 Canvas 2D를 쓰므로 `fit`은 0이다. 화면 밖 레이어가 DOM에 없으면 그 위치로 이동한 뒤 클릭을 검사한다.
+
+[캔버스](../src/Canvas.tsx)에서 SVG 요소를 그대로 유지해도 배율이 바뀌면 브라우저가 다시 그릴 수 있다. [연속 이동과 확대](pdd/workspace.md#연속-이동과-확대)처럼 프레임 간격을 재고, 조작이 끝나면 `will-change`가 해제되는지 확인한다. 한 번에 들어온 휠 입력은 직전 상태에서 차례로 계산한다. [큰 문서 검사](../tests/large-document.mjs)로 누적 이동량과 저장 요청 수를 확인한다.
+
 ## 앱의 새 버전 알림이 밀리거나 겹칠 때
 
 편집기 공통 `section`에는 좌우 18px 여백이 있다. [알림](../desktop/updater/notice.cjs)은 별도 영역으로 두고 펼친 상태에서 접힌 버튼에 `display: flex`가 적용되지 않게 한다. `npm run test:desktop`으로 배율 도구와의 간격, 버튼 표시와 클릭 대상을 확인한다.
@@ -167,3 +177,17 @@ electron-builder는 extraResources 아래의 node_modules를 제외할 수 있�
 ### 단축키 창이 버튼 크기로 잘릴 때
 
 [캔버스](../src/Canvas.tsx)의 버튼과 [편집기](../src/app.tsx)의 대화상자에 모두 `help`가 붙는다. [스타일](../src/style.css)에서 크기, 위치, 숨김 규칙을 `.floating.help`로 한정한다. [데스크톱 검사](../desktop/test.mjs)에서 넓은 창의 클릭과 좁은 창의 키 입력을 모두 확인한다.
+
+### 페이지 전환을 검사할 때
+
+페이지 목록 클릭과 Enter 입력 후 다음 프레임에 페이지가 바뀐다. 좌표, 가이드, 연결선, 전체 보기 픽셀을 읽기 전에 대상 행의 `aria-current="page"`를 확인한다. 임의의 지연 시간을 넣으면 장치에 따라 이전 페이지를 검사한다. [로딩 검사](../tests/loading.mjs)에서 응답 지연과 전환 지연을 별도로 재현한다.
+
+### 전체 보기 측정 시점
+
+캔버스 생성과 타일 준비는 별개다. [성능 검사](../tests/overview-performance.mjs)는 선택이 바뀌고 화면 주변 타일까지 채워진 다음 프레임을 기다린다. `FORMA_PAN=1 node tests/overview-performance.mjs 문서.json Forma.app`은 임시 프로필에 사본을 만들고 전체 보기와 9%에서 각각 16px씩 80회 왕복한다. 프레임 간격의 중앙값과 95백분위, 최대값, 33ms 초과 횟수, 캔버스 교체 횟수를 분리해 확인한다. 다른 빌드나 대량 검사와 동시에 실행하지 않는다.
+
+### 앱을 다시 열 때 디스크 캐시 확인
+
+[재시작 검사](../tests/overview-startup.mjs)는 6페이지 모두 축소 미리보기를 쓸 수 있는 문서를 사용한다. `node tests/overview-startup.mjs 문서.json 이전.app 최신.app`으로 두 빌드를 비교한다. 빈 프로필에서 시작해 이미지 기록을 확인하고 같은 프로필로 앱을 다시 실행한다. 앱을 다시 열 때 포트가 달라지면 브라우저 저장소의 출처도 달라진다. 콘솔의 `first`와 페이지별 결과에서 이미지 출처를 확인하고 타일 준비가 끝난 시점을 비교한다.
+
+첫 페이지의 PNG는 문서 본문과 함께 읽는다. 주변 페이지 여러 장을 동시에 디코딩하면 조회 대기 시간이 지나 워커가 같은 그림을 다시 그릴 수 있다. 현재 페이지의 첫 화면을 완성한 뒤 주변 페이지를 하나씩 읽는다. 렌더링 규칙이나 내장 글꼴, 이미지가 달라지면 [캐시 서명](../src/previewDisk.ts)의 버전도 올린다.

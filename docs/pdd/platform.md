@@ -129,3 +129,7 @@ macOS arm64, Node.js 24.6, Electron 45.8.1에서 `npm run desktop`, `npm run bui
 2026-12-28, macOS arm64, Node 24.24.0, Electron 45.8.1. `npm run desktop`, `npm test` 165개, `npm run test:desktop`, desktop 폴더의 `node design-source.test.mjs`가 통과했다. 임시 프로필에서 0.4.0의 업데이트 내역, 편집기와 CLI 동기화, 재실행과 디자인 원본 연결 해제를 확인했다. `python3 desktop/codec_sources.py`와 `node release.mjs`로 소스와 이전 내역을 대조했다.
 
 `hdiutil verify`로 DMG를 확인하고 읽기 전용으로 마운트했다. 앱 버전 0.4.0과 임시 서명을 확인하고 `diff --no-dereference -qr`로 빌드 결과와 일치하는지 검사했다. DMG의 SHA256은 `60ac62fc47031f958c4d4cb5a8ee028103f8eec662621fd646008f2d79d75a12`다. 기존 0.3.0 Cask가 설치돼 있어 `desktop/check-tap.sh`는 실행하지 않았다. 다음 검사는 별도 Mac에서 0.3.0을 0.4.0으로 올리고 재실행 후 기존 작업이 열리는지 확인하는 것이다.
+
+### F32 macOS 0.7.2 배포
+
+0.7.1 사용자가 업데이트를 확인하면 대형 문서의 전체 보기, 페이지 전환, 로딩 표시 개선 내역을 읽을 수 있어야 한다. 임시 프로필에서 편집과 재실행을 확인한다. 설치 파일과 소스의 공개 체크섬이 다르면 탭을 갱신하지 않는다. [포트폴리오 검증](workspace.md#다시-열-때-미리보기-재사용)

@@ -20,7 +20,10 @@ export function upgrade(input: Versioned, target: number, steps: ReadonlyMap<num
   if (!Number.isSafeInteger(input?.version) || input.version < 1)
     throw new FileIssue('version', '문서의 version 속성을 확인하세요.')
   if (input.version > target)
-    throw new FileIssue('future_version', '이 편집기에서 지원하지 않는 새 버전입니다. 문서 버전 ' + input.version)
+    throw new FileIssue(
+      'future_version',
+      '이 편집기에서 지원하지 않는 새 버전입니다. 문서 버전 ' + input.version,
+    )
   if (input.version === target) return input
   let copy = structuredClone(input)
   for (let v = input.version; v < target; v++) {
@@ -33,6 +36,10 @@ export function upgrade(input: Versioned, target: number, steps: ReadonlyMap<num
 }
 
 export function parseDocument(bytes: Uint8Array) {
+  return parseForDisplay(bytes).doc
+}
+
+export function parseForDisplay(bytes: Uint8Array) {
   checkSize(bytes.byteLength)
   let raw: string
   try {
@@ -48,8 +55,7 @@ export function parseDocument(bytes: Uint8Array) {
   }
   const doc = prepare(upgrade(value, 1, new Map()) as Doc)
   // A compact input must still fit after layout and serialization.
-  serialize(doc)
-  return doc
+  return { doc, json: serialize(doc) }
 }
 
 export function summary(doc: Doc) {

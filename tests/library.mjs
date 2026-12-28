@@ -153,6 +153,7 @@ try {
   const svg = await page.request.get(origin + '/api/export.svg?project=forma&id=primary')
   assert.deepEqual(await svg.body(), readFileSync(output))
   await page.locator('.pages .row').getByText('디자인 시스템').click()
+  await page.locator('[aria-current="page"][aria-label="페이지 열기 디자인 시스템"]').waitFor()
   await button('내보내기').click()
   const download = page.waitForEvent('download')
   await button('PNG 내보내기').click()

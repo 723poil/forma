@@ -6,6 +6,8 @@ import { Inspection } from './InspectionPanel.tsx'
 import { Connections } from './Connections.tsx'
 import { removedCopies } from './componentImpact.ts'
 import { ThemeFields } from './ThemeFields.tsx'
+import { startOverview } from './Overview.tsx'
+import { rememberPages, prefetchPreview } from './previewDisk.ts'
 import { restoreFonts } from './localFonts.ts'
 import { forExport, delta, identity } from './transform.ts'
 import { importSVG, svgLimit } from './svgImport.ts'
@@ -210,9 +212,20 @@ function App({ initial }: { initial: State }) {
     { page: pid, ids: id ? [id, ...extra] : [] },
   )
   const page = doc.pages.find((p) => p.id === pid) || doc.pages[0]
-  const all = useMemo(() => entries(page), [page])
-  const sel = all.find((e) => e.layer.id === id),
-    l = sel?.layer
+  const [pageEntries] = useState(() => {
+    const cache = new WeakMap<Page, ReturnType<typeof entries>>()
+    return (target: Page) => {
+      const saved = cache.get(target)
+      if (saved) return saved
+      const list = entries(target)
+      cache.set(target, list)
+      return list
+    }
+  })
+  const all = pageEntries(page)
+  const pageIndex = useMemo(() => new Map(all.map((e) => [e.layer.id, e])), [all])
+  const sel = pageIndex.get(id)
+  const l = sel?.layer
   const members = new Set(extra)
   const selected = !sel
     ? []
@@ -291,10 +304,11 @@ function App({ initial }: { initial: State }) {
     ancestor = all.find((e) => e.layer === parent)
   }
   const preview = ancestor && !ancestor.hidden ? ancestor.layer : first
-  const { view, setView, fit, visit, latest } = useViewport(main, initial, page, id, (key, p) => {
+  const viewport = useViewport(main, initial, page, id, (key, p) => {
     select(key)
-    reveal(key, entries(p))
+    reveal(key, pageEntries(p))
   })
+  const { setView, fit, visit, latest } = viewport
   const popup = !!menu && menu !== 'search'
   const zoomSelection = () => {
     const el = main.current!
@@ -530,6 +544,25 @@ function App({ initial }: { initial: State }) {
     if (!parent || (active(parent) && !copy.absolute)) clearPins(copy)
     insert(copy, parent?.id)
   }
+  const pageStatus = useRef<HTMLDivElement>(null)
+  const cancelSwitch = useRef<() => void>(() => {})
+  useLayoutEffect(() => () => cancelSwitch.current(), [doc, page, modal])
+  function switchPage(target: Page) {
+    cancelSwitch.current()
+    if (target === page) return go(target)
+    // Give the compositor a frame to start the delayed indicator before synchronous layout.
+    const status = pageStatus.current!
+    status.hidden = false
+    let task = 0
+    const frame = requestAnimationFrame(() => {
+      task = window.setTimeout(() => go(target), 0)
+    })
+    cancelSwitch.current = () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(task)
+      status.hidden = true
+    }
+  }
   function go(p: Page) {
     setPage(p.id)
     visit(p)
@@ -550,7 +583,14 @@ function App({ initial }: { initial: State }) {
     reveal(key, list)
     const el = main.current!
     if (!found.hidden)
-      setView(frameView(absolute(found), el.clientWidth, el.clientHeight, Math.max(1.5, view.z)))
+      setView(
+        frameView(
+          absolute(found),
+          el.clientWidth,
+          el.clientHeight,
+          Math.max(1.5, viewport.store.read().z),
+        ),
+      )
     document.querySelector('.right')?.scrollTo(0, 0)
     if (drawer) closeDrawer(true)
     requestAnimationFrame(() => {
@@ -1240,8 +1280,12 @@ function App({ initial }: { initial: State }) {
                     key={p.id}
                     {...drag.events(p)}
                     className={page === p ? 'current' : ''}
-                    onClick={() => go(p)}
-                    onDoubleClick={() => open('page', p.name)}
+                    onClick={() => switchPage(p)}
+                    onDoubleClick={() => {
+                      cancelSwitch.current()
+                      if (page !== p) go(p)
+                      open('page', p.name)
+                    }}
                   >
                     <File />
                     <span
@@ -1249,7 +1293,7 @@ function App({ initial }: { initial: State }) {
                       role="button"
                       aria-label={'페이지 열기 ' + p.name}
                       aria-current={page === p ? 'page' : undefined}
-                      onKeyDown={(e) => rowKeys(e, () => go(p))}
+                      onKeyDown={(e) => rowKeys(e, () => switchPage(p))}
                     >
                       {p.name}
                     </span>
@@ -1426,6 +1470,11 @@ function App({ initial }: { initial: State }) {
           }}
         >
           <Canvas
+            pagesToWarm={committedDoc.pages}
+            revision={revision}
+            pageEntries={pageEntries}
+            pageIndex={pageIndex}
+            inline={modal === 'text'}
             all={all}
             page={page}
             nodeId={nodeId}
@@ -1443,8 +1492,7 @@ function App({ initial }: { initial: State }) {
               selectMany(keys)
             }}
             others={others}
-            view={view}
-            setView={setView}
+            viewport={viewport}
             tool={tool}
             hand={hand}
             fit={() => fit()}
@@ -1492,6 +1540,9 @@ function App({ initial }: { initial: State }) {
               }}
             />
           </Toolbar>
+          <div ref={pageStatus} hidden className="page-pending" role="status">
+            페이지 여는 중…
+          </div>
           {toast && <Notice>{toast}</Notice>}
           {error && (
             <Notice warning>
@@ -1521,6 +1572,7 @@ function App({ initial }: { initial: State }) {
               l &&
               projectIndex && (
                 <ThemeFields
+                  pageIndex={pageIndex}
                   library={projectIndex}
                   key={'theme-' + l.id}
                   layer={l}
@@ -1568,7 +1620,7 @@ function App({ initial }: { initial: State }) {
           <InlineText
             entry={sel}
             canvas={main.current}
-            view={view}
+            store={viewport.store}
             apply={applyText}
             cancel={() => setModal('')}
           />
@@ -1945,10 +1997,20 @@ if (!safeTheme) {
   sheet.href = '/api/theme.css'
   document.head.append(sheet)
 }
+const opening = document.querySelector<HTMLElement>('.opening')!
+const editorOpening = !new URLSearchParams(location.search).has('start')
+if (editorOpening) {
+  opening.classList.add('editor-opening')
+  opening.querySelector('span')!.textContent = '문서 여는 중…'
+}
 const root = createRoot(document.getElementById('root')!)
-documents
-  .open()
+const openingDocument = documents.open()
+const fontsReady = restoreFonts().catch(() => undefined)
+if (editorOpening) startOverview()
+openingDocument
   .then(async (r) => {
+    const revision = r.headers.get('X-Forma-Revision')
+    if (editorOpening && revision) prefetchPreview(revision)
     const data = await r.json()
     if (!r.ok)
       return root.render(
@@ -1959,7 +2021,8 @@ documents
           revision={data.revision}
         />,
       )
-    await restoreFonts().catch(() => undefined)
+    rememberPages(data.doc.pages, data.revision)
+    await fontsReady
     root.render(<App initial={data} />)
   })
   .catch((e) => root.render(<p>로컬 디자인 문서를 열 수 없습니다. {e.message}</p>))

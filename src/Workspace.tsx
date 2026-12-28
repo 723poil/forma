@@ -22,6 +22,7 @@ type Editor =
   | { mode: 'folder' | 'rename-folder' | 'remove-folder' }
   | { mode: 'rename' | 'duplicate' | 'move'; file: DesignFile }
 type Props = {
+  catalogState: 'loading' | 'ready' | 'failed'
   data: Catalog
   current?: string
   recent: string[]
@@ -32,7 +33,18 @@ type Props = {
   change: (input: Organize, done?: (id: string) => void) => void
   children: ReactNode
 }
-export function Workspace({ data, current, recent, busy, view, select, open, change, children }: Props) {
+export function Workspace({
+  catalogState,
+  data,
+  current,
+  recent,
+  busy,
+  view,
+  select,
+  open,
+  change,
+  children,
+}: Props) {
   const [search, setSearch] = useState('')
   const [edit, setEdit] = useState<Editor>()
   const [value, setValue] = useState('')
@@ -279,7 +291,18 @@ export function Workspace({ data, current, recent, busy, view, select, open, cha
               recentFiles.length ? '다른 문서' : '파일',
               visible.filter((f) => !recentFiles.includes(f)),
             )}
-            {!visible.length && (
+            {catalogState === 'loading' && (
+              <div className="pending-files" role="status">
+                파일 목록 불러오는 중…
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} aria-hidden="true">
+                    <i />
+                    <i />
+                  </div>
+                ))}
+              </div>
+            )}
+            {catalogState === 'ready' && !visible.length && (
               <p>
                 {search
                   ? '검색 결과가 없습니다.'

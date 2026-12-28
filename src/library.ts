@@ -397,6 +397,17 @@ export function layerTheme(
   }
 }
 
+// Binding and usage passes only need tree order, not world transforms.
+function visitLayers(doc: Doc, visit: (layer: Layer, parent: Layer | Doc['pages'][number]) => void) {
+  function walk(parent: Layer | Doc['pages'][number]) {
+    for (const layer of parent.children ?? []) {
+      visit(layer, parent)
+      if (layer.children) walk(layer)
+    }
+  }
+  for (const page of doc.pages) walk(page)
+}
+
 export function resolveComponents(doc: Doc) {
   const { tokens, components } = getLibrary(doc)
   resolveStyles(doc, tokens, components)
@@ -404,7 +415,7 @@ export function resolveComponents(doc: Doc) {
 function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Library['components']) {
   const modes = new Map<Layer, ThemeMode>()
   const seen = new Set<string>()
-  for (const { layer, parent } of doc.pages.flatMap(entries)) {
+  visitLayers(doc, (layer, parent) => {
     const mode =
       layer.frameMode ??
       ('type' in parent ? modes.get(parent) : undefined) ??
@@ -508,7 +519,7 @@ function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Libr
         if (props.fontSize) child.fontSize = Number(tokens[props.fontSize].value)
         if (props.weight) child.weight = Number(tokens[props.weight].value)
       }
-  }
+  })
 }
 
 function detach(layer: Layer) {
@@ -634,7 +645,8 @@ export function reconcile(doc: Doc, before: Doc, fresh = new Set<string>()) {
 export function refreshSources(doc: Doc) {
   const lib = doc.library
   if (!lib?.sources) return false
-  const layers = new Map(doc.pages.flatMap(entries).map(({ layer }) => [layer.id, layer]))
+  const layers = new Map<string, Layer>()
+  visitLayers(doc, (layer) => layers.set(layer.id, layer))
   const prior = { ...lib.components }
   let changed = false
   for (const [key, id] of Object.entries(lib.sources)) {
@@ -972,12 +984,12 @@ export function describeLibrary(doc: Doc) {
       }
     for (const part of c.parts ?? []) parents[part.component].push(id + '.' + part.id)
   }
-  for (const { layer } of doc.pages.flatMap(entries)) {
+  visitLayers(doc, (layer) => {
     if (layer.sharedStyle) styleUses[layer.sharedStyle].push(layer.id)
     if (layer.component) instances[layer.component].push(layer.id)
     for (const [prop, key] of Object.entries(layer.bindings ?? {}))
       uses[key].push('layer:' + layer.id + '.' + prop)
-  }
+  })
   return {
     styles,
     styleUses,

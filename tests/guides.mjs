@@ -120,7 +120,10 @@ try {
   const undo = () => save(() => key('Control+z'))
   const redo = () => save(() => key('Control+Shift+z'))
   const title = (t) => page.getByTitle(t, { exact: true })
-  const sheet = (name) => page.locator('.pages .row').getByText(name, { exact: true }).click()
+  const sheet = async (name) => {
+    await page.locator('.pages .row').getByText(name, { exact: true }).click()
+    await page.locator('[aria-current="page"][aria-label="페이지 열기 ' + name + '"]').waitFor()
+  }
   const startDrag = async (x, y, toX, toY) => {
     await page.mouse.move(x, y)
     await page.mouse.down()

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { Button, Input, Select, Textarea } from '../packages/design-system/index.ts'
 import type { Entry } from './model.ts'
-import type { View } from './navigation.ts'
+import { useView, type Viewport } from './useViewport.ts'
 import { textLayout, textRange } from './text.ts'
 
 import {
@@ -35,13 +35,13 @@ import {
 export function InlineText({
   entry,
   canvas,
-  view,
+  store,
   apply,
   cancel,
 }: {
   entry: Entry
   canvas: HTMLElement
-  view: View
+  store: Viewport['store']
   apply: (text: string, styles: TextStyle[], paragraphs: ParagraphAlign[]) => void
   cancel: () => void
 }) {
@@ -50,7 +50,7 @@ export function InlineText({
   const composing = useRef(false)
   const outside = useRef(false)
   const { layer: l, world: m } = entry
-  const { x, y, z } = view
+  const { x, y, z } = useView(store)
   const auto = l.textWrap === 'word'
   const { font } = textLayout(l)
   const line = l.fontSize! * l.leading!

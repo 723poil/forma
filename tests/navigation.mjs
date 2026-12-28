@@ -89,6 +89,8 @@ try {
   const board = page.locator('.board')
   const layer = (i) => button('레이어 선택 색상 ' + i)
   const sheet = (t) => button('페이지 열기 ' + t)
+  const currentSheet = (name) =>
+    page.locator('[aria-current="page"][aria-label="페이지 열기 ' + name + '"]').waitFor()
   const transform = () => page.locator('.sheet').evaluate((el) => el.style.transform)
   const ime = async (l, key, opts = {}) =>
     l.evaluate(
@@ -265,15 +267,19 @@ try {
   const moved = await transform()
   const selected = await page.locator('.layers .row.selected span').first().textContent()
   await sheet('포스터').click()
+  await currentSheet('포스터')
   await title('확대').click()
   const second = await transform()
   await sheet('색상표').click()
+  await currentSheet('색상표')
   assert.equal(await transform(), moved)
   assert.equal(await page.locator('.layers .row.selected span').textContent(), selected)
   await sheet('포스터').focus()
   await key('Enter')
+  await currentSheet('포스터')
   assert.equal(await transform(), second)
   await sheet('색상표').click()
+  await currentSheet('색상표')
   await page.reload()
   await board.waitFor()
   assert.equal(await transform(), moved)

@@ -1,7 +1,30 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { fitPage, pageKey, restoreView, type PageView, type View } from './navigation.ts'
 import type { State } from './api/client.ts'
 import type { Page } from './model.ts'
+
+// Only the canvas and inline editor subscribe to navigation.
+function viewStore() {
+  let current: View = { x: 0, y: 0, z: 1 }
+  const listeners = new Set<() => void>()
+  return {
+    read: () => current,
+    subscribe(listener: () => void) {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    setView(next: React.SetStateAction<View>) {
+      current = typeof next === 'function' ? next(current) : next
+      listeners.forEach((listener) => listener())
+    },
+  }
+}
+export type Viewport = ReturnType<typeof useViewport>
+export function useView(store: ReturnType<typeof viewStore>) {
+  return useSyncExternalStore(store.subscribe, store.read)
+}
 
 // Browser navigation never goes through document history or the save queue.
 export function useViewport(
@@ -11,11 +34,11 @@ export function useViewport(
   id: string,
   select: (id: string, page: Page) => void,
 ) {
-  const [view, setView] = useState<View>({ x: 0, y: 0, z: 1 })
+  const [store] = useState(viewStore)
+  const { setView } = store
   const memory = useRef(new Map<string, PageView>())
   const latest = useRef(page)
   latest.current = page
-  const ready = useRef(false)
   function fit(p = page) {
     const el = main.current!
     setView(fitPage(p, el.clientWidth, el.clientHeight))
@@ -59,6 +82,12 @@ export function useViewport(
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+  return { store, setView, fit, visit, latest, memory, main, page, id, file }
+}
+
+export function useCanvasView({ store, main, id, page, file, memory, latest }: Viewport) {
+  const view = useView(store)
+  const ready = useRef(false)
   useLayoutEffect(() => {
     if (!ready.current) {
       ready.current = true
@@ -84,5 +113,5 @@ export function useViewport(
       if (latest.current.id !== page.id) save()
     }
   }, [page.id, id, view])
-  return { view, setView, fit, visit, latest }
+  return view
 }

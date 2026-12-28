@@ -140,6 +140,7 @@ try {
   assert.equal(raw(), before)
   console.log('F25 F26 passed')
   await page.locator('.pages').getByText('오토 레이아웃 예제').click()
+  await page.locator('[aria-current="page"][aria-label="페이지 열기 오토 레이아웃 예제"]').waitFor()
   const action = row('Action')
   if (!(await action.count()))
     await page
@@ -187,6 +188,7 @@ try {
   assert.deepEqual(errors, [])
   console.log('F27 passed')
   await page.locator('.pages').getByText('화면 연결 예제').click()
+  await page.locator('[aria-current="page"][aria-label="페이지 열기 화면 연결 예제"]').waitFor()
   await button('연결').click()
   await row('홈').click()
   await save(() => key('Backspace'))

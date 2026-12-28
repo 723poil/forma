@@ -21,7 +21,7 @@
 | F09 | [파일 호환성, 검증, 안전한 가져오기와 복구](workspace.md#f09) | — |
 | F10 | [프로젝트별 파일 관리, 최근 작업, 자산을 포함한 이동](workspace.md#f10) | [최근 작업](evidence/projects/single-divider.png), [이미지 연결](evidence/projects/relink.png), [다시 연 시안](evidence/projects/opened.png) |
 | F11 | [버전 기록, 비교, 충돌 사본과 복원](workspace.md#f11) | [변경 내용](evidence/history/compare.png), [충돌한 초안](evidence/history/conflict.png), [좁은 창](evidence/history/small.png) |
-| F12 | [큰 문서의 저장과 렌더링 성능](workspace.md#f12) | [개선 전](evidence/performance/before.json), [개선 후](evidence/performance/after.json), [긴 목록](evidence/performance/layers.png), [라이브러리와 일괄 편집](workspace.md#f12-라이브러리-열기와-컴포넌트-전환) |
+| F12 | [큰 문서의 저장과 렌더링 성능](workspace.md#f12) | [재실행 캐시](workspace.md#다시-열-때-미리보기-재사용), [전체 보기 타일](workspace.md#전체-보기-타일과-백그라운드-렌더링), [시작과 페이지 전환 표시](workspace.md#시작과-페이지-전환-표시), [전체 보기와 첫 열기](workspace.md#큰-페이지-전체-보기와-첫-열기), [개선 전](evidence/performance/before.json), [개선 후](evidence/performance/after.json), [긴 목록](evidence/performance/layers.png), [라이브러리와 일괄 편집](workspace.md#f12-라이브러리-열기와-컴포넌트-전환) |
 | F13 | [편집기와 CLI의 작업 단위 통일](automation.md#f13) | [잠금 거부 화면](evidence/operations/locked.png) |
 | F14 | [CLI 조회, 변경 미리보기, 차이와 일괄 적용](automation.md#f14) | [명령 예시](evidence/plan/plan.png), [좁은 창](evidence/plan/plan-small.png) |
 | F15 | [레이아웃과 접근성 검사, 수정안 생성](automation.md#f15) | [검사](evidence/audit/report.png), [수정안](evidence/audit/plan.png), [편집 흐름](../usability-review.md) |

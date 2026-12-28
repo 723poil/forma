@@ -27,6 +27,7 @@ const assets: Record<string, string> = {
   'forma-figma.zip': 'application/zip',
   'index.html': 'text/html',
   'app.js': 'text/javascript',
+  'tileWorker.js': 'text/javascript',
   'app.css': 'text/css',
   'knot.png': 'image/png',
   'pretendard.woff2': 'font/woff2',
@@ -131,7 +132,7 @@ const server = createServer(async (req, res) => {
         res.writeHead(304).end()
         return
       }
-      if (state.doc) watched.add(target)
+      if (!state.error) watched.add(target)
       const filename = basename(target)
       if (state.error) {
         res.writeHead(400).end(
@@ -141,9 +142,9 @@ const server = createServer(async (req, res) => {
             revision: recoverable(state.error) ? state.revision : undefined,
           }),
         )
-      } else
-        send({
-          ...state,
+      } else {
+        const metadata = JSON.stringify({
+          revision: state.revision,
           filename,
           figmaManifest: desktopKey ? join(publicDir, 'figma/manifest.json') : undefined,
           project:
@@ -162,6 +163,12 @@ const server = createServer(async (req, res) => {
             !process.env.FORMA_PROJECT,
           copy: copy ?? (project === null ? process.env.FORMA_COPY : undefined),
         })
+        res.setHeader('X-Forma-Revision', state.revision)
+        // The size check already serialized the prepared document.
+        res.write(metadata.slice(0, -1) + ',"doc":')
+        res.write(state.json)
+        res.end('}')
+      }
     } else if (key === 'api/cli-access' && req.method === 'GET') {
       const settings = access(target)
       if (!desktopKey) send(settings)

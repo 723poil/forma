@@ -1,0 +1,92 @@
+Forma 0.7.1, macOS arm64, viewport in CSS px, devicePixelRatio 2
+page [transform, SVG descendants, pan ms [median,p95,max], zoom ms [median,p95,max]]
+Fit page, 24 samples
+before [ 1440, 930, 2 ]
+5 [
+  'translate(122px, 79px) scale(0.0682731)',
+  25145,
+  [ 33, 34, 183 ],
+  [ 33, 34, 34 ]
+]
+1 [
+  'translate(248px, 79px) scale(0.10655)',
+  4922,
+  [ 17, 18, 18 ],
+  [ 17, 18, 18 ]
+]
+2 [
+  'translate(135px, 79px) scale(0.111475)',
+  6939,
+  [ 33, 50, 50 ],
+  [ 33, 50, 50 ]
+]
+3 [
+  'translate(103px, 79px) scale(0.0511278)',
+  60414,
+  [ 100, 100, 117 ],
+  [ 100, 117, 117 ]
+]
+4 [
+  'translate(185px, 79px) scale(0.0553746)',
+  17257,
+  [ 33, 33, 34 ],
+  [ 33, 51, 167 ]
+]
+6 [
+  'translate(114px, 79px) scale(0.0699588)',
+  19006,
+  [ 33, 51, 51 ],
+  [ 49, 50, 167 ]
+]
+after [ 1440, 930, 2 ]
+5 [
+  'translate(122px, 79px) scale(0.0682731)',
+  25145,
+  [ 17, 17, 18 ],
+  [ 17, 18, 18 ]
+]
+1 [
+  'translate(248px, 79px) scale(0.10655)',
+  4922,
+  [ 17, 18, 18 ],
+  [ 17, 18, 18 ]
+]
+2 [
+  'translate(135px, 79px) scale(0.111475)',
+  6939,
+  [ 17, 17, 17 ],
+  [ 17, 18, 18 ]
+]
+3 [
+  'translate(103px, 79px) scale(0.0511278)',
+  60414,
+  [ 17, 34, 34 ],
+  [ 17, 33, 33 ]
+]
+4 [
+  'translate(185px, 79px) scale(0.0553746)',
+  17257,
+  [ 17, 17, 17 ],
+  [ 17, 17, 17 ]
+]
+6 [
+  'translate(114px, 79px) scale(0.0699588)',
+  19006,
+  [ 17, 18, 18 ],
+  [ 17, 17, 18 ]
+]
+9%, 60 samples
+before [ 1440, 930, 2 ]
+5 [
+  'translate(143.257px, 79px) scale(0.09)',
+  25145,
+  [ 17, 33, 34 ],
+  [ 33, 33, 50 ]
+]
+after [ 1440, 930, 2 ]
+5 [
+  'translate(143.257px, 79px) scale(0.09)',
+  25145,
+  [ 17, 18, 18 ],
+  [ 17, 17, 18 ]
+]

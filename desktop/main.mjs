@@ -27,22 +27,6 @@ else {
 }
 
 async function start() {
-  const load = (file) => import(pathToFileURL(join(runtime, file)).href)
-  const { documents, source, sourceError, checkSource, setSource } = await load('workspace.mjs')
-  delete process.env.FORMA_COPY
-  delete process.env.FORMA_PROJECT
-  // Reuse the origin so Chromium retains recent projects between launches.
-  const path = join(home, 'port')
-  let port = 0
-  try {
-    port = Number(readFileSync(path, 'utf8'))
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e
-  }
-  process.env.PORT = String(Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 0)
-  const { address, desktopKey } = await load('application/server.mjs')
-  writeFileSync(path, address.split(':')[1], { mode: 0o600 })
-  const origin = 'http://' + address
   win = new BrowserWindow({
     width: 1440,
     height: 930,
@@ -61,6 +45,26 @@ async function start() {
       webSecurity: true,
     },
   })
+  win.once('ready-to-show', () => win.show())
+  const opening = win.loadFile(join(runtime, 'dist/launch.html'))
+  const load = (file) => import(pathToFileURL(join(runtime, file)).href)
+  const { documents, source, sourceError, checkSource, setSource } = await load('workspace.mjs')
+  delete process.env.FORMA_COPY
+  delete process.env.FORMA_PROJECT
+  // Reuse the origin so Chromium retains recent projects between launches.
+  const path = join(home, 'port')
+  let port = 0
+  try {
+    port = Number(readFileSync(path, 'utf8'))
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e
+  }
+  process.env.PORT = String(Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 0)
+  const { address, desktopKey } = await load('application/server.mjs')
+  writeFileSync(path, address.split(':')[1], { mode: 0o600 })
+  const origin = 'http://' + address
+  await opening
+  if (win.isDestroyed()) return
   const updates = setupUpdates(win, runtime, origin)
   const wc = win.webContents
   const { recordWindow, skillLink } = await load('ai.mjs')
@@ -208,7 +212,6 @@ async function start() {
     ]),
   )
   await win.loadURL(origin + (source ? '/?project=forma' : '/?start'))
-  win.show()
   if (sourceError)
     dialog.showErrorBox(
       '디자인 원본을 열 수 없어 개인 작업을 열었습니다',

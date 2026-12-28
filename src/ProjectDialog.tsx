@@ -67,6 +67,7 @@ type Preview = { raw: string; info: BundleInfo }
 export function ProjectDialog({ current, close }: { current?: State; close: () => void }) {
   const picker = useRef<HTMLInputElement>(null)
   const [data, setData] = useState<Catalog>({ files: [], folders: [] })
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [view, select] = useState('all')
   const folder = data.folders.find((f) => f.id === view)?.id
   const [recent] = useState(recentIds)
@@ -81,10 +82,14 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
     projectFiles
       .catalog()
       .then((data) => {
-        if (active) setData(data)
+        if (!active) return
+        setData(data)
+        setCatalogState('ready')
       })
       .catch((e) => {
-        if (active) fail(e.message)
+        if (!active) return
+        setCatalogState('failed')
+        fail(e.message)
       })
     return () => {
       active = false
@@ -232,6 +237,7 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
         <>
           <Workspace
             data={data}
+            catalogState={catalogState}
             recent={recent}
             current={id}
             busy={busy}
@@ -242,6 +248,7 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
               void run(async () => {
                 const next = await projectFiles.organize(action)
                 setData(next)
+                setCatalogState('ready')
                 done?.(next.id)
               })
             }

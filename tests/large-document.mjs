@@ -98,9 +98,47 @@ try {
   await at(0)
   assert((await page.locator('.layers .row').count()) < 60)
   const original = raw()
+  const pan = (dy) =>
+    page.locator('.board').evaluate((board, deltaY) => {
+      for (let i = 0; i < 4; i++)
+        board.dispatchEvent(new WheelEvent('wheel', { deltaY, cancelable: true }))
+    }, dy)
+  const start = await tile.boundingBox()
+  await pan(5)
+  await page.waitForFunction(
+    (y) => document.querySelector('.sheet g[data-layer=item0]').getBoundingClientRect().y === y,
+    start.y - 20,
+  )
+  await pan(-5)
+  await page.waitForFunction(
+    (y) => document.querySelector('.sheet g[data-layer=item0]').getBoundingClientRect().y === y,
+    start.y,
+  )
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('.sheet')).willChange === 'auto',
+  )
+  assert.equal(puts, 0)
+  assert.equal(raw(), original)
+  const distant = page.locator('.sheet g[data-layer=item80]')
+  const mounted = () => page.locator('.sheet [data-layer]').count()
+  assert((await mounted()) < 200)
+  assert.equal(await distant.count(), 0)
+  await page.mouse.move(start.x + 40, start.y + 30)
+  await page.mouse.wheel(3480, 0)
+  await distant.waitFor()
+  assert.equal(await tile.count(), 0)
+  await front(distant)
+  await distant.click()
+  assert.equal(await layer(81).getAttribute('aria-pressed'), 'true')
+  await page.mouse.wheel(-3480, 0)
+  await at(0)
+  assert.equal(await distant.count(), 0)
+  assert.equal(puts, 0)
+  assert.equal(await layer(81).getAttribute('aria-pressed'), 'true')
+  await tile.click()
   const rect = await tile.boundingBox()
   await page.evaluate(() => {
-    window.other = document.querySelector('g[data-layer=item80]')
+    window.other = document.querySelector('g[data-layer=item52]')
   })
   await page.mouse.move(rect.x + 40, rect.y + 30)
   await page.mouse.down()

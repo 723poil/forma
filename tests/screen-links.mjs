@@ -100,6 +100,9 @@ try {
   }
   await button('레이어 패널').click()
   await button('페이지 열기 독립').click()
+  await page
+    .locator('[aria-current="page"][aria-label="페이지 열기 독립"]')
+    .waitFor({ state: 'attached' })
   assert.equal(await page.locator('.screen-links').count(), 0)
   assert.equal(puts, 0)
   assert.equal(readFileSync(file, 'utf8'), source)

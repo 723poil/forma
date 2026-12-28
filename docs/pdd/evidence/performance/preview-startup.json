@@ -1,0 +1,478 @@
+{
+  "units": "ms",
+  "builds": [
+    "tile renderer",
+    "parallel worker and persistent previews"
+  ],
+  "catalog": "process launch to project listed",
+  "open": "click request to completed overview plus two frames",
+  "nav": "from navigation until the same two frames",
+  "document": [
+    "request start",
+    "response end"
+  ],
+  "worker": "worker constructor time from navigation",
+  "pages": [
+    "page number",
+    "time to ready plus one frame",
+    "source"
+  ],
+  "runs": [
+    {
+      "round": 1,
+      "build": 0,
+      "reopened": false,
+      "catalog": 1114,
+      "open": 393,
+      "nav": 365,
+      "first": "tiles",
+      "worker": [
+        188
+      ],
+      "document": [
+        43,
+        97
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "round": 1,
+      "build": 0,
+      "reopened": true,
+      "catalog": 1073,
+      "open": 405,
+      "nav": 379,
+      "first": "tiles",
+      "worker": [
+        206
+      ],
+      "document": [
+        53,
+        107
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 0,
+      "round": 1,
+      "pages": [
+        [
+          2,
+          40,
+          "tiles"
+        ],
+        [
+          3,
+          43,
+          "tiles"
+        ],
+        [
+          4,
+          45,
+          "tiles"
+        ],
+        [
+          5,
+          43,
+          "tiles"
+        ],
+        [
+          6,
+          43,
+          "tiles"
+        ]
+      ]
+    },
+    {
+      "round": 1,
+      "build": 1,
+      "reopened": false,
+      "catalog": 1072,
+      "open": 332,
+      "nav": 312,
+      "first": "worker",
+      "worker": [
+        39
+      ],
+      "document": [
+        39,
+        93
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 1,
+      "round": 1,
+      "stored": 6,
+      "count": 6
+    },
+    {
+      "round": 1,
+      "build": 1,
+      "reopened": true,
+      "catalog": 1049,
+      "open": 298,
+      "nav": 269,
+      "first": "disk",
+      "worker": [
+        51
+      ],
+      "document": [
+        51,
+        107
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 1,
+      "round": 1,
+      "pages": [
+        [
+          2,
+          40,
+          "disk"
+        ],
+        [
+          3,
+          46,
+          "disk"
+        ],
+        [
+          4,
+          44,
+          "disk"
+        ],
+        [
+          5,
+          43,
+          "disk"
+        ],
+        [
+          6,
+          43,
+          "disk"
+        ]
+      ]
+    },
+    {
+      "round": 2,
+      "build": 1,
+      "reopened": false,
+      "catalog": 1084,
+      "open": 317,
+      "nav": 296,
+      "first": "worker",
+      "worker": [
+        46
+      ],
+      "document": [
+        46,
+        102
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 1,
+      "round": 2,
+      "stored": 6,
+      "count": 6
+    },
+    {
+      "round": 2,
+      "build": 1,
+      "reopened": true,
+      "catalog": 1047,
+      "open": 277,
+      "nav": 244,
+      "first": "disk",
+      "worker": [
+        46
+      ],
+      "document": [
+        45,
+        101
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 1,
+      "round": 2,
+      "pages": [
+        [
+          2,
+          33,
+          "disk"
+        ],
+        [
+          3,
+          44,
+          "disk"
+        ],
+        [
+          4,
+          43,
+          "disk"
+        ],
+        [
+          5,
+          45,
+          "disk"
+        ],
+        [
+          6,
+          44,
+          "disk"
+        ]
+      ]
+    },
+    {
+      "round": 2,
+      "build": 0,
+      "reopened": false,
+      "catalog": 1087,
+      "open": 384,
+      "nav": 363,
+      "first": "tiles",
+      "worker": [
+        191
+      ],
+      "document": [
+        48,
+        101
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "round": 2,
+      "build": 0,
+      "reopened": true,
+      "catalog": 1054,
+      "open": 385,
+      "nav": 362,
+      "first": "tiles",
+      "worker": [
+        199
+      ],
+      "document": [
+        49,
+        106
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 0,
+      "round": 2,
+      "pages": [
+        [
+          2,
+          41,
+          "tiles"
+        ],
+        [
+          3,
+          43,
+          "tiles"
+        ],
+        [
+          4,
+          44,
+          "tiles"
+        ],
+        [
+          5,
+          44,
+          "tiles"
+        ],
+        [
+          6,
+          44,
+          "tiles"
+        ]
+      ]
+    },
+    {
+      "round": 3,
+      "build": 0,
+      "reopened": false,
+      "catalog": 1077,
+      "open": 421,
+      "nav": 396,
+      "first": "tiles",
+      "worker": [
+        204
+      ],
+      "document": [
+        51,
+        110
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "round": 3,
+      "build": 0,
+      "reopened": true,
+      "catalog": 1066,
+      "open": 382,
+      "nav": 363,
+      "first": "tiles",
+      "worker": [
+        191
+      ],
+      "document": [
+        37,
+        95
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 0,
+      "round": 3,
+      "pages": [
+        [
+          2,
+          42,
+          "tiles"
+        ],
+        [
+          3,
+          44,
+          "tiles"
+        ],
+        [
+          4,
+          44,
+          "tiles"
+        ],
+        [
+          5,
+          45,
+          "tiles"
+        ],
+        [
+          6,
+          44,
+          "tiles"
+        ]
+      ]
+    },
+    {
+      "round": 3,
+      "build": 1,
+      "reopened": false,
+      "catalog": 1038,
+      "open": 366,
+      "nav": 334,
+      "first": "worker",
+      "worker": [
+        49
+      ],
+      "document": [
+        49,
+        106
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 1,
+      "round": 3,
+      "stored": 6,
+      "count": 6
+    },
+    {
+      "round": 3,
+      "build": 1,
+      "reopened": true,
+      "catalog": 1064,
+      "open": 272,
+      "nav": 246,
+      "first": "disk",
+      "worker": [
+        49
+      ],
+      "document": [
+        49,
+        104
+      ],
+      "viewport": [
+        1440,
+        930,
+        2
+      ]
+    },
+    {
+      "build": 1,
+      "round": 3,
+      "pages": [
+        [
+          2,
+          39,
+          "disk"
+        ],
+        [
+          3,
+          46,
+          "disk"
+        ],
+        [
+          4,
+          42,
+          "disk"
+        ],
+        [
+          5,
+          44,
+          "disk"
+        ],
+        [
+          6,
+          45,
+          "disk"
+        ]
+      ]
+    }
+  ]
+}

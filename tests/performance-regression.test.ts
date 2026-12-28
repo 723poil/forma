@@ -154,3 +154,22 @@ test('F12 예제 이미지는 보이는 하위 레이어가 실제로 쓸 때만
   assert(!needsKnot([{ ...frame, hidden: true }]))
   assert(!needsKnot([make('rect'), make('image', { src: 'data:image/png;base64,AAAA' })]))
 })
+
+test('F12 큰 문서를 목록에서 열 때 검증된 JSON만 재사용하고 원본 교체와 손상은 다시 읽는다', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'forma-display-'))
+  const path = join(dir, 'large.json')
+  const doc = plain()
+  doc.pages[0].children = [make('image', { src: 'data:image/png;base64,' + 'A'.repeat(1024 * 1024) })]
+  const { revision } = write(doc, null, path)
+  const reader = createRefreshReader()
+  assert.equal(projectSummary('example', path).revision, revision)
+  const opened = reader.read(path)!
+  opened.doc!.name = 'modified'
+  const next = reader.read(path)!
+  assert.equal(next.doc!.name, 'test')
+  assert.deepEqual(JSON.parse(next.json!), next.doc)
+  writeFileSync(path, readFileSync(path, 'utf8').replace('"test"', '"edit"'))
+  assert.equal(reader.read(path, revision)?.doc?.name, 'edit')
+  writeFileSync(path, '{')
+  assert.equal(reader.read(path)?.error?.code, 'json')
+})

@@ -1,5 +1,5 @@
 import { lstatSync } from 'node:fs'
-import { inspectIfChanged } from '../store.ts'
+import { displayDocument } from '../store.ts'
 
 // Conditional browser reads only. Writes and conflict checks always read the bytes.
 export function createRefreshReader(now = () => performance.now()) {
@@ -23,7 +23,7 @@ export function createRefreshReader(now = () => performance.now()) {
         checked - last.checked < 10000
       )
         return undefined
-      const state = inspectIfChanged(path, expected)
+      const state = displayDocument(path, expected)
       const revision = state ? state.revision : expected
       recent.delete(path)
       if (stamp && revision && !state?.error) {

@@ -16,7 +16,7 @@ const notices = [
 ].join('\n')
 await build({
   footer: { js: notices.replace(/^/gm, '// ') },
-  entryPoints: ['src/app.tsx'],
+  entryPoints: ['src/app.tsx', 'src/tileWorker.ts'],
   outdir: 'dist',
   bundle: true,
   external: ['/*.woff2'],

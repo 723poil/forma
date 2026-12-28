@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { type Doc, prepare } from './model.ts'
 import { apply, type Operation } from './ops.ts'
+import { rememberPages } from './previewDisk.ts'
 import { previewPage } from './previewPage.ts'
 import { documents, SaveConflict, type State } from './api/client.ts'
 type Selection = { page: string; ids: string[] }
@@ -36,6 +37,7 @@ export function useStorage(
         const body = await documents.save(snapshot, revision.current)
         revision.current = body.revision
         saved.current = snapshot
+        rememberPages(snapshot.pages, body.revision)
       }
     } catch (e) {
       if (e instanceof SaveConflict) setConflict({ snapshot, pair: e.pair })
@@ -126,6 +128,7 @@ export function useStorage(
           revision.current = data.revision
           past.current = []
           future.current = []
+          rememberPages(data.doc.pages, data.revision)
           show(data.doc)
           external.current(data.doc)
           notify('로컬 파일의 변경 사항을 반영했습니다.')
