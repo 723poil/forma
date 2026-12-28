@@ -68,14 +68,42 @@ try {
   const help = button('Figma 플러그인 도움말')
   assert.equal(await help.getAttribute('aria-expanded'), 'false')
   await page.setViewportSize({ width: 360, height: 350 })
+  const dialog = page.locator('.dialog.figma')
+  const geometry = () =>
+    dialog.evaluate((el) => [
+      el.scrollHeight,
+      el.scrollTop,
+      el.getBoundingClientRect().toJSON(),
+      ...Array.from(el.querySelectorAll('button'), (b) => b.getBoundingClientRect().toJSON()),
+    ])
+  await help.focus()
+  const before = await geometry()
   await help.press('Enter')
   await page.getByText(/manifest.json/).waitFor()
+  assert.deepEqual(await geometry(), before)
+  const note = dialog.locator('.help-note')
+  assert(
+    await note.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return (
+        r.left >= 0 &&
+        r.top >= 0 &&
+        r.right <= innerWidth &&
+        r.bottom <= innerHeight &&
+        el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+      )
+    }),
+  )
+  await page.screenshot({ path: join(dir, 'figma-small.png') })
+  await page.keyboard.press('Escape')
+  assert.equal(await note.count(), 0)
+  assert(await dialog.isVisible())
   await button('전체 문서 도움말').click()
-  const dialog = page.locator('.dialog.figma')
+  await dialog.locator('h2').click({ position: { x: 10, y: 10 } })
+  assert.equal(await note.count(), 0)
   assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
   await button('다른 형식 선택').scrollIntoViewIfNeeded()
   assert(await dialog.evaluate((el) => el.scrollTop > 0))
-  await page.screenshot({ path: join(dir, 'figma-small.png') })
   await page.setViewportSize({ width: 1440, height: 900 })
   const archive = page.waitForEvent('download')
   await button('플러그인 ZIP 받기').click()

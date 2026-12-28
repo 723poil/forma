@@ -48,15 +48,23 @@ export function FigmaExport({ doc, manifest, back }: { doc: Doc; manifest?: stri
   return (
     <>
       <HelpRow title="Figma 플러그인">
-        <p>
-          Figma 데스크톱에서 디자인 파일을 열고 플러그인 → 개발 → 매니페스트에서 플러그인 가져오기를
-          선택하세요.
-        </p>
-        <p>
-          {manifest
-            ? '⇧⌘G를 누르고 복사한 경로를 붙여 넣으세요.'
-            : 'ZIP을 풀고 manifest.json을 선택하세요. 세 파일은 같은 폴더에 두세요.'}
-        </p>
+        <ol>
+          <li>Figma 데스크톱에서 디자인 파일 열기</li>
+          <li>
+            플러그인 → 개발 → <strong>매니페스트에서 플러그인 가져오기</strong>
+          </li>
+          <li>
+            {manifest ? (
+              <>
+                <kbd>⇧⌘G</kbd> 누르고 설치 경로 붙여넣기
+              </>
+            ) : (
+              <>
+                ZIP을 풀고 <strong>manifest.json</strong> 선택
+              </>
+            )}
+          </li>
+        </ol>
       </HelpRow>
       <div className="batch-actions">
         <Button onClick={install}>{manifest ? '설치 경로 복사' : '플러그인 ZIP 받기'}</Button>
@@ -71,7 +79,12 @@ export function FigmaExport({ doc, manifest, back }: { doc: Doc; manifest?: stri
       )}
       <hr />
       <HelpRow title="전체 문서">
-        Figma에서 플러그인 → 개발 → Forma JSON을 실행하고 저장한 파일에서 프레임을 고르세요.
+        <ol>
+          <li>
+            Figma에서 플러그인 → 개발 → <strong>Forma JSON</strong> 실행
+          </li>
+          <li>저장한 파일을 열고 프레임 선택</li>
+        </ol>
       </HelpRow>
       <p>{doc.name}</p>
       <p>

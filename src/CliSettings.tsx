@@ -151,14 +151,21 @@ export function CliSettings({
                   </Button>
                 }
               >
-                <p>Forma → AI 도구 연결에서 Codex나 Claude Code를 선택하세요.</p>
-                <p>다른 도구에는 AI 안내를 붙여 넣으세요. 실행 경로와 문서 ID가 포함됩니다.</p>
+                <p>
+                  <strong>Codex, Claude Code</strong>Forma → AI 도구 연결에서 선택하세요.
+                </p>
+                <p>
+                  <strong>다른 도구</strong>AI 안내를 복사해 붙여 넣으세요. 실행 경로와 문서 ID가
+                  포함됩니다.
+                </p>
               </HelpRow>
             ) : (
               <p role="alert">CLI 실행을 확인하지 못했습니다.</p>
             ))}
           <HelpRow title="권한">
-            이 문서에만 적용됩니다. 외부 AI가 읽은 내용은 기기 밖으로 전송될 수 있습니다.
+            <p>
+              <strong>현재 문서에만 적용</strong>외부 AI가 읽은 내용은 기기 밖으로 전송될 수 있습니다.
+            </p>
           </HelpRow>
           {desktop && changed && <p role="status">저장 후 복사할 수 있습니다.</p>}
           <fieldset disabled={busy}>

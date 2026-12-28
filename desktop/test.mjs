@@ -206,9 +206,13 @@ for (const round of [1, 2]) {
           await btn('Figma').click()
           const help = btn('Figma 플러그인 도움말')
           assert.equal(await help.getAttribute('aria-expanded'), 'false')
+          const saveBox = await btn('Figma용 JSON 저장').boundingBox()
           await help.press('Enter')
           await page.getByText(/매니페스트에서 플러그인 가져오기/).waitFor()
-          await help.click()
+          assert.deepEqual(await btn('Figma용 JSON 저장').boundingBox(), saveBox)
+          await page.screenshot({ path: join(profile, 'figma-floating.png'), scale: 'css' })
+          await page.keyboard.press('Escape')
+          assert.equal(await help.getAttribute('aria-expanded'), 'false')
           const manifest = join(contents, 'Resources/runtime/dist/figma/manifest.json')
           await page.evaluate(() => {
             navigator.clipboard.writeText = async (text) => {
@@ -300,8 +304,12 @@ for (const round of [1, 2]) {
         }
       })
       const help = page.getByRole('button', { name: 'CLI 사용 가능 도움말' })
+      const permission = page.getByRole('button', { name: '조회만', exact: true })
+      const permissionBox = await permission.boundingBox()
       await help.click()
       await page.getByText(/Forma → AI 도구 연결/).waitFor()
+      assert.deepEqual(await permission.boundingBox(), permissionBox)
+      await page.screenshot({ path: join(profile, 'cli-floating.png'), scale: 'css' })
       await help.press('Enter')
       assert.equal(await help.getAttribute('aria-expanded'), 'false')
       const guide = page.getByRole('button', { name: 'AI 안내 복사' })

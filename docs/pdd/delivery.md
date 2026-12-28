@@ -75,7 +75,7 @@
 
 ### Forma JSON 가져오기용 Figma 플러그인
 
-설명은 기본으로 접는다. 물음표를 클릭하거나 Enter로 펼치고 다시 닫아도 문서, 선택과 미저장 설정은 유지한다. 오류는 펼치지 않아도 보여야 한다.
+0.6.0에서는 물음표를 누르면 설명이 한 줄을 차지해 아래 항목이 밀렸다. 클릭이나 Enter로 도움말을 띄워도 창 크기, 스크롤 위치와 버튼 좌표가 같아야 한다. 바깥을 누르거나 Esc로 도움말을 닫아도 선택과 미저장 설정은 유지한다.
 
 기존 앱은 플러그인 파일과 등록 경로가 없어 저장소에서 직접 빌드해야 했다. 앱만 설치한 사용자가 내보내기에서 Figma를 누르고 등록할 manifest.json의 경로를 복사한다. Figma 데스크톱에서 처음 한 번 등록하고 Forma에서 전체 문서를 JSON으로 저장한다. 플러그인에서 페이지별로 가져올 프레임을 고른다. 웹에서는 같은 파일 세 개를 ZIP으로 받는다. 경로 복사를 거부하면 직접 선택할 수 있고 최상위 프레임이 없으면 저장을 막는다. 저장을 취소하거나 다른 형식으로 돌아가도 문서와 선택은 유지한다.
 
@@ -88,6 +88,8 @@ Figma에서 플러그인을 열고 Forma에서 내보낸 JSON 파일을 고른�
 잘못된 JSON과 지원하지 않는 문서 버전은 변경 전에 거부한다. 취소하거나 변환에 실패하면 이번에 만든 항목만 제거하고 기존 레이어와 선택을 유지한다. 원본 파일은 수정하지 않는다.
 
 ### F38 설치 앱 검사
+
+2026-12-28, Chrome 159, 360 × 350. `node tests/editor.mjs`에서 수정 전 도움말을 열면 스크롤 높이가 375px에서 476px로 늘었다. [수정 후](evidence/figma/floating-small.png) 375px를 유지했고 창과 모든 버튼의 좌표, 크기가 같았다. 도움말 중앙의 클릭 대상과 화면 경계를 확인했다. Esc와 제목 클릭으로 도움말만 닫혔다. `npm run desktop`, `npm run test:desktop`으로 [0.6.1 앱](evidence/desktop/figma-floating.png)에서도 JSON 저장 버튼의 좌표를 비교했다. `npm test` 186개, `npm run test:ui`, `npm run test:proof` 통과. 마지막 위치 조정 뒤 `node tests/editor.mjs`, `node tests/forma.mjs`와 DMG에서 `node test.mjs "$mount/Forma.app"`을 다시 실행해 통과했다.
 
 2026-12-28, Apple Silicon, Node.js 24.24.0, Chrome 159. `npm run desktop`, `npm test` 186개, `npm run test:ui`, `npm run test:proof`, `npm run test:desktop` 통과. 0.6.0 DMG를 저장소 밖에 읽기 전용으로 열고 desktop에서 `node test.mjs "$mount/Forma.app"`으로 다시 확인했다. [내보내기](evidence/figma/options.png)에서 [Figma](evidence/figma/export.png)를 선택했다. 복사와 Finder에 넘긴 경로가 앱 안의 manifest.json과 같았다. 클립보드, Finder 호출은 테스트로 대체했다. 복사 실패 시 직접 선택할 경로가 표시됐다. 실제 다운로드와 CLI 조회 결과가 일치했다.
 

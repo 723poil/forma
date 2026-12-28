@@ -2286,21 +2286,105 @@ fieldset .batch-list {
   color: var(--muted);
   padding: var(--space-4);
 }
-.help-row button[aria-expanded='true'],
-.help-row button:last-child:not([aria-expanded]) {
+.help-row button[aria-expanded='true'] {
+  border-radius: var(--radius-pill);
+  background: var(--highlight-fill);
   color: var(--accent);
 }
-.help-row button:last-child:not([aria-expanded]) {
+.help-row button:not([aria-expanded]) {
+  color: var(--accent);
   margin-left: auto;
 }
 .help-note {
-  color: var(--muted);
-  font-size: var(--text-small);
+  --tip: 50%;
+  --help-height: 90dvh;
+  position: fixed;
+  z-index: calc(var(--z-modal) + 1);
+  width: min(22em, 90vw);
+  font-size: var(--text-body);
   line-height: 1.55;
-  margin-bottom: var(--space-12);
+  background: var(--panel);
+  color: var(--ink);
+  border: var(--line-thin) solid var(--line);
+  border-radius: var(--radius-item);
+  box-shadow: var(--lift-shadow);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-.dialog .help-note p {
-  margin: var(--space-4) 0;
+.help-note::before {
+  content: '';
+  position: absolute;
+  width: var(--space-10);
+  height: var(--space-10);
+  border: inherit;
+  border-bottom: none;
+  border-right: none;
+  background: inherit;
+  left: clamp(var(--space-18), var(--tip), 100% - var(--space-18));
+  top: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.help-note[data-side='right']::before {
+  left: 0;
+  top: clamp(var(--space-18), var(--tip), 100% - var(--space-18));
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+.help-note[data-side='above']::before {
+  top: 100%;
+  transform: translate(-50%, -50%) rotate(225deg);
+}
+.help-content {
+  padding: var(--space-14) var(--space-16);
+  max-height: var(--help-height);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.help-content ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  counter-reset: step;
+}
+.help-content li {
+  counter-increment: step;
+  padding-left: var(--space-25);
+  position: relative;
+}
+.help-content li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  width: var(--space-18);
+  line-height: var(--space-18);
+  text-align: center;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  color: var(--accent);
+  background: var(--highlight-fill);
+}
+.help-content li + li {
+  margin-top: var(--space-10);
+}
+.help-content kbd {
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-xs);
+  background: var(--soft);
+}
+.dialog .help-content p {
+  margin: 0;
+  color: var(--muted);
+  font: inherit;
+}
+.help-content p strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: var(--space-2);
+}
+.dialog .help-content p + p {
+  border-top: var(--line-thin) solid var(--line);
+  padding-top: var(--space-10);
+  margin-top: var(--space-10);
 }
 .dialog.figma p {
   line-height: 1.55;
