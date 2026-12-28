@@ -1,0 +1,10 @@
+{
+  "name": "Forma JSON",
+  "id": "forma-local-json",
+  "api": "1.0.0",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "main": "main.js",
+  "ui": "ui.html",
+  "networkAccess": { "allowedDomains": ["none"] }
+}

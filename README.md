@@ -143,3 +143,7 @@ npm run test:perf
 ## 라이선스
 
 Forma의 소스 코드는 [MIT 라이선스](LICENSE)를 따릅니다. 글꼴, 아이콘과 외부 라이브러리에는 [각 구성 요소의 라이선스](THIRD_PARTY_NOTICES.md)가 적용됩니다.
+
+## Figma 파일 교환
+
+`npm run build`로 개발용 플러그인을 만든다. Figma 데스크톱에서 `dist/figma/manifest.json`을 등록하면 선택한 프레임을 Forma JSON으로 주고받고 왕복 후 차이를 검사할 수 있다. [사용법과 지원 범위](docs/usage.md#figma-파일-교환), [두 페이지 예제](examples/figma.json)

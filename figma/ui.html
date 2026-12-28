@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+  <meta charset="utf-8" />
+  <style>
+    body {
+      font: 13px/1.55 system-ui;
+      color: #24282e;
+      margin: 18px;
+    }
+    section {
+      padding: 12px 0;
+      border-bottom: 1px solid #ddd;
+    }
+    strong,
+    label {
+      display: block;
+      margin-bottom: 6px;
+    }
+    button,
+    input {
+      font: inherit;
+    }
+    button {
+      border: 1px solid #ddd;
+      padding: 6px 10px;
+      border-radius: 6px;
+      background: white;
+      cursor: pointer;
+      margin: 4px 3px 0 0;
+    }
+    button:hover {
+      background: #eef2ff;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    #confirm {
+      background: #344cb5;
+      color: white;
+    }
+    #list {
+      max-height: 145px;
+      overflow: auto;
+    }
+    #log {
+      max-height: 165px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    small {
+      color: #525963;
+    }
+  </style>
+  <section>
+    <strong>Forma에서 가져오기</strong> <input id="file" type="file" accept=".json" />
+    <div id="list"></div>
+    <button id="inspect">선택한 프레임 확인</button>
+  </section>
+  <section>
+    <strong>Figma에서 내보내기</strong> <button id="export">Forma JSON으로 내보내기</button>
+  </section>
+  <section>
+    <strong>왕복 검사</strong>
+    <small id="base">원본을 가져오거나 내보낸 뒤 돌아온 사본을 검사하세요.</small><br />
+    <button id="reset">기준 지우기</button><button id="check">Figma 선택 검사</button>
+    <label>Forma 사본 검사 <input id="copy" type="file" accept=".json" /></label>
+  </section>
+  <p id="log" role="status">현재 페이지에서 프레임을 선택하세요.</p>
+  <button hidden id="confirm"></button
+  ><button hidden id="cancel">취소</button>
+</html>

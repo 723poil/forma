@@ -1,0 +1,130 @@
+{
+  "name": "Forma 플러그인 검사",
+  "version": 1,
+  "library": {
+    "version": 1,
+    "scope": "project",
+    "components": {},
+    "tokens": {
+      "brand": {
+        "type": "color",
+        "value": "#275BCE"
+      }
+    }
+  },
+  "pages": [
+    {
+      "id": "p1",
+      "name": "목록",
+      "children": [
+        {
+          "id": "unused",
+          "name": "목록",
+          "x": 0,
+          "y": 0,
+          "w": 390,
+          "h": 844,
+          "fill": "#FFFFFF",
+          "stroke": "none",
+          "strokeWidth": 1,
+          "radius": 0,
+          "opacity": 1,
+          "hidden": false,
+          "locked": false,
+          "children": [],
+          "type": "frame"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "name": "상세",
+      "children": [
+        {
+          "id": "screen",
+          "name": "상세",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 200,
+          "fill": "#FFFFFF",
+          "stroke": "none",
+          "strokeWidth": 1,
+          "radius": 0,
+          "opacity": 1,
+          "hidden": false,
+          "locked": false,
+          "children": [
+            {
+              "id": "button",
+              "name": "버튼",
+              "x": 32,
+              "y": 32,
+              "w": 86,
+              "h": 44,
+              "fill": "#275BCE",
+              "stroke": "none",
+              "strokeWidth": 1,
+              "radius": 8,
+              "opacity": 1,
+              "hidden": false,
+              "locked": false,
+              "children": [
+                {
+                  "id": "icon",
+                  "name": "아이콘",
+                  "x": 12,
+                  "y": 16,
+                  "w": 12,
+                  "h": 12,
+                  "fill": "#FFFFFF",
+                  "stroke": "none",
+                  "strokeWidth": 1,
+                  "radius": 0,
+                  "opacity": 1,
+                  "hidden": false,
+                  "locked": false,
+                  "type": "ellipse"
+                },
+                {
+                  "id": "label",
+                  "name": "문구",
+                  "x": 32,
+                  "y": 12,
+                  "w": 42,
+                  "h": 20,
+                  "fill": "#FFFFFF",
+                  "stroke": "none",
+                  "strokeWidth": 1,
+                  "radius": 0,
+                  "opacity": 1,
+                  "hidden": false,
+                  "locked": false,
+                  "text": "Save",
+                  "fontSize": 16,
+                  "font": "Inter",
+                  "weight": 400,
+                  "leading": 1.25,
+                  "tracking": 0,
+                  "align": "left",
+                  "type": "text"
+                }
+              ],
+              "padding": 12,
+              "gap": 8,
+              "layout": "horizontal",
+              "alignItems": "center",
+              "widthMode": "hug",
+              "heightMode": "hug",
+              "bindings": {
+                "background": "brand"
+              },
+              "type": "frame"
+            }
+          ],
+          "type": "frame"
+        }
+      ]
+    }
+  ]
+}

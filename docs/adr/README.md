@@ -8,6 +8,7 @@
 
 | 작업 | 현재 적용하는 규칙 | 관련 결정 |
 | --- | --- | --- |
+| Figma 파일 교환 | 선택한 트리를 변환하고 ID로 비교한다. | [0044 파일 교환](0044-figma.md) |
 | 디자인 검사 | 규칙과 측정값을 공유하고 변경 계획을 대조한 뒤 적용한다. | [0043 디자인 검사](0043-design-audit.md) |
 | 일괄 내보내기 | 프레임 순서와 배율은 출력할 때만 적용한다. PDF는 프레임마다 한 페이지로 만든다. | [0042 출력](0042-batch-export.md) |
 | 화면 연결과 개발 명세 | 시작 화면과 클릭 동작만 저장한다. 검사 탭과 CLI는 문서 좌표를 사용한다. | [0040 재생](0040-prototype.md), [0041 검사](0041-inspection.md) |
@@ -73,6 +74,7 @@
 | 0041 | [개발 명세](0041-inspection.md) | 채택 | [0039 토큰](0039-shared-styles.md) | [F27](../pdd/delivery.md#f27) |
 | 0042 | [배율별 일괄 출력과 PDF](0042-batch-export.md) | 채택 | [0003 공통 출력](0003-layout.md), [0025 효과](0025-layer-paints.md), [0037 글꼴](0037-local-fonts.md) | [F28](../pdd/delivery.md#f28) |
 | 0043 | [디자인 검사와 수정안 확인](0043-design-audit.md) | 채택 | [0018 계획](0018-change-plan.md), [0005 글자 측정](0005-text.md) | [F15](../pdd/automation.md#f15) |
+| 0044 | [Figma 파일 교환](0044-figma.md) | 채택 | [0039 공유 스타일](0039-shared-styles.md) | [F38](../pdd/delivery.md#f38), [F39](../pdd/delivery.md#f39), [F40](../pdd/delivery.md#f40) |
 
 ## 남은 결정
 

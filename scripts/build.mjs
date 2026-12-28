@@ -36,3 +36,5 @@ for (const [from, to] of [
   ]),
 ])
   copyFileSync(from, 'dist/' + to)
+
+await import('./figma.mjs')

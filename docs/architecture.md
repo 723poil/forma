@@ -314,3 +314,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 [ADR 0043](adr/0043-design-audit.md)에 따라 [검사 엔진](../src/audit.ts)은 배치가 끝난 문서를 읽는다. CLI의 `audit`은 문서 조회 권한으로 실행한다. [검사 화면](../src/AuditPanel.tsx)은 문서와 저장 리비전이 일치할 때 제안한 작업을 `POST /api/plan`으로 보낸다. [변경 계획](../application/plan.ts)은 파일에 쓰지 않고 변경 전후와 경고를 반환한다. 적용 직전에 같은 요청으로 계획 ID와 기준 리비전을 다시 확인하고 기존 편집 이력, 자동 저장 경로로 적용한다.
 
 `overlapReason`은 위 레이어의 의도한 겹침에 붙이는 최대 200자 사유다. `set`으로 빈 문자열을 보내면 필드를 제거한다. 검사 결과, 선택한 필터와 변경 계획은 문서에 넣지 않는다.
+
+## Figma 플러그인
+
+[빌드](../scripts/figma.mjs)는 Figma 실행부와 HTML UI를 분리한다. [실행부](../figma/main.js)는 [노드 변환](../figma/bridge.js), 글꼴 확인, 생성 취소를 담당한다. [UI](../figma/ui.js)는 [공통 모델에 맞춘 변환과 비교](../figma/document.js)를 호출한다. 파일을 읽고 저장하기 전에 사본을 prepare로 검증한다. 서버와 CLI의 파일 교체 경로에는 접근하지 않는다. [ADR 0044](adr/0044-figma.md)

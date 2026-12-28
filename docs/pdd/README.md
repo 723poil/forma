@@ -47,9 +47,9 @@
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](library.md#f35) | [카드](evidence/project-library/card.png), [모바일](evidence/project-library/mobile.png) |
 | F36 | [자동 전환, 아이콘 슬롯, 트리 등록과 병합](library.md#f36) | [정렬](evidence/interactions/centered.png), [아이콘](evidence/interactions/icons.png), [병합](evidence/interactions/merge.png) |
 | F37 | [원본 자동 반영과 프로젝트 동기화](library.md#f37) | [트리 등록](evidence/sync/auto.png), [연결](evidence/sync/connected.png), [모바일](evidence/sync/mobile.png) |
-| F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | — |
-| F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | — |
-| F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | — |
+| F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | [0044 파일 교환](../adr/0044-figma.md) |
+| F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | [0044 파일 교환](../adr/0044-figma.md) |
+| F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | [0044 파일 교환](../adr/0044-figma.md) |
 
 ## 같은 기록을 이어 쓰는 방법
 
