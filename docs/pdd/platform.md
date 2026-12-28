@@ -133,3 +133,7 @@ macOS arm64, Node.js 24.6, Electron 45.8.1에서 `npm run desktop`, `npm run bui
 ### F32 macOS 0.7.2 배포
 
 0.7.1 사용자가 업데이트를 확인하면 대형 문서의 전체 보기, 페이지 전환, 로딩 표시 개선 내역을 읽을 수 있어야 한다. 임시 프로필에서 편집과 재실행을 확인한다. 설치 파일과 소스의 공개 체크섬이 다르면 탭을 갱신하지 않는다. [포트폴리오 검증](workspace.md#다시-열-때-미리보기-재사용)
+
+2026-12-28, Apple Silicon macOS 26.5.2, Node 24.6.0. `npm run desktop`, `npm test` 194개, `npm run test:desktop`, `python3 desktop/codec_sources.py`, desktop에서 `node release.mjs "$tap"` 통과. `hdiutil verify` 후 읽기 전용으로 연결해 앱 서명, 버전, 빌드와 파일 일치를 확인했다. 최종 패키지로 `node tests/overview-startup.mjs`를 실행했다. 최초 1회 열기 760ms, 다시 열기 306ms, 추가 신규 프로필 3회 열기 372, 341, 347ms, 다시 열기 283, 277, 294ms였다. 재실행 4회 모두 6페이지의 캐시를 사용했다.
+
+원격 Mac 배정이 지연돼 대기 중인 실행을 취소했다. 로컬의 별도 Homebrew 경로에서 Git 복제를 로컬 파일로 제한하고 `bash desktop/check-tap.sh`를 실행했다. 같은 DMG를 0.0.0으로 등록한 뒤 손상 파일 거부, 0.7.2 교체, CLI 연결, 제거 후 문서와 시안 보존을 확인했다. 실제 0.7.1 설치본 교체와 앱 내 업데이트는 검증하지 않았다.
