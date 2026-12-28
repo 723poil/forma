@@ -28,7 +28,7 @@ else {
 
 async function start() {
   const load = (file) => import(pathToFileURL(join(runtime, file)).href)
-  const { documents } = await load('workspace.mjs')
+  const { documents, source, sourceError, checkSource, setSource } = await load('workspace.mjs')
   delete process.env.FORMA_COPY
   delete process.env.FORMA_PROJECT
   // Reuse the origin so Chromium retains recent projects between launches.
@@ -68,7 +68,13 @@ async function start() {
   wc.on('will-navigate', (event, url) => {
     if (new URL(url).origin !== origin) event.preventDefault()
   })
+  let pendingSource
   wc.on('will-prevent-unload', (event) => {
+    if (pendingSource !== undefined) {
+      pendingSource = undefined
+      dialog.showErrorBox('디자인 전환 취소', '변경을 저장한 뒤 다시 시도하세요.')
+      return
+    }
     if (updates.cancel()) {
       dialog.showMessageBoxSync(win, {
         message: '업데이트를 취소했습니다. 변경을 저장한 뒤 다시 시도하세요.',
@@ -84,6 +90,42 @@ async function start() {
     })
     if (answer === 1) event.preventDefault()
   })
+  win.on('closed', () => {
+    if (pendingSource === undefined) return
+    try {
+      setSource(pendingSource)
+      app.relaunch()
+    } catch (error) {
+      dialog.showErrorBox('디자인 원본 연결 실패', error.message)
+    }
+  })
+  function reconnect(path) {
+    if (updates.cancel()) {
+      dialog.showErrorBox('업데이트 취소', '디자인 원본을 다시 선택하세요.')
+      return
+    }
+    pendingSource = path
+    win.close()
+  }
+  async function chooseSource() {
+    const result = await dialog.showOpenDialog(win, {
+      title: '디자인 원본 열기',
+      buttonLabel: '연결하고 다시 열기',
+      message: '저장소의 forma.json을 선택하세요. 이후 편집한 내용은 이 파일에 저장됩니다.',
+      defaultPath: source,
+      properties: ['openFile'],
+      filters: [{ name: 'Forma 디자인', extensions: ['json'] }],
+    })
+    if (result.canceled) return
+    try {
+      const path = result.filePaths[0]
+      checkSource(path)
+      if (source === path) await win.loadURL(origin + '/?project=forma')
+      else reconnect(path)
+    } catch (error) {
+      dialog.showErrorBox('디자인 원본 열기 실패', error.message)
+    }
+  }
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -104,6 +146,13 @@ async function start() {
             accelerator: 'Cmd+O',
             click: () => wc.executeJavaScript("window.dispatchEvent(new Event('forma:projects'))"),
           },
+          { label: '디자인 원본 열기…', accelerator: 'Cmd+Shift+O', click: chooseSource },
+          ...(source
+            ? [{ label: '디자인 원본 위치 보기', click: () => shell.showItemInFolder(source) }]
+            : []),
+          ...(source || sourceError
+            ? [{ label: '개인 디자인으로 돌아가기', click: () => reconnect(null) }]
+            : []),
           { label: '저장 폴더 열기', click: () => shell.openPath(documents) },
           { role: 'close', label: '창 닫기' },
         ],
@@ -112,7 +161,12 @@ async function start() {
       { label: '창', submenu: [{ role: 'minimize' }, { role: 'zoom' }, { role: 'togglefullscreen' }] },
     ]),
   )
-  await win.loadURL(origin + '/?start')
+  await win.loadURL(origin + (source ? '/?project=forma' : '/?start'))
   win.show()
+  if (sourceError)
+    dialog.showErrorBox(
+      '디자인 원본을 열 수 없어 개인 작업을 열었습니다',
+      sourceError + '\n파일 메뉴에서 디자인 원본을 다시 선택하세요.',
+    )
   void updates.startup()
 }

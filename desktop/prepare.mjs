@@ -54,7 +54,7 @@ writeFileSync(
   notices.map((file) => file + '\n' + readFileSync(file, 'utf8')).join('\n\n'),
 )
 await build({
-  entryPoints: ['../server.ts', '../cli.ts'],
+  entryPoints: ['../server.ts', '../cli.ts', '../store.ts'],
   bundle: true,
   format: 'esm',
   platform: 'node',

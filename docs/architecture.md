@@ -4,6 +4,8 @@
 
 브라우저와 CLI는 같은 문서를 편집하며 배치 계산, 검증, 파일 교체 코드를 공유한다.
 
+설치 앱은 [디자인 원본 연결](adr/0038-design-source.md)을 사용자 폴더의 `design-source.json`에 보관한다. 시작 시 [workspace.mjs](../desktop/workspace.mjs)가 검증한 경로를 서버와 설치 CLI의 `FORMA_DESIGN_FILE`로 지정한다.
+
 ## 편집 경로
 
 ```text

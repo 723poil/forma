@@ -6,10 +6,10 @@
 
 [설치 명령](../README.md#macos-앱-설치)으로 앱과 CLI를 설치합니다. 임시 서명 빌드라 macOS에서 실행을 차단할 수 있습니다. [Apple의 앱 안전 확인 안내](https://support.apple.com/ko-kr/102445)를 확인하세요.
 
-1. 먼저 응용 프로그램에서 Forma를 엽니다. 0.2.0부터 시작할 때 파일 목록을 엽니다. 창 제어 버튼과 편집 도구가 같은 줄에 있습니다. 상단 빈 공간을 드래그해 창을 옮기세요. **파일 → 프로젝트 열기** 또는 ⌘O로 최근 작업과 다른 프로젝트를 선택합니다.
+1. 먼저 응용 프로그램에서 Forma를 엽니다. 디자인 원본을 연결하지 않았다면 파일 목록이 열립니다. 창 제어 버튼과 편집 도구가 같은 줄에 있습니다. 상단 빈 공간을 드래그해 창을 옮기세요. **파일 → 프로젝트 열기** 또는 ⌘O로 최근 작업과 다른 프로젝트를 선택합니다.
 2. 기존 웹 시안을 옮길 때는 웹에서 **프로젝트 열기 → 이동용 파일 저장**을 누릅니다. 앱에서 ⌘O를 누르고 **이동용 파일 열기 → 새 프로젝트로 열기**를 선택합니다. 웹 원본은 그대로 남습니다.
 3. **CLI**에서 현재 프로젝트의 명령을 복사합니다. 아래 문서의 `node cli.ts`는 Homebrew 설치본에서 `forma`로 바꿔 실행합니다. `forma list`는 기본 작업을 읽습니다. 다른 프로젝트는 복사한 명령의 `FORMA_PROJECT` 또는 `FORMA_COPY`를 유지하세요. 앱을 닫아도 CLI는 동작합니다.
-4. **파일 → 저장 폴더 열기**로 작업 파일을 확인합니다. 기본 작업은 `~/Library/Application Support/Forma/designs/workspace.json`, 편집기 테마는 `~/Library/Application Support/Forma/forma.json`에 저장합니다. 앱을 종료하고 두 경로를 포함한 Forma 폴더를 백업하세요.
+4. **파일 → 저장 폴더 열기**로 작업 파일을 확인합니다. 기본 작업은 `~/Library/Application Support/Forma/designs/workspace.json`, 개인 디자인은 `~/Library/Application Support/Forma/forma.json`에 저장합니다. [연결한 원본](#forma-디자인-편집)은 따로 백업하세요. 앱을 종료하고 두 경로를 포함한 Forma 폴더를 백업하세요.
 
 앱을 종료하고 `brew update`, `brew upgrade --cask 723poil/tap/forma` 순서로 업데이트합니다. 설치가 중단되면 `brew reinstall --cask 723poil/tap/forma`로 다시 설치하세요. `brew uninstall --cask 723poil/tap/forma`는 앱과 명령을 제거하고 작업 파일은 남깁니다.
 
@@ -328,6 +328,16 @@ node cli.ts set dawn --effects '[{"type":"shadow","x":0,"y":8,"blur":6,"color":"
 ```
 
 ## Forma 디자인 편집
+
+**설치 앱에서 저장소 원본 열기**
+
+1. macOS 메뉴 막대에서 **파일 → 디자인 원본 열기…**(⇧⌘O)를 누릅니다. 저장소의 `projects/forma.json`을 선택하고 **연결하고 다시 열기**를 누르세요.
+2. 다음 실행부터 연결한 디자인이 열립니다. 변경은 같은 파일에 자동 저장됩니다. **파일 → 디자인 원본 위치 보기**로 저장 대상을 확인하세요. 설치 CLI의 `FORMA_PROJECT=forma`도 같은 파일을 사용합니다.
+3. **파일 → 개인 디자인으로 돌아가기**를 누르면 연결을 해제하고 앱을 다시 엽니다. 원본과 기존 개인 파일은 모두 유지됩니다. 원본을 옮겼다면 새 위치에서 다시 연결하세요.
+
+**웹에서 저장소 원본 열기**
+
+저장소 루트에서 `npm start`를 실행하세요. 아래 절차는 `FORMA_DESIGN_FILE`을 따로 지정하지 않은 경우에 적용됩니다.
 
 1. 문서명 메뉴에서 **Forma 디자인 열기**를 누르거나 서버 실행 후 [자체 시안](http://127.0.0.1:4173/?project=forma)을 엽니다. **기본 작업 열기**로 돌아옵니다. 저장을 마친 뒤 전환할 수 있습니다. 전환하면 실행 취소 기록이 초기화됩니다.
 2. [페이지 목록](pdd/evidence/forma/design-pages.png)에서 편집기, 프로젝트, 기록과 복구, 라이브러리, CLI 공개 설정 등 원하는 화면을 고르세요. 좁은 창, macOS, 다크 모드는 별도 페이지에 있습니다. 프레임 안의 레이어를 편집하세요. [projects/forma.json](../projects/forma.json)에 자동 저장됩니다. 저장 후 `git diff -- projects/forma.json`으로 변경을 확인하세요. 앱을 구현할 때는 시안과 관련 코드를 같은 커밋에 담으세요.

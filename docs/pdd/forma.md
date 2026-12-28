@@ -36,6 +36,16 @@
 - `npm run build` 성공, `npm test` 154개 통과. 처음에 누락한 `brand` ID를 복원한 뒤 `node tests/forma.mjs`, `node tests/library.mjs`에서 편집, 저장, CLI 권한, 키보드와 스크롤, 컴포넌트 변경, SVG와 PNG 검사를 통과했다.
 - macOS 창은 Chrome에 설치 앱 헤더 CSS를 적용하고 창 버튼 위치를 반영했다. Forma 정보는 테스트용 업데이트 내역으로 확인했다. 파일 열기 실패는 오류 응답을 모의했다. 설치 앱의 네이티브 메뉴, 모든 오류와 선택 조합, 픽셀 단위 일치, 전체 UI와 배치 회귀 검사는 확인하지 않았다.
 
+### 디자인 원본 연결
+
+일반 실행에서는 편집기, 디자인 시스템, CLI 공개 설정만 보이고 이동용 파일 열기는 원본 JSON을 거부했다. 파일 메뉴에서 저장소의 forma.json을 연결하고 다시 열면 전체 페이지가 보여야 한다. 임시 원본을 편집해 같은 파일의 변경과 재실행 후 유지를 확인한다. 취소, 손상, 파일 이동 시 기존 파일을 덮어쓰지 않는다. 연결을 끊으면 개인 디자인을 다시 쓴다.
+
+2026-12-28, Apple Silicon macOS, Node.js 24.24.0, Electron 45.8.1. `npm run build`, `npm test` 156개 통과. desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never`로 빌드한 뒤 서명을 확인했다. `npm run test:desktop`에서 760, 1061, 1440px 창과 기존 앱 동작 검사를 통과했다.
+
+- [원본 연결 검사](../../desktop/design-source.test.mjs)를 desktop에서 `node design-source.test.mjs`로 실행했다. 파일 선택 결과와 자동 재시작은 모의하고, 임시 앱을 세 번 실행해 실제 메뉴, 제목 편집과 저장, 다시 열기, 개인 파일 보존과 해제를 확인했다.
+- 설치 앱을 일반 사용자 프로필에서 실행해 12개 페이지를 확인했다. 설치 CLI의 `FORMA_PROJECT=forma forma validate` 결과는 저장소 경로, 12페이지, 2235개 레이어였다. 당시 최상위 프레임은 40개였다. 설치 전후 원본과 개인 사본의 체크섬은 각각 같았다.
+- 실제 원본 변경, macOS 파일 선택창 조작과 자동 재시작, 연결 중 파일 이동은 검증하지 않았다. [원본 연결 결정](../adr/0038-design-source.md)
+
 ## F34
 
 ### 편집기 토큰과 공통 컴포넌트 관리

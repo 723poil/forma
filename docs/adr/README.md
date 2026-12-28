@@ -8,6 +8,7 @@
 
 | 작업 | 현재 적용하는 규칙 | 관련 결정 |
 | --- | --- | --- |
+| 설치 앱 디자인 원본 | 파일 메뉴에서 선택한 원본을 다음 실행부터 사용한다. | [0038 원본 연결](0038-design-source.md) |
 | 문서 저장과 복구 | 편집기와 CLI가 같은 v1 JSON을 쓴다. 저장 직전 리비전을 확인하고 복구할 때는 교체 전 원본을 백업한다. | [0001 저장](0001-local-document.md), [0006 복구](0006-format.md), [0022 프로젝트](0022-projects.md), [0023 버전 기록](0023-version-history.md) |
 | 레이아웃과 출력 | 너비를 배분하고 고정점과 크기 제한을 반영한 뒤 텍스트 줄과 높이를 계산한다. 편집기와 내보내기는 SVG 렌더러를 공유한다. | [0003 배치](0003-layout.md), [0005 텍스트](0005-text.md), [0009 크기 제한](0009-size-limits.md), [0010 고정점](0010-responsive.md), [0021 그리드](0021-grid.md), [0024 큰 문서](0024-large-documents.md), [0032 인라인 입력](0032-inline-text.md), [0033 문자 굵기](0033-text-styles.md) |
 | 레이어 스타일과 이미지 | 효과 여백은 출력할 때 계산한다. 이미지 구도는 원본과 따로 저장하고 마스크는 도형 ID로 지정한다. SVG는 지원하는 요소만 포함할 때 가져온다. | [0025 채우기와 효과](0025-layer-paints.md), [0026 이미지 자르기](0026-image-framing.md), [0027 마스크](0027-mask-groups.md), [0028 SVG 가져오기](0028-svg-import.md), [0029 레이어 변환](0029-transforms.md), [0030 펜과 점 편집](0030-path-editing.md), [0031 도형 연산](0031-boolean.md) |
@@ -62,6 +63,7 @@
 | 0034 | [macOS 편집기와 CLI 배포](0034-desktop.md) | 채택 | [0001 저장](0001-local-document.md) | [F31](../pdd/platform.md#f31), [F32](../pdd/platform.md#f32) |
 | 0035 | [프로젝트와 파일 관리](0035-workspace.md) | 채택 | [0022 프로젝트](0022-projects.md), [0006 형식](0006-format.md) | [F10](../pdd/workspace.md#f10) |
 | 0036 | [앱에서 Homebrew 업데이트 실행](0036-updates.md) | 채택 | [0034 설치와 배포](0034-desktop.md) | [F32](../pdd/platform.md#f32) |
+| 0038 | [설치 앱 디자인 원본 연결](0038-design-source.md) | 채택 | [0011 디자인](0011-feature-api.md), [0022 프로젝트](0022-projects.md) | [F33](../pdd/forma.md#디자인-원본-연결) |
 
 ## 남은 결정
 

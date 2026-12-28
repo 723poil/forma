@@ -17,6 +17,10 @@ bash desktop/check-tap.sh
 
 [앱 검사](test.mjs)는 임시 프로필로 패키지의 실행 파일을 두 번 연다. [설치 검사](check-tap.sh)는 기존 Forma Cask와 forma 명령이 없는 Mac에서 임시 Tap을 쓴다. 같은 DMG를 이전 버전으로 등록한 다음 실제 버전으로 올려 문서가 남는지 확인한다. 검사용 Tap과 Cask는 종료 시 제거한다.
 
+## 디자인 원본 연결 검사
+
+앱 빌드 뒤 저장소 루트에서 `(cd desktop && node design-source.test.mjs)`를 실행한다. [절차와 결과](../docs/pdd/forma.md#디자인-원본-연결)를 확인한다.
+
 ## 업데이트 검사
 
 [앱 정보](updater/main.mjs)는 메인 프로세스에서 `gh api`로 고정된 탭의 업데이트 내역을 확인한다. 로컬 조회 검사는 `npm run test:desktop`, 로그인한 GitHub CLI로 실제 조회까지 확인하려면 배포 전 `FORMA_TEST_LIVE=1 npm run test:desktop`을 실행한다. [설치 검사](../tests/updater.test.ts)는 임시 폴더의 가짜 Homebrew로 실행한다. 실제 앱 교체 검사는 별도 Mac에서 진행한다.
