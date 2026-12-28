@@ -82,3 +82,11 @@ macOS arm64, Node.js 24.6, Electron 45.8.1에서 `npm run desktop`, `npm run bui
 기존에는 배포 원문에 있는 설치 명령과 긴 안내까지 한 문단처럼 보였다. Forma 정보에서 버전을 펼치면 새로운 기능, 개선 사항, 오류 수정 중 내용이 있는 항목만 표시한다. 클릭과 Enter로 접고 펼치며, 확인에 실패해도 기존 내역과 설치 상태를 유지한다. 설치 안내와 빈 제목은 숨기고 문서 호환성 경고는 남긴다.
 
 2026-12-28, macOS, Node 24.24.0, Chrome 159. `npm run build`, `npm test` 149개, `npm run test:proof` 통과. `node tests/update-panel.mjs`로 [530×600 앱 정보 화면](evidence/desktop/update-sections.png)을 확인했다. 가상 상태에서 0.3.0은 두 섹션, 0.2.0은 세 섹션으로 표시됐다. 클릭, Enter, 빈 섹션과 설치 안내 숨김, 스크롤 후 설치 버튼 중앙의 클릭 대상을 확인했다. 패키징한 Electron 앱에서는 재검증하지 않았다. 다음 확인은 새 설치본에서 `npm run test:desktop`을 실행하는 것이다.
+
+### F32 macOS 0.4.0 배포
+
+기존 0.3.0 이력을 포함한 설치본을 임시 프로필로 열고 편집, CLI, 업데이트 내역과 재실행을 확인한다. 설치 파일과 소스 압축 파일의 체크섬이 일치해야 탭을 갱신한다. 설치된 앱과 개인 문서를 교체하지 않는다.
+
+2026-12-28, macOS arm64, Node 24.24.0, Electron 45.8.1. `npm run desktop`, `npm test` 165개, `npm run test:desktop`, desktop 폴더의 `node design-source.test.mjs`가 통과했다. 임시 프로필에서 0.4.0의 업데이트 내역, 편집기와 CLI 동기화, 재실행과 디자인 원본 연결 해제를 확인했다. `python3 desktop/codec_sources.py`와 `node release.mjs`로 소스와 이전 내역을 대조했다.
+
+`hdiutil verify`로 DMG를 확인하고 읽기 전용으로 마운트했다. 앱 버전 0.4.0과 임시 서명을 확인하고 `diff --no-dereference -qr`로 빌드 결과와 일치하는지 검사했다. DMG의 SHA256은 `60ac62fc47031f958c4d4cb5a8ee028103f8eec662621fd646008f2d79d75a12`다. 기존 0.3.0 Cask가 설치돼 있어 `desktop/check-tap.sh`는 실행하지 않았다. 다음 검사는 별도 Mac에서 0.3.0을 0.4.0으로 올리고 재실행 후 기존 작업이 열리는지 확인하는 것이다.
