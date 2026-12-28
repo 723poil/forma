@@ -1,11 +1,14 @@
 import { Button, Input, Dialog } from '../packages/design-system/index.ts'
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, FileJson } from 'lucide-react'
+import { FigmaTransfer } from './FigmaExport.tsx'
 import { documents } from './api/client.ts'
 import { backupPath, checkSize, parseDocument, summary } from './format.ts'
 
 type Candidate = { source: File; bytes: ArrayBuffer; info: ReturnType<typeof summary> }
 type Props = {
+  figma?: boolean
+  manifest?: string
   projects?: () => void
   filename?: string
   revision?: string
@@ -13,7 +16,7 @@ type Props = {
   close?: () => void
 }
 
-export function ImportDialog({ projects, filename, revision, failure, close }: Props) {
+export function ImportDialog({ figma, manifest, projects, filename, revision, failure, close }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [candidate, setCandidate] = useState<Candidate>()
   const [error, setError] = useState('')
@@ -66,12 +69,17 @@ export function ImportDialog({ projects, filename, revision, failure, close }: P
       setBusy(false)
     }
   }
-  const title = failure ? '파일 열기 실패' : 'JSON 가져오기'
+  const title = figma ? 'Figma에서 가져오기' : failure ? '파일 열기 실패' : 'JSON 가져오기'
   const dismiss = () => {
     if (!busy) close?.()
   }
   return (
-    <Dialog title={title} className="recovery" close={close ? dismiss : undefined} busy={busy}>
+    <Dialog
+      title={title}
+      className={figma ? 'recovery figma' : 'recovery'}
+      close={close ? dismiss : undefined}
+      busy={busy}
+    >
       {failure && (
         <p role="alert">
           {filename && filename + ', '}
@@ -83,7 +91,7 @@ export function ImportDialog({ projects, filename, revision, failure, close }: P
           프로젝트 열기
         </Button>
       )}
-      <p>128MiB 이하의 JSON 백업을 선택하면 호환성을 검사합니다.</p>
+      {!figma && <p>128MiB 이하의 JSON 백업을 선택하면 호환성을 검사합니다.</p>}
       <Input
         hidden
         ref={input}
@@ -96,10 +104,14 @@ export function ImportDialog({ projects, filename, revision, failure, close }: P
           if (f) void check(f)
         }}
       />
-      <Button className="choose-file" autoFocus disabled={busy} onClick={() => input.current?.click()}>
-        <FileJson />
-        {candidate ? '다른 파일 선택' : 'JSON 파일 선택'}
-      </Button>
+      {figma && !candidate ? (
+        <FigmaTransfer manifest={manifest} busy={busy} choose={() => input.current?.click()} />
+      ) : (
+        <Button className="choose-file" autoFocus disabled={busy} onClick={() => input.current?.click()}>
+          <FileJson />
+          {candidate ? '다른 파일 선택' : 'JSON 파일 선택'}
+        </Button>
+      )}
       {candidate && (
         <div className="file-summary" role="status">
           <strong className="passed">

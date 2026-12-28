@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
@@ -10,13 +10,14 @@ const source = join(home, 'projects/forma.json')
 const setting = join(home, 'design-source.json')
 const personal = join(home, 'forma.json')
 mkdirSync(join(home, 'projects'))
-mkdirSync(join(home, 'updates'))
-writeFileSync(join(home, 'updates/manual'), 'off')
+const env = { ...process.env, FORMA_HOME: home }
+env.HTTPS_PROXY = env.https_proxy = 'http://127.0.0.1:1'
+env.NO_PROXY = env.no_proxy = 'localhost,127.0.0.1'
 copyFileSync(new URL('../projects/forma.json', import.meta.url), source)
 const original = readFileSync(source)
 console.log(home)
 for (let round = 0; round < 3; round++) {
-  const app = await electron.launch({ executablePath, env: { ...process.env, FORMA_HOME: home } })
+  const app = await electron.launch({ executablePath, env })
   try {
     const page = await app.firstWindow()
     page.setDefaultTimeout(9000)

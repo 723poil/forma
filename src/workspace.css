@@ -41,6 +41,9 @@
   align-items: center;
   gap: 4px;
 }
+.file-home section {
+  border-bottom: none;
+}
 .file-home .file-line {
   border-bottom: 1px solid var(--line);
 }

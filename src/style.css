@@ -2392,22 +2392,242 @@ fieldset .batch-list {
   padding-top: var(--space-10);
   margin-top: var(--space-10);
 }
-.dialog.figma p {
-  line-height: 1.55;
-  margin: var(--space-8) 0;
+.project-caption {
+  display: grid;
+  text-align: left;
+  min-width: 0;
+  line-height: 1.3;
 }
-.dialog.figma .batch-actions {
-  flex-wrap: wrap;
+.project-caption small {
+  color: var(--muted);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.dialog.figma hr {
+.project .trigger[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.menu.document-menu {
+  width: calc(2 * var(--measure-120));
+  padding: var(--space-8);
+  border-radius: var(--radius-card);
+}
+.document-menu button {
+  height: var(--control-row);
+  gap: var(--space-12);
+}
+.document-menu button svg.lucide {
+  width: var(--measure-17);
+  height: var(--measure-17);
+  color: var(--muted);
+}
+.document-menu button:is(:hover, :focus-visible):enabled {
+  color: var(--accent);
+  background: var(--highlight-fill);
+}
+.document-menu button:is(:hover, :focus-visible) svg.lucide {
+  color: inherit;
+}
+.document-menu kbd {
+  margin-left: auto;
+  color: var(--muted);
+  font: inherit;
+}
+.document-menu .menu-label,
+.document-menu hr {
+  margin: var(--space-6) var(--space-8);
   border: 0;
   border-top: var(--line-thin) solid var(--line);
-  margin: var(--space-18) 0;
+}
+.document-menu .menu-label {
+  padding: var(--space-9) var(--space-3) 0;
+  color: var(--muted);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-semibold);
+  line-height: var(--measure-15);
+}
+.dialog.export h2,
+.dialog.figma h2 {
+  justify-content: flex-start;
+  gap: var(--space-6);
+  flex-wrap: wrap;
+}
+.dialog.export h2 > button:last-child,
+.dialog.figma h2 > button:last-child {
+  margin-left: auto;
+}
+.export-links {
+  display: flex;
+  margin-left: auto;
+}
+.export-links button {
+  color: var(--accent);
+  font-size: var(--text-body);
+  padding: 0 var(--space-8);
+}
+.dialog.figma {
+  width: var(--recovery-width);
+  padding: var(--space-24);
+}
+.dialog.figma h2 {
+  margin-bottom: var(--space-16);
+  line-height: var(--measure-28);
+  font-size: var(--text-title);
+}
+.dialog.figma h2 button {
+  height: var(--measure-28);
+  width: var(--measure-28);
+  padding: 0;
 }
 .dialog.figma [role='alert'] {
   color: var(--error-ink);
 }
-.dialog.figma > button:last-child {
+.transfer-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-14);
+  padding: var(--space-16);
+  min-height: var(--measure-80);
+  border-radius: var(--radius-card);
+  background: var(--soft);
+}
+.transfer-file > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-touch);
+  height: var(--control-touch);
+  border-radius: var(--radius-item);
+  background: var(--panel);
+  color: var(--accent);
+}
+.transfer-file svg.lucide {
+  width: var(--measure-24);
+  height: var(--measure-24);
+}
+.transfer-file strong {
+  font-size: var(--measure-15);
+}
+.transfer-file p {
+  margin: var(--space-4) 0 0;
+  line-height: 1.45;
+}
+.transfer-file small {
+  margin-left: auto;
+  white-space: nowrap;
+  align-self: flex-start;
+  background: var(--highlight-fill);
+  color: var(--accent);
+  padding: var(--space-5) var(--space-12);
+  border-radius: var(--radius-card);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+.dialog.figma .transfer-action {
   width: 100%;
-  margin-top: var(--space-8);
+  margin-top: var(--space-12);
+  height: calc(var(--control-large) + var(--line-thick));
+  border-radius: var(--radius-item);
+  font-size: var(--text-label);
+}
+.transfer-steps {
+  display: grid;
+  gap: var(--space-8);
+  margin: var(--space-20) 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-body);
+  line-height: var(--measure-20);
+}
+.transfer-steps li {
+  display: flex;
+  gap: var(--space-10);
+  word-break: keep-all;
+}
+.transfer-steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  background: var(--soft);
+  flex: none;
+  border-radius: 50%;
+  width: var(--measure-20);
+  height: var(--measure-20);
+  text-align: center;
+  color: var(--accent);
+  font-weight: var(--weight-bold);
+  font-size: var(--text-small);
+}
+.transfer-setup {
+  border-top: var(--line-thin) solid var(--line);
+  padding-top: var(--space-12);
+}
+.transfer-setup > button {
+  display: flex;
+  width: 100%;
+  padding: 0;
+  gap: var(--space-8);
+  font-weight: var(--weight-bold);
+  color: var(--accent);
+  height: var(--measure-30);
+  font-size: var(--text-body);
+}
+.transfer-setup > button small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+}
+.transfer-setup > button[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.registration {
+  background: var(--soft);
+  padding: var(--space-16);
+  border-radius: var(--radius-item);
+  margin-top: var(--space-12);
+  font-size: var(--text-body);
+}
+.registration ol {
+  margin: 0 0 var(--space-12);
+  padding-left: var(--space-18);
+  line-height: 1.65;
+  word-break: keep-all;
+}
+.registration .batch-actions {
+  flex-wrap: wrap;
+  margin: 0;
+}
+.registration .batch-actions button {
+  flex: 1;
+  height: var(--control-size);
+  background: var(--panel);
+}
+.registration .batch-actions button:first-child {
+  background: var(--highlight-fill);
+}
+.registration input {
+  width: 100%;
+}
+@media (max-width: 460px) {
+  .dialog.figma {
+    padding: var(--space-16);
+  }
+  .transfer-file {
+    padding: var(--space-12);
+    gap: var(--space-8);
+  }
+  .transfer-file > span {
+    display: none;
+  }
+  .dialog.export h2 .export-links {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+  .export-links button:first-child {
+    padding-left: 0;
+  }
 }

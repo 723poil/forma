@@ -75,6 +75,8 @@
 
 ### Forma JSON 가져오기용 Figma 플러그인
 
+내보내기에서 Figma를 선택하면 문서명, 페이지와 최상위 프레임 수, 전체 문서 범위를 먼저 표시한다. 등록 안내는 아래로 펼치고 Esc로 접는다. 다른 형식 선택으로 돌아가도 문서와 선택을 유지한다.
+
 앱에서 설치 도움말을 열면 경로 복사, Figma 메뉴 선택, 경로 붙여넣기만 표시한다. ZIP 안내는 웹에서만 보인다.
 
 0.6.1에서 키보드로 도움말을 열면 작은 물음표 밖에 큰 원과 배경이 겹쳤다. 마우스를 올리거나 키보드로 초점을 옮겨도 아이콘 안에서만 색이 바뀌어야 한다.
@@ -103,15 +105,29 @@ Figma에서 플러그인을 열고 Forma에서 내보낸 JSON 파일을 고른�
 
 `node tests/figma.mjs desktop/dist/mac-arm64/Forma.app/Contents/Resources/runtime/dist/figma "$profile/export.figma.json"`에서 동봉한 플러그인이 저장한 문서의 desktop 프레임을 찾았다. Figma API는 테스트 대역이다. [웹 검사](../../tests/editor.mjs)에서 ZIP의 세 파일을 빌드 결과와 대조하고 [360 × 350 화면](evidence/figma/small.png)에서 Enter로 도움말을 열고 스크롤했다. 다음 검사는 실제 Figma 데스크톱에서 매니페스트를 등록하고 프레임을 가져오는 일이다.
 
+### 2026-12-28 내보내기와 등록 안내
+
+macOS arm64, Node.js 24.24.0, Chrome 159, Electron 45.8.1. `npm run build`, `npm test` 186개, `npm run test:proof`, `npm run desktop`, `npm run test:desktop` 통과. [내보내기](evidence/figma/to-figma.png)에서 전체 문서 표시와 다른 형식으로 돌아가기를 확인했다. `node tests/editor.mjs`로 360 × 350 창에서 등록 안내를 펼쳐 ZIP 버튼까지 스크롤하고 버튼 중앙을 확인했다. Esc로 안내만 접혔다. ZIP의 세 파일이 빌드 결과와 같았다.
+
+임시 프로필의 설치 앱에서 [등록 안내](evidence/figma/registration.png)에 ZIP 문구가 없고 경로 복사와 Finder에 같은 매니페스트가 전달됐다. 클립보드와 Finder 호출은 테스트 대역으로 확인했다. 저장한 JSON은 CLI 조회 결과와 같았다. `node tests/figma.mjs desktop/dist/mac-arm64/Forma.app/Contents/Resources/runtime/dist/figma "$profile/export.figma.json"`에서 profile은 앱 검사가 출력한 임시 경로다. 동봉 플러그인이 desktop 프레임을 찾았고 가상 Figma API로 왕복 검사와 간격 변경 감지를 통과했다. 실제 Figma 데스크톱에서 플러그인을 등록하고 같은 파일을 여는 검사가 남았다.
+
 ## F39
 
 ### Figma 선택 프레임을 Forma JSON으로 내보내기
+
+문서 메뉴에서 문서 작업, 가져오기 및 백업, 다른 문서 열기, 환경 설정 순으로 이동한다. 프로젝트 이름과 ID는 두 줄로 보인다. Figma에서 가져오기를 누르면 등록 방법과 JSON 파일 선택이 보인다. 잘못된 파일을 고르거나 취소하면 현재 문서와 선택을 유지한다. 검사를 통과하면 새 파일로만 열 수 있다. 기존 JSON 가져오기의 복구 절차는 유지한다.
 
 Figma에서 프레임을 하나 이상 선택하고 [F38 플러그인](#f38)에서 **Forma JSON으로 내보내기**를 누른다. 저장 전에 누락되거나 대체될 속성을 레이어별로 확인한다. 선택한 프레임과 편집에 필요한 이미지, 컴포넌트, 변수, 스타일 정의를 파일에 담는다.
 
 **합격 조건** 프레임 세 개 중 두 개를 내보내 Forma에서 연다. 선택한 두 화면의 계층, 순서, 도형, 벡터와 이미지를 원본과 대조한다. 버튼 문구를 바꾸면 오토 레이아웃이 유지되고 색상 토큰을 바꾸면 연결된 인스턴스에 반영된다.
 
 선택한 프레임이 없으면 선택 방법을 안내한다. 취소하거나 문서 검증에 실패하면 파일을 저장하지 않고 Figma 원본과 선택을 유지한다.
+
+### 2026-12-28 문서 메뉴에서 가져오기
+
+macOS arm64, Chrome 159, Electron 45.8.1. `npm run test:ui` 통과. `npm run test:proof`로 창 너비 320~1440px에서 [문서 메뉴](evidence/figma/document-menu.png)의 버튼 중앙과 방향키, Tab, Esc 이동을 검사했다. `tests/projects.mjs`에서 ID 앞 8자리와 저장 중 가져오기 차단을 확인했다.
+
+`node tests/editor.mjs`로 [Figma에서 가져오기](evidence/figma/from-figma.png)를 열었다. 잘린 JSON은 오류가 표시됐고 닫은 뒤 원본이 같았다. 유효한 예시의 검사 결과에는 복구 버튼이 없었다. 새 파일로 열면 사본으로 이동하고 CLI로 읽은 원본은 그대로였다. `npm run test:desktop`에서 앱이 저장한 JSON을 다시 선택해 검사 통과 후 닫았다. 다음 검사는 실제 Figma에서 프레임 두 개를 내보내 Forma에서 이미지, 벡터와 색상 연결을 대조하는 것이다.
 
 ## F40
 

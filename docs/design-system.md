@@ -17,6 +17,8 @@
 
 [설치 앱](../desktop/header.css)은 별도 제목 표시줄 없이 56px 헤더 안에 macOS 창 제어 버튼과 편집 도구를 배치한다. 왼쪽 96px은 창 버튼용으로 남긴다. 빈 공간과 로고로 창을 옮기고 문서명과 도구 버튼은 클릭에만 사용한다.
 
+새 버전이 있을 때만 [업데이트 알림](pdd/evidence/desktop/update-pill.png)을 표시한다. 넓은 캔버스에서는 배율 도구 위로 12px 띄워 오른쪽 끝을 맞춘다. 배율 도구가 위로 이동해도 알림은 오른쪽 아래에 둔다. [펼친 카드](pdd/evidence/desktop/update-card.png)는 접힌 버튼을 대체한다. 확인 주기와 설정은 표시하지 않는다.
+
 ## 화면 연결 표시
 
 [화면 연결](usage.md#화면-연결)은 선택 도구에서 전환 안내를 읽어 현재 화면의 연결만 표시한다. 도착점은 연결선보다 앞에서 클릭을 받고, 상단에 같은 목적지로 가는 키보드 버튼을 둔다. 좁은 창에서는 배율 도구 아래로 내려간다. 화면 이동 때 선택 크기 표시는 다음 제목을 가리지 않도록 숨긴다.
@@ -125,9 +127,15 @@
 
 속성 탭은 디자인, 코드, 연결, 검사 순서로 둔다. [연결](pdd/evidence/delivery/connections.png)은 시작 화면과 현재 레이어의 클릭 동작을 구분한다. [패널](pdd/evidence/delivery/overlays.png)은 미리보기 경계 안에 쌓고 최상단만 입력을 받는다. [검사](pdd/evidence/delivery/inspect.png)는 부모와 문서 기준 위치를 구분하고 단위와 계산값을 함께 표시한다. 원본 JSON은 코드 탭에서 확인한다.
 
-## Figma와 CLI 도움말
+## 문서 메뉴와 Figma 파일 교환
 
-제목 옆 [물음표](../src/HelpRow.tsx)를 누르면 도움말이 다른 항목 위에 뜬다. 마우스를 올리거나 키보드로 선택하면 [아이콘 안쪽](pdd/evidence/figma/icon-only.png)만 채운다. 오른쪽이 좁으면 위나 아래에 띄운다. [설치 순서](pdd/evidence/desktop/figma-icon.png)는 번호로, [도구별 안내](pdd/evidence/desktop/cli-icon.png)는 제목과 구분선으로 나눈다. 창 크기와 버튼 위치는 유지한다. Esc를 누르면 도움말만 닫힌다.
+프로젝트 이름과 ID를 두 줄로 나누고, [문서 메뉴](pdd/evidence/figma/document-menu.png)는 문서 작업, 가져오기 및 백업, 다른 문서 열기, 환경 설정 순서로 배치한다. 현재 열린 기본 작업이나 Forma 디자인은 전환 목록에서 제외한다.
+
+[가져오기](pdd/evidence/figma/from-figma.png)와 [내보내기](pdd/evidence/figma/to-figma.png)는 파일 정보, 실행 버튼, 두 단계 안내 순으로 배치한다. [등록 방법](pdd/evidence/figma/registration.png)은 아래로 펼친다. 좁은 창은 세로로 스크롤하고 Esc로 안내를 먼저 접는다.
+
+## CLI 도움말
+
+제목 옆 [물음표](../src/HelpRow.tsx)를 누르면 도움말이 다른 항목 위에 뜬다. 마우스를 올리거나 키보드로 선택하면 [아이콘 안쪽](pdd/evidence/figma/icon-only.png)만 채운다. 오른쪽이 좁으면 위나 아래에 띄운다. [도구별 안내](pdd/evidence/desktop/cli-icon.png)는 제목과 구분선으로 나눈다. 창 크기와 버튼 위치는 유지한다. Esc를 누르면 도움말만 닫힌다.
 
 ## 일괄 내보내기
 

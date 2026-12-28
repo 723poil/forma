@@ -122,6 +122,12 @@ try {
   await field('문서 이름').fill('여름 시안')
   const a = await change(() => field('문서 이름').press('Enter'))
   assert(a)
+  const trigger = page.locator('.project .trigger')
+  assert.equal(await trigger.locator('small').innerText(), '프로젝트 ID ' + a.slice(0, 8))
+  await trigger.click()
+  await front(button('Figma에서 가져오기'))
+  await snap('document-menu')
+  await page.keyboard.press('Escape')
   const get = (id) =>
     JSON.parse(readFileSync(join(dir, 'forma-project-' + id + '.json'))).pages[0].children
   assert.deepEqual(get(a), [])
@@ -158,6 +164,7 @@ try {
     await width.press('Enter')
     await page.locator('.project .trigger').click()
     assert(await button('프로젝트 열기').isDisabled())
+    assert(await button('Figma에서 가져오기').isDisabled())
     await page.keyboard.press('Escape')
     resume()
   })
@@ -170,6 +177,13 @@ try {
   assert.deepEqual(await recent(), [b, a])
   await front(row(a))
   await snap('projects')
+  const recentGroup = page.locator('section[aria-label="최근 작업"]')
+  await page.locator('section[aria-label="다른 문서"]').waitFor()
+  const borders = await recentGroup.evaluate((group) => [
+    getComputedStyle(group.lastElementChild).borderBottomWidth,
+    getComputedStyle(group).borderBottomWidth,
+  ])
+  assert.deepEqual(borders, ['1px', '0px'])
   assert.equal(await change(() => row(a).click()), a)
   assert(await title('실행 취소').isDisabled())
   assert.equal(await transform(), zoomA)

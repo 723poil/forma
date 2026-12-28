@@ -1,7 +1,7 @@
 {
   "name": "forma-desktop",
   "productName": "Forma",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "private": true,
   "description": "로컬 디자인 편집기",
   "license": "MIT",

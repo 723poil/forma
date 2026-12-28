@@ -23,6 +23,8 @@ bash desktop/check-tap.sh
 
 ## 업데이트 검사
 
+`node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`로 가상 시계를 돌려 30분 주기와 조회 실패 후 복구를 확인한다. 기본 앱 검사는 임시 프로필에서 외부 조회를 차단하고 가상 새 버전으로 알림 배치와 조작을 확인한다.
+
 [앱 정보](updater/main.mjs)는 메인 프로세스에서 `gh api`로 고정된 탭의 업데이트 내역을 확인한다. 로컬 조회 검사는 `npm run test:desktop`, 로그인한 GitHub CLI로 실제 조회까지 확인하려면 배포 전 `FORMA_TEST_LIVE=1 npm run test:desktop`을 실행한다. [설치 검사](../tests/updater.test.ts)는 임시 폴더의 가짜 Homebrew로 실행한다. 실제 앱 교체 검사는 별도 Mac에서 진행한다.
 
 새 버전의 빌드 전 `gh api repos/723poil/homebrew-tap/contents/updates/forma.json -H 'Accept: application/vnd.github.raw+json'` 결과를 `desktop/previous.json`에 저장한다. 직전 배포본의 기록과 패키지에 넣은 이력이 다르면 배포가 중단된다.

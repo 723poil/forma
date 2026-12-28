@@ -14,11 +14,11 @@ brew trust --cask 723poil/tap/forma
 brew install --cask 723poil/tap/forma
 ```
 
-응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.6.2)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.7.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
 0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 상단 속성 버튼으로 오른쪽 패널을 접고 다시 여세요. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
 
-0.3.0부터 **Forma → 업데이트 확인**에서 변경 내역과 설치 방법을 확인할 수 있습니다. 새 버전 조회에는 로그인한 GitHub CLI가 필요합니다. [앱에서 업데이트하기](docs/usage.md#앱에서-업데이트하기)
+macOS 앱은 시작할 때와 이후 30분마다 새 버전을 확인합니다. 새 버전이 있으면 캔버스 오른쪽 아래에 **업데이트 가능**이 표시됩니다. **Forma → 업데이트 확인**에서도 변경 내역을 볼 수 있습니다. 새 버전 조회에는 로그인한 GitHub CLI가 필요합니다. [앱에서 업데이트하기](docs/usage.md#앱에서-업데이트하기)
 
 ## 로컬 실행
 
@@ -146,4 +146,4 @@ Forma의 소스 코드는 [MIT 라이선스](LICENSE)를 따릅니다. 글꼴, �
 
 ## Figma 파일 교환
 
-**내보내기 → Figma**에서 설치 경로를 복사합니다. Figma 데스크톱에 처음 한 번 등록한 뒤 **Figma용 JSON 저장**으로 문서를 옮기세요. [플러그인 등록과 사용법](docs/usage.md#figma-파일-교환)
+**문서명 → Figma에서 가져오기**로 플러그인이 저장한 JSON을 새 파일로 여세요. 반대로 **내보내기 → Figma → Figma용 JSON 저장**으로 전체 문서를 옮길 수 있습니다. 두 창 아래에서 **Figma 플러그인 등록**을 펼치면 처음 한 번 필요한 절차가 나옵니다. [플러그인 등록과 사용법](docs/usage.md#figma-파일-교환)

@@ -16,3 +16,132 @@
     display: none;
   }
 }
+
+.update-notice {
+  position: absolute;
+  z-index: var(--z-tools);
+  bottom: 70px;
+  right: 22px;
+  max-width: calc(100% - 44px);
+  color: var(--ink);
+}
+.update-notice > [hidden] {
+  display: none;
+}
+.update-notice svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.update-notice .update-pill,
+.update-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--lift-shadow);
+}
+.update-notice .update-pill:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 144px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.update-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.update-card {
+  width: 328px;
+  max-width: 100%;
+  padding: 19px;
+  border-radius: 16px;
+}
+.update-heading,
+.update-actions {
+  display: flex;
+  gap: 12px;
+}
+.update-heading i {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  color: var(--accent);
+  background: var(--soft);
+}
+.update-heading svg {
+  width: 20px;
+  height: 20px;
+}
+.update-heading strong {
+  display: block;
+  font-size: 16px;
+  line-height: 20px;
+}
+.update-heading span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.update-heading button {
+  margin: -6px -6px 0 auto;
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+}
+.update-actions {
+  margin-top: 20px;
+  gap: 8px;
+}
+.update-actions button {
+  flex: 1;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.update-actions button:last-child {
+  flex: 1.45;
+  color: var(--panel);
+  background: var(--accent);
+}
+.update-notice button:hover {
+  filter: brightness(0.94);
+}
+@container (max-width: 860px) {
+  .update-notice {
+    right: 16px;
+    bottom: 88px;
+    max-width: calc(100% - 32px);
+  }
+}
+@container (max-width: 340px) {
+  .update-card {
+    padding: 12px;
+  }
+  .update-heading i {
+    display: none;
+  }
+  .update-actions {
+    flex-direction: column;
+  }
+  .update-actions button,
+  .update-actions button:last-child {
+    flex: none;
+  }
+}

@@ -30,8 +30,7 @@ section {
 }
 .line,
 footer,
-h1,
-label {
+h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -53,9 +52,6 @@ svg {
 .line + .line {
   margin-top: 12px;
   color: #655b60;
-}
-input {
-  accent-color: #704657;
 }
 p {
   margin-top: 12px;

@@ -7,7 +7,6 @@ import {
   renameSync,
   appendFileSync,
   mkdtempSync,
-  unlinkSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -52,9 +51,8 @@ function result(dir, current) {
   return 'Forma ' + target + ' 업데이트를 완료하지 못했습니다. 로그를 확인하고 다시 시도하세요.'
 }
 
-export function setupUpdates(parent, runtime) {
+export function setupUpdates(parent, runtime, origin) {
   const dir = updates()
-  const pref = join(dir, 'manual')
   const version = app.getVersion()
   const bundle = resolve(process.execPath, '../../..')
   const local = parseFeed(JSON.parse(readFileSync(join(runtime, 'updates.json'), 'utf8')))
@@ -72,7 +70,6 @@ export function setupUpdates(parent, runtime) {
     return {
       version,
       managed: managed(bundle, version),
-      auto: !existsSync(pref),
       entries: history(local, remote),
       target: target(),
       previous,
@@ -83,14 +80,27 @@ export function setupUpdates(parent, runtime) {
       busy,
     }
   }
+  function notify() {
+    if (parent.isDestroyed()) return
+    const wc = parent.webContents
+    if (!wc.getURL().startsWith(origin + '/')) return
+    const next = target()
+    wc.send(
+      'update:notice',
+      next
+        ? { version, target: next, managed: managed(bundle, version), busy: busy || !!checking }
+        : null,
+    )
+  }
+  parent.webContents.on('did-finish-load', notify)
   function send() {
+    notify()
     if (panel && !panel.isDestroyed()) panel.webContents.send('update:state', snapshot())
   }
   function check() {
     if (checking) return checking
-    if (busy) return
+    if (busy || pending) return
     error = ''
-    remote = []
     checking = run(
       'gh',
       [
@@ -105,6 +115,7 @@ export function setupUpdates(parent, runtime) {
         remote = parseFeed(JSON.parse(stdout))
       })
       .catch((e) => {
+        remote = []
         error =
           e.code === 'ENOENT'
             ? 'GitHub CLI가 필요합니다. 터미널에서 brew install gh 후 gh auth login을 실행하세요.'
@@ -171,20 +182,19 @@ export function setupUpdates(parent, runtime) {
     shell.showItemInFolder(path)
   }
   ipcMain.handle('update:action', async (event, action, value) => {
-    if (
-      !panel ||
-      event.sender !== panel.webContents ||
-      event.senderFrame !== panel.webContents.mainFrame ||
-      event.senderFrame.url !== pathToFileURL(file).href
-    )
+    const frame = event.senderFrame
+    if (!frame || frame !== event.sender.mainFrame) throw Error('잘못된 창입니다.')
+    const editor =
+      !parent.isDestroyed() && event.sender === parent.webContents && frame.url.startsWith(origin + '/')
+    if (editor) {
+      if (!target() || value !== target() || checking || busy || pending) return
+      if (action === 'notes') return open()
+      if (action !== 'install') return
+    } else if (!panel || event.sender !== panel.webContents || frame.url !== pathToFileURL(file).href) {
       throw Error('잘못된 창입니다.')
+    }
     try {
       if (action === 'check') await check()
-      if (action === 'auto' && typeof value === 'boolean') {
-        mkdirSync(dir, { recursive: true, mode: 0o700 })
-        if (!value) writeFileSync(pref, 'off')
-        else if (existsSync(pref)) unlinkSync(pref)
-      }
       if (action === 'log' && (await shell.openPath(join(dir, 'update.log')))) throw Error()
       if (action === 'install' && target() && target() === value && !busy && !pending && !checking) {
         busy = true
@@ -192,7 +202,7 @@ export function setupUpdates(parent, runtime) {
         send()
         try {
           if (managed(bundle, version)) {
-            const answer = dialog.showMessageBoxSync(panel, {
+            const answer = dialog.showMessageBoxSync(editor ? parent : panel, {
               type: 'question',
               message: 'Forma ' + value + ' 버전으로 업데이트할까요?',
               detail:
@@ -206,7 +216,10 @@ export function setupUpdates(parent, runtime) {
               pending = { script: readFileSync(join(root, 'install.sh'), 'utf8'), target: value }
               app.quit()
             }
-          } else await download(value)
+          } else {
+            if (editor) open()
+            await download(value)
+          }
         } finally {
           busy = false
           send()
@@ -214,8 +227,12 @@ export function setupUpdates(parent, runtime) {
       }
     } catch {
       error = '작업을 완료하지 못했습니다. 권한과 연결을 확인하고 다시 시도하세요.'
+      if (editor) {
+        open()
+        send()
+      }
     }
-    return snapshot()
+    if (!editor) return snapshot()
   })
   app.once('will-quit', () => {
     if (!pending) return
@@ -244,15 +261,10 @@ export function setupUpdates(parent, runtime) {
       }
       if (previous && !parent.isDestroyed())
         await dialog.showMessageBox(parent, { message: previous, buttons: ['확인'] })
-      if (existsSync(pref) || parent.isDestroyed()) return
+      if (parent.isDestroyed()) return
+      const timer = setInterval(check, 30 * 60 * 1000)
+      parent.once('closed', () => clearInterval(timer))
       await check()
-      if (!target() || panel || existsSync(pref) || parent.isDestroyed() || pending) return
-      const { response } = await dialog.showMessageBox(parent, {
-        message: 'Forma ' + target() + ' 버전이 있습니다.',
-        buttons: ['업데이트 내역 보기', '나중에'],
-        cancelId: 1,
-      })
-      if (!response && !parent.isDestroyed()) open()
     },
   }
 }

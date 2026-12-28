@@ -18,6 +18,10 @@ writeFileSync(join(profile, 'updates/manual'), 'off')
 const contents = realpathSync(resolve(process.argv[2] || 'dist/mac-arm64/Forma.app', 'Contents'))
 const executablePath = join(contents, 'MacOS/Forma')
 const env = { ...process.env, FORMA_HOME: profile }
+if (!process.env.FORMA_TEST_LIVE) {
+  env.HTTPS_PROXY = env.https_proxy = 'http://127.0.0.1:1'
+  env.NO_PROXY = env.no_proxy = 'localhost,127.0.0.1'
+}
 delete env.FORMA_PROJECT
 delete env.FORMA_COPY
 const command = join(profile, 'forma')
@@ -70,14 +74,17 @@ for (const round of [1, 2]) {
       .locator('#version')
       .filter({ hasText: JSON.parse(readFileSync('package.json', 'utf8')).version })
       .waitFor()
-    assert.equal(await info.locator('#auto').isChecked(), false)
+    assert.equal(await info.locator('#auto').count(), 0)
+    await info.waitForFunction(() => !document.querySelector('#check').disabled)
+    if (!process.env.FORMA_TEST_LIVE)
+      assert.match(
+        await info.locator('#status').innerText(),
+        /GitHub CLI|업데이트를 확인하지 못했습니다/,
+      )
     assert.equal(await info.locator('details[open]').count(), 1)
     assert.equal(await info.locator('#install').isVisible(), false)
     assert.equal(await page.evaluate(() => typeof window.updates), 'undefined')
     if (round === 1) {
-      await info.locator('#auto').click()
-      await info.waitForFunction(() => document.querySelector('#auto').checked)
-      await info.locator('#auto').click()
       await info.locator('details').last().locator('summary').click()
       await info.locator('main').hover()
       await info.mouse.wheel(0, 360)
@@ -194,6 +201,47 @@ for (const round of [1, 2]) {
         assert.equal(metrics.drag, 'drag')
         assert(metrics.first >= 94)
         assert.deepEqual(metrics.blocked, [])
+        const publish = (state) =>
+          window.evaluate((w, value) => w.webContents.send('update:notice', value), state)
+        const release = { version: '0.6.2', target: '9.1.0', managed: true }
+        await publish(release)
+        const pill = page.locator('.update-pill')
+        const card = page.locator('.update-card')
+        await pill.waitFor()
+        const zoom = await page.locator('.zoom.floating').boundingBox()
+        const rect = await pill.boundingBox()
+        if (width === 1440) {
+          assert.equal(rect.x + rect.width, zoom.x + zoom.width)
+          assert.equal(zoom.y - rect.y - rect.height, 12)
+          await page.screenshot({ path: join(profile, 'notice.png'), scale: 'css' })
+        }
+        await pill.press('Enter')
+        await card.waitFor()
+        assert.equal(await pill.isVisible(), false)
+        if (width === 1440) {
+          const expanded = await card.boundingBox()
+          assert.equal(expanded.x + expanded.width, zoom.x + zoom.width)
+          assert.equal(zoom.y - expanded.y - expanded.height, 12)
+        }
+        assert.match(await card.innerText(), /종료 후 업데이트/)
+        assert.doesNotMatch(await card.innerText(), /자동 확인|30분/)
+        assert(
+          await card.locator('button').evaluateAll((buttons) =>
+            buttons.every((b) => {
+              const r = b.getBoundingClientRect()
+              return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            }),
+          ),
+        )
+        await page.screenshot({ path: join(profile, 'notice-' + width + '.png'), scale: 'css' })
+        await page.keyboard.press('Escape')
+        await pill.click()
+        await publish({ ...release, managed: false })
+        await card.getByText('DMG 다운로드').waitFor()
+        await card.getByLabel('업데이트 닫기').click()
+        await pill.waitFor()
+        await publish(null)
+        await pill.waitFor({ state: 'detached' })
         await page.getByTitle('명령 검색', { exact: true }).first().click()
         await page.locator('.dialog').waitFor()
         await page.keyboard.press('Escape')
@@ -204,19 +252,21 @@ for (const round of [1, 2]) {
           const btn = (name) => page.getByRole('button', { name, exact: true })
           await page.screenshot({ path: join(profile, 'export-options.png'), scale: 'css' })
           await btn('Figma').click()
-          const help = btn('Figma 플러그인 도움말')
+          const help = btn('Figma 플러그인 등록')
           assert.equal(await help.getAttribute('aria-expanded'), 'false')
           const saveBox = await btn('Figma용 JSON 저장').boundingBox()
           await help.press('Enter')
           await page.getByText(/매니페스트에서 플러그인 가져오기/).waitFor()
-          const steps = page.locator('.dialog.figma .help-note li')
+          const steps = page.locator('.dialog.figma .registration li')
           assert.deepEqual(await steps.allTextContents(), [
             '설치 경로 복사를 누르세요.',
             'Figma에서 플러그인 → 개발 → 매니페스트에서 플러그인 가져오기를 선택하세요.',
             '⇧⌘G를 누르고 경로를 붙여 넣으세요.',
           ])
           assert.doesNotMatch(await page.locator('.dialog.figma').innerText(), /ZIP|압축/i)
-          assert.deepEqual(await btn('Figma용 JSON 저장').boundingBox(), saveBox)
+          const expandedBox = await btn('Figma용 JSON 저장').boundingBox()
+          assert.equal(expandedBox.width, saveBox.width)
+          assert(expandedBox.y + expandedBox.height < (await help.boundingBox()).y)
           await page.screenshot({ path: join(profile, 'figma-floating.png'), scale: 'css' })
           await page.keyboard.press('Escape')
           assert.equal(await help.getAttribute('aria-expanded'), 'false')
@@ -226,6 +276,7 @@ for (const round of [1, 2]) {
               window.manifest = text
             }
           })
+          await help.click()
           await btn('설치 경로 복사').click()
           assert.equal(await page.evaluate(() => window.manifest), manifest)
           const plugin = JSON.parse(readFileSync(manifest, 'utf8'))
@@ -266,6 +317,20 @@ for (const round of [1, 2]) {
           await btn('설치 경로 복사').click()
           assert.equal(await page.getByLabel('설치 경로', { exact: true }).inputValue(), manifest)
           await btn('다른 형식 선택').click()
+          await page.keyboard.press('Escape')
+          await page.locator('.project .trigger').click()
+          await btn('Figma에서 가져오기').click()
+          await help.click()
+          await btn('Finder에서 보기').waitFor()
+          await page
+            .locator('.dialog.figma')
+            .screenshot({ path: join(profile, 'figma-in.png'), scale: 'css' })
+          await page.keyboard.press('Escape')
+          const chooser = page.waitForEvent('filechooser')
+          await btn('JSON 파일 선택').click()
+          await (await chooser).setFiles(path)
+          await btn('새 파일로 열기').waitFor()
+          assert.equal(await btn('현재 파일 복구').count(), 0)
         }
         await page.keyboard.press('Escape')
         await page.locator('.dialog').waitFor({ state: 'hidden' })

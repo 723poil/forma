@@ -2,7 +2,15 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 // All menus share a viewport layer, outside transformed canvases and scrolling panels.
-export function Menu({ anchor, children }: { anchor: HTMLElement | null; children: ReactNode }) {
+export function Menu({
+  anchor,
+  children,
+  className = '',
+}: {
+  className?: string
+  anchor: HTMLElement | null
+  children: ReactNode
+}) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = ref.current!
@@ -26,7 +34,7 @@ export function Menu({ anchor, children }: { anchor: HTMLElement | null; childre
     }
   }, [anchor])
   return createPortal(
-    <div ref={ref} className="menu" role="group">
+    <div ref={ref} className={className ? 'menu ' + className : 'menu'} role="group">
       {children}
     </div>,
     document.body,

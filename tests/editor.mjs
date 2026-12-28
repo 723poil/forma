@@ -65,62 +65,29 @@ try {
   await page.getByText('Desktop — 1', { exact: true }).first().click()
   await button('내보내기').click()
   await button('Figma').click()
-  const help = button('Figma 플러그인 도움말')
-  assert.equal(await help.getAttribute('aria-expanded'), 'false')
-  await page.setViewportSize({ width: 360, height: 350 })
+  const help = button('Figma 플러그인 등록')
   const dialog = page.locator('.dialog.figma')
-  const geometry = () =>
-    dialog.evaluate((el) => [
-      el.scrollHeight,
-      el.scrollTop,
-      el.getBoundingClientRect().toJSON(),
-      ...Array.from(el.querySelectorAll('button'), (b) => b.getBoundingClientRect().toJSON()),
-    ])
-  await help.focus()
-  const iconOnly = async () => {
-    assert(
-      await help.evaluate((el) => {
-        const style = getComputedStyle(el)
-        return (
-          style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
-          style.outlineStyle === 'none' &&
-          getComputedStyle(el.querySelector('circle')).fill === style.color
-        )
-      }),
-    )
-  }
-  await help.hover()
-  await iconOnly()
-  await page.mouse.move(1, 1)
-  const before = await geometry()
+  await dialog.screenshot({ path: join(dir, 'figma-export.png') })
+  assert.equal(await help.getAttribute('aria-expanded'), 'false')
+  assert.match(await dialog.innerText(), /전체 문서/)
+  await page.setViewportSize({ width: 360, height: 350 })
   await help.press('Enter')
   await page.getByText(/manifest.json/).waitFor()
-  await iconOnly()
-  assert.deepEqual(await geometry(), before)
-  const note = dialog.locator('.help-note')
+  const zip = button('플러그인 ZIP 받기')
+  await zip.scrollIntoViewIfNeeded()
+  assert(await dialog.evaluate((el) => el.scrollTop > 0 && el.scrollWidth <= el.clientWidth))
   assert(
-    await note.evaluate((el) => {
+    await zip.evaluate((el) => {
       const r = el.getBoundingClientRect()
-      return (
-        r.left >= 0 &&
-        r.top >= 0 &&
-        r.right <= innerWidth &&
-        r.bottom <= innerHeight &&
-        el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
-      )
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
     }),
   )
   await page.screenshot({ path: join(dir, 'figma-small.png') })
   await page.keyboard.press('Escape')
-  assert.equal(await note.count(), 0)
+  assert.equal(await help.getAttribute('aria-expanded'), 'false')
   assert(await dialog.isVisible())
-  await button('전체 문서 도움말').click()
-  await dialog.locator('h2').click({ position: { x: 10, y: 10 } })
-  assert.equal(await note.count(), 0)
-  assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
-  await button('다른 형식 선택').scrollIntoViewIfNeeded()
-  assert(await dialog.evaluate((el) => el.scrollTop > 0))
   await page.setViewportSize({ width: 1440, height: 900 })
+  await help.click()
   const archive = page.waitForEvent('download')
   await button('플러그인 ZIP 받기').click()
   const files = unzipSync(readFileSync(await (await archive).path()))
@@ -139,6 +106,41 @@ try {
   const image = await download
   await image.saveAs(join(dir, 'output.png'))
   assert.equal(image.suggestedFilename(), 'Desktop — 1.png')
+  await page.keyboard.press('Escape')
+  const original = cli('get')
+  const trigger = page.locator('.project .trigger')
+  await trigger.click()
+  await button('Figma에서 가져오기').hover()
+  await page.locator('.document-menu').screenshot({ path: join(dir, 'document-menu.png') })
+  await button('Figma에서 가져오기').click()
+  await dialog.screenshot({ path: join(dir, 'figma-import.png') })
+  await help.click()
+  await zip.waitFor()
+  await page.keyboard.press('Escape')
+  const pick = async (file) => {
+    const picker = page.waitForEvent('filechooser')
+    await button('JSON 파일 선택').click()
+    await (await picker).setFiles(file)
+  }
+  await pick({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{') })
+  await dialog.getByRole('alert').waitFor()
+  await page.keyboard.press('Escape')
+  assert.deepEqual(cli('get'), original)
+  await trigger.click()
+  await button('Figma에서 가져오기').click()
+  await pick({
+    name: 'sample.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ ...original, name: '가져온 시안' })),
+  })
+  await dialog.getByText('검사 통과').waitFor()
+  assert.equal(await button('현재 파일 복구').count(), 0)
+  await button('새 파일로 열기').click()
+  await page.waitForURL(/copy=/)
+  await trigger.filter({ hasText: '가져온 시안' }).waitFor()
+  assert.deepEqual(cli('get'), original)
+  await page.goto('http://127.0.0.1:4397/')
+  await page.locator('.selection').waitFor()
   await getTitle('페이지 추가').click()
   await page.locator('.preset').filter({ hasText: '390' }).first().click()
   await save()

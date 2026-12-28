@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { readFileSync, mkdtempSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const dir = mkdtempSync(join(tmpdir(), 'forma-panel-'))
 console.log(dir)
-const previous = JSON.parse(readFileSync('desktop/previous.json'))
+const entries = ['0.3.0', '0.2.0', '0.1.0'].map((version) => ({ version, date: '2026-12-27', notes: '' }))
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   const page = await browser.newPage({ viewport: { width: 530, height: 600 } })
@@ -14,7 +14,7 @@ try {
       listen(fn) { window.updateState = fn },
       request: async () => ({ version: '0.3.0', managed: true, entries }),
     }
-  }, [{ version: '0.3.0', date: '2026-12-27', notes: '' }, previous, ...previous.history])
+  }, entries)
   await page.goto(new URL('../desktop/updater/index.html', import.meta.url).href)
   const headings = page.locator('details[open] h3')
   assert.deepEqual(await headings.allTextContents(), ['새로운 기능', '개선 사항'])

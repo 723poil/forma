@@ -20,7 +20,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 | 작업 | 시작 파일 | 역할 |
 | --- | --- | --- |
-| macOS 설치본 | [앱](../desktop/main.mjs), [빌드](../desktop/prepare.mjs), [저장 경로](../desktop/workspace.mjs) | [결정 0034](adr/0034-desktop.md)에 따라 창과 CLI가 사전 빌드된 코드를 사용한다. [AI 도구 연결](adr/0045-ai-skills.md)은 개인 스킬 폴더에 앱의 안내를 연결한다. [창 선택 기록](../desktop/ai.mjs)은 앱 전용 폴더의 current.json에 보관한다. 앱에서 CLI 설정을 열면 서버가 동봉된 CLI로 현재 문서의 `tools`를 실행한다. 저장된 권한과 일치하면 [AI 안내](usage.md#앱만-설치하고-ai로-편집하기)에 실행 파일 경로를 제공한다. 앱은 이전 포트를 우선 사용하고 점유되면 다른 포트를 선택한다. 이때 최근 작업 목록이 초기화될 수 있다. |
+| macOS 설치본 | [앱](../desktop/main.mjs), [빌드](../desktop/prepare.mjs), [저장 경로](../desktop/workspace.mjs) | [업데이트 알림](adr/0046-update-notice.md)은 메인 프로세스가 조회하고 격리된 preload가 표시한다. [결정 0034](adr/0034-desktop.md)에 따라 창과 CLI가 사전 빌드된 코드를 사용한다. [AI 도구 연결](adr/0045-ai-skills.md)은 개인 스킬 폴더에 앱의 안내를 연결한다. [창 선택 기록](../desktop/ai.mjs)은 앱 전용 폴더의 current.json에 보관한다. 앱에서 CLI 설정을 열면 서버가 동봉된 CLI로 현재 문서의 `tools`를 실행한다. 저장된 권한과 일치하면 [AI 안내](usage.md#앱만-설치하고-ai로-편집하기)에 실행 파일 경로를 제공한다. 앱은 이전 포트를 우선 사용하고 점유되면 다른 포트를 선택한다. 이때 최근 작업 목록이 초기화될 수 있다. |
 | 실행과 빌드 | [server.ts](../server.ts), [build.mjs](../scripts/build.mjs) | 시작 시 esbuild로 화면 코드를 묶고 글꼴과 예제 그림을 복사한다. 허용 목록의 파일만 응답한다. |
 | 선택과 편집 | [app.tsx](../src/app.tsx), [Canvas.tsx](../src/Canvas.tsx), [Inspector.tsx](../src/Inspector.tsx) | 앱에서 페이지와 선택을 관리한다. 캔버스가 화면 좌표를 문서 좌표로 바꾸고 속성 패널이 변경값을 전달한다. |
 | 문서 규칙 | [model.ts](../src/model.ts), [layout.ts](../src/layout.ts) | 기본값, ID와 속성 검증, 상대 좌표, 자동 배치와 순서 계산을 맡는다. |
@@ -317,6 +317,6 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 ## Figma 플러그인
 
-[내보내기](../src/FigmaExport.tsx)는 전체 문서를 v1 JSON으로 저장한다. 설치 앱은 `runtime/dist/figma`의 매니페스트 경로를 제공하고 Finder에서 해당 파일만 표시한다. 웹은 같은 세 파일을 `forma-figma.zip`으로 제공한다.
+[가져오기](../src/ImportDialog.tsx)는 기존 JSON 검사와 사본 저장을 사용한다. Figma 경로에서는 현재 파일 복구를 제공하지 않는다. [파일 교환 화면](../src/FigmaExport.tsx)은 두 방향의 등록 안내를 공유하고 내보낼 때 전체 문서를 v1 JSON으로 저장한다. 설치 앱은 `runtime/dist/figma`의 매니페스트 경로를 제공하고 Finder에서 해당 파일만 표시한다. 웹은 같은 세 파일을 `forma-figma.zip`으로 제공한다.
 
 [빌드](../scripts/figma.mjs)는 Figma 실행부와 HTML UI를 분리한다. [실행부](../figma/main.js)는 [노드 변환](../figma/bridge.js), 글꼴 확인, 생성 취소를 담당한다. [UI](../figma/ui.js)는 [공통 모델에 맞춘 변환과 비교](../figma/document.js)를 호출한다. 파일을 읽고 저장하기 전에 사본을 prepare로 검증한다. 서버와 CLI의 파일 교체 경로에는 접근하지 않는다. [ADR 0044](adr/0044-figma.md)

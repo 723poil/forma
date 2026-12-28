@@ -53,9 +53,15 @@ async function start() {
     title: 'Forma',
     titleBarStyle: 'hidden',
     trafficLightPosition: { x: 18, y: 21 },
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true },
+    webPreferences: {
+      preload: join(import.meta.dirname, 'updater/notice.cjs'),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      webSecurity: true,
+    },
   })
-  const updates = setupUpdates(win, runtime)
+  const updates = setupUpdates(win, runtime, origin)
   const wc = win.webContents
   const { recordWindow, skillLink } = await load('ai.mjs')
   const track = () => {

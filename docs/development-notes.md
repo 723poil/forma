@@ -2,6 +2,10 @@
 
 [설계 결정](adr/README.md) | [재현 조건과 검증 기록](pdd/README.md)
 
+## 앱의 새 버전 알림이 밀리거나 겹칠 때
+
+편집기 공통 `section`에는 좌우 18px 여백이 있다. [알림](../desktop/updater/notice.cjs)은 별도 영역으로 두고 펼친 상태에서 접힌 버튼에 `display: flex`가 적용되지 않게 한다. `npm run test:desktop`으로 배율 도구와의 간격, 버튼 표시와 클릭 대상을 확인한다.
+
 ## 설치 앱 빌드에서 npm ci가 EUSAGE로 멈출 때
 
 기존 의존성으로 빌드가 되더라도 `npm ci --prefix desktop --dry-run --ignore-scripts --no-audit`로 잠금 파일을 확인한다. 0.5.0 준비 중 [macOS 검사](https://github.com/723poil/forma/actions/runs/52209677052)에서 @electron/windows-sign 등 5개 항목이 누락됐다. `npm install --prefix desktop --package-lock-only --ignore-scripts --no-audit`로 빠진 항목을 기록한 뒤 버전 변경이 없는지 확인하고 설치 검사를 다시 실행했다.

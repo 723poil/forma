@@ -1,5 +1,5 @@
 import { AuditPanel } from './AuditPanel.tsx'
-import { FigmaExport } from './FigmaExport.tsx'
+import { FigmaTransfer } from './FigmaExport.tsx'
 import { BatchExport } from './BatchExport.tsx'
 import { connections } from './prototype.ts'
 import { Inspection } from './InspectionPanel.tsx'
@@ -37,6 +37,16 @@ import {
   EyeOff,
   File,
   PanelsTopLeft,
+  Pencil,
+  FilePlus,
+  History,
+  FileSearch,
+  Figma,
+  FileInput,
+  FolderOpen,
+  House,
+  SlidersHorizontal,
+  ChevronLeft,
   Hand,
   Image,
   Lock,
@@ -104,6 +114,7 @@ type Modal =
   | 'history'
   | 'projects'
   | 'import'
+  | 'figmaImport'
   | 'audit'
   | 'preferences'
   | 'cli'
@@ -697,7 +708,8 @@ function App({ initial }: { initial: State }) {
         cycleFocus(e, root)
         return
       }
-      if (modal === 'history' || modal === 'import' || modal === 'projects') return
+      if (modal === 'history' || modal === 'import' || modal === 'figmaImport' || modal === 'projects')
+        return
       const target = e.target as HTMLElement
       if (k === 'escape') {
         if (e.repeat) return
@@ -939,6 +951,7 @@ function App({ initial }: { initial: State }) {
   const titles = {
     commands: '명령 검색',
     import: 'JSON 가져오기',
+    figmaImport: 'Figma에서 가져오기',
     audit: '디자인 검사',
     preferences: '환경 설정',
     cli: 'CLI 공개 설정',
@@ -1058,16 +1071,20 @@ function App({ initial }: { initial: State }) {
         <div className="project">
           <Button
             className="trigger"
+            aria-expanded={menu === 'file'}
             onClick={(e) => {
               menuAnchor.current = e.currentTarget
               setMenu(menu === 'file' ? '' : 'file')
             }}
           >
-            <span title={copyId ? initial.filename : doc.name}>
-              {copyId && '[사본] '}
-              {doc.name}
-              {!['workspace', 'copy', 'forma'].includes(initial.project) &&
-                ' / ' + initial.project.slice(0, 8)}
+            <span className="project-caption" title={copyId ? initial.filename : doc.name}>
+              <span>
+                {copyId && '[사본] '}
+                {doc.name}
+              </span>
+              {!['workspace', 'copy', 'forma'].includes(initial.project) && (
+                <small>프로젝트 ID {initial.project.slice(0, 8)}</small>
+              )}
             </span>
             <ChevronDown />
           </Button>
@@ -1083,31 +1100,29 @@ function App({ initial }: { initial: State }) {
             )}
           </span>
           {menu === 'file' && (
-            <Menu anchor={menuAnchor.current}>
-              {initial.project !== 'forma' && (
-                <Button disabled={saving || !!error} onClick={() => location.assign('?project=forma')}>
-                  <PanelsTopLeft />
-                  Forma 디자인 열기
-                </Button>
-              )}
-              {initial.project !== 'workspace' && (
-                <Button
-                  disabled={saving || !!error}
-                  onClick={() => location.assign('?project=workspace')}
-                >
-                  <PanelsTopLeft />
-                  기본 작업 열기
-                </Button>
-              )}
-              <Button onClick={() => open('name', doc.name)}>문서 이름 변경</Button>
-              <Button onClick={addPage}>새 페이지</Button>
-              <Button disabled={saving || !!error} onClick={() => open('projects')}>
-                프로젝트 열기
+            <Menu anchor={menuAnchor.current} className="document-menu">
+              <Button onClick={() => open('name', doc.name)}>
+                <Pencil />
+                문서 이름 변경
+              </Button>
+              <Button onClick={addPage}>
+                <FilePlus />새 페이지
               </Button>
               <Button disabled={saving || (!!error && !pair)} onClick={() => open('history')}>
+                <History />
                 버전 기록
               </Button>
+              <Button onClick={() => open('audit')}>
+                <FileSearch />
+                디자인 검사
+              </Button>
+              <div className="menu-label">가져오기 및 백업</div>
+              <Button disabled={saving || !!error} onClick={() => open('figmaImport')}>
+                <Figma />
+                Figma에서 가져오기
+              </Button>
               <Button disabled={saving || !!error} onClick={() => open('import')}>
+                <FileInput />
                 JSON 가져오기
               </Button>
               <Button
@@ -1116,10 +1131,34 @@ function App({ initial }: { initial: State }) {
                   setMenu('')
                 }}
               >
+                <Download />
                 JSON 백업 다운로드
               </Button>
-              <Button onClick={() => open('audit')}>디자인 검사</Button>
-              <Button onClick={() => open('preferences')}>환경 설정</Button>
+              <div className="menu-label">다른 문서 열기</div>
+              <Button disabled={saving || !!error} onClick={() => open('projects')}>
+                <FolderOpen />
+                프로젝트 열기{initial.figmaManifest && <kbd aria-hidden="true">⌘O</kbd>}
+              </Button>
+              {initial.project !== 'workspace' && (
+                <Button
+                  disabled={saving || !!error}
+                  onClick={() => location.assign('?project=workspace')}
+                >
+                  <House />
+                  기본 작업 열기
+                </Button>
+              )}
+              {initial.project !== 'forma' && (
+                <Button disabled={saving || !!error} onClick={() => location.assign('?project=forma')}>
+                  <PanelsTopLeft />
+                  Forma 디자인 열기
+                </Button>
+              )}
+              <hr />
+              <Button onClick={() => open('preferences')}>
+                <SlidersHorizontal />
+                환경 설정
+              </Button>
             </Menu>
           )}
         </div>
@@ -1530,6 +1569,8 @@ function App({ initial }: { initial: State }) {
         />
       ) : modal === 'projects' ? (
         <ProjectDialog current={{ ...initial, doc, revision }} close={() => setModal('')} />
+      ) : modal === 'figmaImport' ? (
+        <ImportDialog figma manifest={initial.figmaManifest} close={() => setModal('')} />
       ) : modal === 'import' ? (
         <ImportDialog filename={initial.filename} revision={revision} close={() => setModal('')} />
       ) : (
@@ -1539,6 +1580,28 @@ function App({ initial }: { initial: State }) {
               modal === 'preview' && !flow?.start && !flow?.links.length
                 ? preview?.name || page.name
                 : titles[modal]
+            }
+            back={
+              modal === 'figma' ? (
+                <IconButton label="다른 형식 선택" onClick={() => setModal('export')}>
+                  <ChevronLeft />
+                </IconButton>
+              ) : undefined
+            }
+            actions={
+              modal === 'export' ? (
+                <span className="export-links">
+                  <Button onClick={() => setModal('figma')}>Figma</Button>
+                  <Button
+                    onClick={() => {
+                      setPdfOnly(false)
+                      setModal('batch')
+                    }}
+                  >
+                    일괄 내보내기
+                  </Button>
+                </span>
+              ) : undefined
             }
             label={titles[modal]}
             className={modal}
@@ -1657,7 +1720,7 @@ function App({ initial }: { initial: State }) {
                 ))}
               </>
             ) : modal === 'figma' ? (
-              <FigmaExport doc={doc} manifest={initial.figmaManifest} back={() => setModal('export')} />
+              <FigmaTransfer doc={doc} manifest={initial.figmaManifest} />
             ) : modal === 'batch' ? (
               <BatchExport
                 doc={doc}
@@ -1679,18 +1742,7 @@ function App({ initial }: { initial: State }) {
               />
             ) : modal === 'export' ? (
               <>
-                <div className="batch-actions">
-                  <p>{format === 'JSON' ? doc.name + ', 전체 문서' : outputName + ', ' + outputSize}</p>
-                  <Button onClick={() => setModal('figma')}>Figma</Button>
-                  <Button
-                    onClick={() => {
-                      setPdfOnly(false)
-                      setModal('batch')
-                    }}
-                  >
-                    일괄 내보내기
-                  </Button>
-                </div>
+                <p>{format === 'JSON' ? doc.name + ', 전체 문서' : outputName + ', ' + outputSize}</p>
                 <div className="grid export-options">
                   <Select
                     aria-label="파일 형식"

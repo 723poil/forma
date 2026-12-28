@@ -66,7 +66,6 @@ function show(state) {
   target = state.target
   find('#version').textContent =
     '현재 버전 ' + state.version + (state.managed ? '  /  Homebrew' : '  /  직접 설치')
-  find('#auto').checked = state.auto
   find('#log').hidden = !state.log
   find('#check').disabled = state.busy || state.checking
   find('#status').textContent =
@@ -83,7 +82,7 @@ function show(state) {
   if (state.previous) find('#status').textContent += ' ' + state.previous
   find('footer').hidden = !target
   find('footer strong').textContent = state.version + ' → ' + target
-  find('#install').disabled = state.busy
+  find('#install').disabled = state.busy || state.checking
   find('#install').textContent = state.managed
     ? 'Homebrew로 업데이트'
     : state.busy
@@ -122,7 +121,6 @@ async function request(action, value) {
 }
 window.updates.listen(show)
 find('#check').onclick = () => request('check')
-find('#auto').onchange = (e) => request('auto', e.target.checked)
 find('#install').onclick = () => request('install', target)
 find('#log').onclick = () => request('log')
 window.addEventListener('keydown', (e) => {
