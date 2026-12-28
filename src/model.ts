@@ -236,7 +236,14 @@ export class FileIssue extends Error {
     this.code = code
   }
 }
+// make() supplies the same allowed keys for every layer of a given kind.
+const defaultKeys = new Map(types.map((type) => [type, make(type, { id: 'defaults' })]))
+
 export function validate(doc: Doc) {
+  return validateDocument(doc)
+}
+
+function validateDocument(doc: Doc, images?: Map<Layer, string>) {
   const ids = new Set<string>()
   function check(ok: unknown, field: string, code = 'invalid') {
     if (!ok) throw new FileIssue(code, '잘못된 디자인 속성, ' + field)
@@ -260,7 +267,7 @@ export function validate(doc: Doc) {
     for (const l of children) {
       identity(l)
       check(types.includes(l.type), '레이어 유형')
-      const defaults = make(l.type, { id: l.id })
+      const defaults = defaultKeys.get(l.type)!
       for (const key of Object.keys(l))
         check(
           Object.hasOwn(defaults, key) ||
@@ -403,22 +410,25 @@ export function validate(doc: Doc) {
           check(['contain', 'cover', 'crop'].includes(l.imageFit), 'imageFit')
         if (l.imageFocus !== undefined) check(imageFocuses.includes(l.imageFocus), 'imageFocus')
         if (l.imageZoom !== undefined) numeric(l.imageZoom, 'imageZoom', 100, 1000)
-        check(
-          typeof l.src === 'string' &&
-            (l.src === 'knot.png' ||
-              /^data:image\/(png|jpeg|webp|gif);base64,[a-zA-Z\d+/]+=*$/.test(l.src)),
-          '로컬 이미지 참조',
-          'reference',
-        )
-        if (l.src !== 'knot.png') {
-          const data = l.src!.slice(l.src!.indexOf(',') + 1)
-          const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
-          check(data.length % 4 === 0 && !data.endsWith('==='), '이미지 데이터', 'reference')
+        if (!images?.has(l) || images.get(l) !== l.src) {
           check(
-            (data.length * 3) / 4 - padding <= 10 * 1024 * 1024,
-            '이미지는 최대 10MB입니다.',
-            'image_size',
+            typeof l.src === 'string' &&
+              (l.src === 'knot.png' ||
+                /^data:image\/(png|jpeg|webp|gif);base64,[a-zA-Z\d+/]+=*$/.test(l.src)),
+            '로컬 이미지 참조',
+            'reference',
           )
+          if (l.src !== 'knot.png') {
+            const data = l.src!.slice(l.src!.indexOf(',') + 1)
+            const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
+            check(data.length % 4 === 0 && !data.endsWith('==='), '이미지 데이터', 'reference')
+            check(
+              (data.length * 3) / 4 - padding <= 10 * 1024 * 1024,
+              '이미지는 최대 10MB입니다.',
+              'image_size',
+            )
+          }
+          images?.set(l, l.src!)
         }
       }
       if (isContainer(l.type)) walk(l.children!, depth + 1, l)
@@ -451,14 +461,16 @@ export function validate(doc: Doc) {
 
 // Call only with an owned document. Existing free-positioned layers are preserved.
 export function prepare(doc: Doc) {
-  validate(doc)
+  // A layout pass changes geometry, not image bytes. Recheck replaced sources.
+  const images = new Map<Layer, string>()
+  validateDocument(doc, images)
   for (let pass = 0; pass <= 16; pass++) {
     if (doc.library !== undefined) {
       if (!doc.library) throw new FileIssue('invalid', '라이브러리를 확인하세요.')
       resolveComponents(doc)
     }
     for (const page of doc.pages) layoutPage(page)
-    validate(doc)
+    validateDocument(doc, images)
     if (!refreshSources(doc)) return doc
   }
   throw new FileIssue('invalid', '원본 레이어 연결이 순환합니다.')

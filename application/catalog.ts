@@ -38,6 +38,29 @@ export function filePath(id: string) {
   return id.startsWith('copy:') ? projectPath(null, id.slice(5)) : projectPath(id, null)
 }
 
+export function projectSummary(id: string, path: string) {
+  const info = lstatSync(path, { bigint: true })
+  const stamp = [info.dev, info.ino, info.ctimeNs, info.mtimeNs, info.size].join('/')
+  let summary = summaries.get(id)
+  if (summary?.stamp !== stamp) {
+    const { doc, revision } = readExisting(path)
+    summary = {
+      stamp,
+      row: {
+        id,
+        name: doc.name,
+        pages: doc.pages.length,
+        revision,
+        modified: Number(info.mtimeMs),
+        bytes: Number(info.size),
+        library: !!doc.library,
+      },
+    }
+    summaries.set(id, summary)
+  }
+  return summary.row
+}
+
 export function catalog(cli = false): Catalog {
   const { folders, meta } = database(false, (db) => ({
     folders: (db?.prepare('SELECT id,name FROM folders ORDER BY name').all() ?? []) as Folder[],
@@ -61,26 +84,7 @@ export function catalog(cli = false): Catalog {
       if (flags.trash) continue
     }
     try {
-      const info = lstatSync(path, { bigint: true })
-      const stamp = [info.ino, info.ctimeNs, info.size].join('/')
-      let summary = summaries.get(id)
-      if (summary?.stamp !== stamp) {
-        const { doc, revision } = readExisting(path)
-        summary = {
-          stamp,
-          row: {
-            id,
-            name: doc.name,
-            pages: doc.pages.length,
-            revision,
-            modified: Number(info.mtimeMs),
-            bytes: Number(info.size),
-            library: !!doc.library,
-          },
-        }
-        summaries.set(id, summary)
-      }
-      files.push({ ...summary.row, ...flags })
+      files.push({ ...projectSummary(id, path), ...flags })
     } catch {
       files.push({
         id,

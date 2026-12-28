@@ -121,6 +121,14 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
   const attr = interactive ? `data-layer="${id}" ${l.locked ? 'pointer-events="none"' : ''}` : ''
   return `<g ${attr} transform="${svgTransform(l)}" opacity="${l.opacity}">${defs ? '<defs>' + defs + '</defs>' : ''}${body}</g>`
 }
+export function needsKnot(layers: Layer[]): boolean {
+  return layers.some(
+    (l) =>
+      !l.hidden &&
+      ((l.type === 'image' && l.src === 'knot.png') || (l.children && needsKnot(l.children))),
+  )
+}
+
 export function needsPretendard(layers: Layer[]): boolean {
   return layers.some(
     (l) =>

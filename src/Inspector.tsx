@@ -493,11 +493,13 @@ export function Inspector({
     const value = selected[0][field]
     return selected.every((a) => a[field] === value) ? value : undefined
   }
-  const inspect = JSON.stringify(
-    multi ? selected : l,
-    (k, v) => (k === 'src' && v?.startsWith('data:') ? '(embedded image)' : v),
-    2,
-  )
+  const inspect =
+    code &&
+    JSON.stringify(
+      multi ? selected : l,
+      (k, v) => (k === 'src' && v?.startsWith('data:') ? '(embedded image)' : v),
+      2,
+    )
   const appearance = l && (
     <>
       <section className={multi ? 'multi-fields' : undefined}>

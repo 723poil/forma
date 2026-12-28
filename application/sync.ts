@@ -12,6 +12,7 @@ import {
   revision,
   write,
 } from '../store.ts'
+import { projectSummary } from './catalog.ts'
 import { mergeLibrary, normalized, type MergeRow } from '../src/merge.ts'
 import { maxBytes } from '../src/format.ts'
 import type { Doc } from '../src/model.ts'
@@ -159,7 +160,7 @@ export function projects(target: string) {
           ? '기본 작업'
           : id === 'forma'
             ? 'Forma 디자인'
-            : readExisting(path).doc.name + ', ' + id.replace(/^copy:/, '').slice(0, 8)
+            : projectSummary(id, path).name + ', ' + id.replace(/^copy:/, '').slice(0, 8)
       return [{ id, name }]
     } catch {
       return []

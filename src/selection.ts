@@ -43,7 +43,7 @@ export function siblings(page: Page, ids: string[]) {
       throw Error('같은 부모에 속한 레이어를 선택하세요. ' + e.layer.id)
     if (e.hidden || e.locked) throw Error('숨기거나 잠긴 레이어입니다. ' + e.layer.id)
   }
-  return { parent: selected[0].parent, layers: selected.map((e) => e.layer) }
+  return { parent: selected[0].parent, layers: selected.map((e) => e.layer), selected }
 }
 
 function reparent(layer: Layer, x: number, y: number) {
@@ -143,10 +143,14 @@ function moveBlock(parent: Layer, layers: Layer[], dx: number, dy: number) {
   parent.children = parent.children!.map((l) => (inFlow(l) ? remaining[i++] : l))
 }
 
+export function hasLockedChild(layer: Layer): boolean {
+  return layer.children?.some((child) => child.locked || hasLockedChild(child)) ?? false
+}
+
 export function editSelection(
   page: Page,
   item: Operation,
-  editOne: (page: Page, item: Operation) => string,
+  editOne: (page: Page, item: Operation, entry: Entry) => string,
 ) {
   const { op, ids, dx, dy, newIds } = item
   const fields: Record<string, string[]> = {
@@ -163,7 +167,7 @@ export function editSelection(
     Object.keys(item).some((k) => !['op', 'ids', 'page', ...fields[op]].includes(k))
   )
     throw Error('다중 편집 작업을 확인하세요.')
-  const { parent, layers } = siblings(page, ids!)
+  const { parent, layers, selected } = siblings(page, ids!)
   if (layers.length < 2) throw Error('레이어를 두 개 이상 선택하세요.')
   if (op === 'boolean') {
     if (!item.mode) throw Error('도형 연산을 지정하세요.')
@@ -213,10 +217,15 @@ export function editSelection(
       if (!layers.every(inFlow)) throw Error('자동 배치와 절대 위치 항목을 따로 이동하세요.')
       moveBlock(parent, layers, dx, dy)
     } else for (const layer of layers) patchLayer(layer, { x: layer.x + dx, y: layer.y + dy }, parent)
+  } else if (op === 'remove') {
+    if (layers.some(hasLockedChild)) throw Error('잠긴 자식 레이어가 있습니다.')
+    const removed = new Set(layers)
+    parent.children = parent.children!.filter((child) => !removed.has(child))
   } else {
     if (op === 'set' && Object.hasOwn(item.props ?? {}, 'children'))
       throw Error('여러 레이어의 자식을 교체할 수 없습니다.')
-    for (const layer of layers) {
+    for (const entry of selected) {
+      const { layer } = entry
       const props = item.props
       if (op === 'set' && props && typeof props === 'object' && !Array.isArray(props)) {
         const patch = { ...props }
@@ -224,8 +233,8 @@ export function editSelection(
           patch.widthMode = 'fixed'
         if (layer.heightMode && props.h !== undefined && props.heightMode === undefined)
           patch.heightMode = 'fixed'
-        editOne(page, { op, id: layer.id, props: patch })
-      } else editOne(page, { op, id: layer.id, props })
+        editOne(page, { op, id: layer.id, props: patch }, entry)
+      } else editOne(page, { op, id: layer.id, props }, entry)
     }
   }
   return layers.map((l) => l.id)

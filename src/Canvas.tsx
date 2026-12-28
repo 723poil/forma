@@ -14,7 +14,6 @@ import {
   bounds,
   make,
   names,
-  entries,
   type Layer,
   type Page,
   type Box,
@@ -67,6 +66,7 @@ type Drag = {
   point?: { clientX: number; clientY: number; shiftKey: boolean; target: EventTarget }
 }
 type Props = {
+  all: Entry[]
   nodeId: string
   editPath: (id: string) => void
   stopPath: () => void
@@ -101,6 +101,7 @@ const LayerGroup = memo(
 )
 
 export function Canvas({
+  all,
   nodeId,
   editPath,
   stopPath,
@@ -140,7 +141,6 @@ export function Canvas({
   const [hover, setHover] = useState('')
   const [region, setRegion] = useState<{ box: Box; ids: string[] }>()
   const [draft, setDraft] = useState<Layer>()
-  const all = useMemo(() => entries(page), [page])
   const svg = useMemo(() => {
     const groups = []
     for (let i = 0; i < page.children.length; i += 32) {
@@ -148,7 +148,7 @@ export function Canvas({
     }
     return groups
   }, [page])
-  const find = (id?: string) => all.find((e) => e.layer.id === id)
+  const find = (id?: string) => (id ? all.find((e) => e.layer.id === id) : undefined)
   const selected = sel ? [sel, ...others] : []
   const pathEntry =
     nodeId &&
@@ -436,8 +436,9 @@ export function Canvas({
       window.removeEventListener('blur', blur)
     }
   })
-  const outlined = region
-    ? all.filter((e) => region.ids.includes(e.layer.id))
+  const regionIds = region && new Set(region.ids)
+  const outlined = regionIds
+    ? all.filter((e) => regionIds.has(e.layer.id))
     : others.length
       ? selected
       : []

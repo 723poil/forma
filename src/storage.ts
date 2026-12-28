@@ -154,6 +154,9 @@ export function useStorage(
   }, [error])
   return {
     doc,
+    committedDoc: current.current,
+    // changeLibrary and mergeLibrary already prepare their own independent copy.
+    commitLibrary: (next: Doc) => record(next, true),
     commit,
     preview,
     execute,

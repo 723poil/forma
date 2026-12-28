@@ -1,7 +1,7 @@
 import { type BooleanMode } from './boolean.ts'
 import { nodePatch, type Contour } from './pathNodes.ts'
 import { transfer } from './tree.ts'
-import { editSelection, siblings, ungroup } from './selection.ts'
+import { editSelection, siblings, ungroup, hasLockedChild } from './selection.ts'
 import {
   active,
   inFlow,
@@ -15,6 +15,7 @@ import {
 } from './layout.ts'
 import {
   type Page,
+  type Entry,
   bounds,
   cloneLayer,
   entries,
@@ -61,6 +62,10 @@ export function operationError(index: number, item: Operation, message: string) 
   })
 }
 
+function containsLayer(parent: Page | Layer, id: string): boolean {
+  return parent.children?.some((layer) => layer.id === id || containsLayer(layer, id)) ?? false
+}
+
 export function apply(doc: Doc, ops: Operation[], guard?: (before: Doc, after: Doc) => void) {
   if (!Array.isArray(ops) || !ops.length) throw Error('작업 배열이 필요합니다.')
   const next = structuredClone(doc)
@@ -83,7 +88,7 @@ export function apply(doc: Doc, ops: Operation[], guard?: (before: Doc, after: D
             ? next.pages.find((p) => p.id === page)
             : key === undefined
               ? next.pages[0]
-              : next.pages.find((p) => entries(p).some((e) => e.layer.id === key))
+              : next.pages.find((p) => containsLayer(p, key))
         if (!target)
           throw Error(
             page !== undefined
@@ -120,7 +125,7 @@ export function editPage(target: Page, item: Operation): string[] {
   return [editLayer(target, item)]
 }
 
-function editLayer(target: Page, item: Operation) {
+function editLayer(target: Page, item: Operation, selected?: Entry) {
   const { op, id, parent, type, props = {} } = item
   if (
     !props ||
@@ -131,10 +136,12 @@ function editLayer(target: Page, item: Operation) {
     )
   )
     throw Error('속성을 확인하세요.')
-  const all = entries(target)
+  // Multi-set already checked all selected siblings and cannot replace children.
+  const all = selected || (op === 'add' && parent === undefined) ? [] : entries(target)
   const patch = structuredClone(props) as Partial<Layer> & { nodes?: Contour[] }
   if (Object.hasOwn(patch, 'nodes')) {
-    const source = op === 'set' ? all.find((e) => e.layer.id === id)?.layer : undefined
+    const source =
+      op === 'set' ? (selected?.layer ?? all.find((e) => e.layer.id === id)?.layer) : undefined
     if (
       (op !== 'add' && op !== 'set') ||
       (op === 'add' ? type : source?.type) !== 'path' ||
@@ -174,7 +181,7 @@ function editLayer(target: Page, item: Operation) {
     if (Object.keys(item).some((k) => !['op', 'id', 'page', ...fields].includes(k)))
       throw Error('작업 인자를 확인하세요.')
   }
-  const entry = all.find((e) => e.layer.id === id)
+  const entry = selected ?? all.find((e) => e.layer.id === id)
   if (!entry) throw Error('레이어를 찾을 수 없습니다. ' + id)
   const { layer, parent: owner } = entry
   const unlockOnly =
@@ -185,18 +192,13 @@ function editLayer(target: Page, item: Operation) {
     !all.some((e) => e.layer === owner && e.locked)
   if (entry.locked && !unlockOnly) throw Error('잠긴 레이어입니다.')
   const siblings = owner.children!
-  const index = siblings.indexOf(layer)
-  if (
-    (op === 'remove' || (op === 'set' && 'children' in patch)) &&
-    layer.children &&
-    entries({ id: layer.id, name: layer.name, children: layer.children }).some((e) => e.locked)
-  )
+  if ((op === 'remove' || (op === 'set' && 'children' in patch)) && hasLockedChild(layer))
     throw Error('잠긴 자식 레이어가 있습니다.')
   if (op === 'set') {
     if (patch.fill !== undefined && patch.fills === undefined) delete layer.fills
     if (patch.radius !== undefined && patch.corners === undefined) delete layer.corners
     patchLayer(layer, patch, owner)
-  } else if (op === 'remove') siblings.splice(index, 1)
+  } else if (op === 'remove') siblings.splice(siblings.indexOf(layer), 1)
   else if (op === 'move') {
     const { dx, dy } = item
     if (typeof dx !== 'number' || typeof dy !== 'number' || !Number.isFinite(dx) || !Number.isFinite(dy))
@@ -205,6 +207,7 @@ function editLayer(target: Page, item: Operation) {
     else patchLayer(layer, { x: layer.x + dx, y: layer.y + dy }, owner)
   } else if (op === 'reorder') {
     if (item.delta !== 1 && item.delta !== -1) throw Error('순서 변경은 1 또는 -1입니다.')
+    const index = siblings.indexOf(layer)
     siblings.splice(index, 1)
     siblings.splice(Math.max(0, index + item.delta), 0, layer)
   } else if (op === 'duplicate') {

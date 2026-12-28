@@ -140,6 +140,9 @@ export function protectLibrary(file: string, before: Doc, after: Doc, library = 
       .sort()
   if (JSON.stringify(refs(before)) !== JSON.stringify(refs(after)))
     throw Error('라이브러리 변경 권한이 필요합니다.')
+  // Project colors are defined entirely in the already compared library.
+  // Only the editor theme also derives colors from page swatches.
+  if (before.library.scope === 'project') return
   const a = describeLibrary(before)
   const b = describeLibrary(after)
   if (JSON.stringify(a.tokens) !== JSON.stringify(b.tokens))

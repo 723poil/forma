@@ -1,9 +1,16 @@
 import { clearPins } from './layout.ts'
-import { make, uid, entries, type Layer } from './model.ts'
+import { make, uid, type Layer } from './model.ts'
 import type { Component, IconSlot } from '../packages/design-system/catalog.ts'
 
 export function treeLayers(root: Layer) {
-  return entries({ id: 'page', name: '페이지', children: [root] }).map((e) => e.layer)
+  // Tree operations need document order, not the world transforms of each node.
+  const nodes: Layer[] = []
+  function visit(layer: Layer) {
+    nodes.push(layer)
+    layer.children?.forEach(visit)
+  }
+  visit(root)
+  return nodes
 }
 
 // Keep local coordinates below the root. Top-level pins belong to the source parent.

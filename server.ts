@@ -1,3 +1,4 @@
+import { createRefreshReader } from './application/refresh.ts'
 import { catalog, organize } from './application/catalog.ts'
 import { historyAction, listHistory } from './application/history.ts'
 import { listProjects, startProject, createProject, currentProject } from './application/projects.ts'
@@ -32,6 +33,8 @@ const assets: Record<string, string> = {
   'inter.woff2': 'font/woff2',
   'space-grotesk.woff2': 'font/woff2',
 }
+const refresh = createRefreshReader()
+let theme: { revision: string; css: string } | undefined
 const watched = new Set([file, base, designFile, ...linkedCopies()])
 setInterval(() => {
   for (const target of watched) {
@@ -93,7 +96,9 @@ const server = createServer(async (req, res) => {
       // Atomic saves replace the inode. Watch the directory, not the old file.
       try {
         const watcher = watch(dirname(target), (_event, changed) => {
-          if (changed !== name || timer) return
+          if (changed !== name) return
+          refresh.invalidate(target)
+          if (timer) return
           timer = setTimeout(() => {
             timer = undefined
             if (!res.writableNeedDrain) res.write('data: changed\n\n')
@@ -118,11 +123,11 @@ const server = createServer(async (req, res) => {
     } else if (key === 'api/projects' && req.method === 'GET') {
       send(listProjects())
     } else if (key === 'api/document' && req.method === 'GET') {
-      if (req.headers['if-none-match'] && req.headers['if-none-match'] === api.revision()) {
+      const state = refresh.read(target, req.headers['if-none-match'])
+      if (!state) {
         res.writeHead(304).end()
         return
       }
-      const state = api.inspect()
       if (state.doc) watched.add(target)
       const filename = basename(target)
       if (state.error) {
@@ -164,7 +169,10 @@ const server = createServer(async (req, res) => {
     } else if (key === 'api/theme.css' && req.method === 'GET') {
       res.setHeader('Content-Type', 'text/css')
       try {
-        res.end(themeCSS(design(designFile).read().doc))
+        const state = refresh.read(designFile, theme?.revision)
+        if (state?.error) throw state.error
+        if (state) theme = { revision: state.revision, css: themeCSS(state.doc!) }
+        res.end(theme?.css ?? '')
       } catch {
         // A damaged project must not disable the editor or recovery.
         res.end('')

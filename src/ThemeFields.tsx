@@ -30,17 +30,18 @@ const modes = [
 type Draft = { id: string; style: SharedStyle; create: boolean }
 
 export function ThemeFields({
+  library,
   doc,
   layer,
   save,
 }: {
+  library: ReturnType<typeof describeLibrary>
   doc: Doc
   layer: Layer
   save: (next: Doc) => void
 }) {
   const [draft, setDraft] = useState<Draft>()
   const [error, fail] = useState('')
-  const library = useMemo(() => describeLibrary(doc), [doc])
   const { styles, styleUses, tokens } = library
   const info = useMemo(() => layerTheme(doc, layer.id, library), [doc, layer.id, library])
   const allowed = bindable(layer)

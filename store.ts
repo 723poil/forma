@@ -76,10 +76,20 @@ export function revision(path = file) {
   return snapshot(path).revision
 }
 
+// Keep only the most recently verified content digest, never a mutable document.
+let validatedRevision: string | undefined
+
 export function inspect(path: string) {
+  return inspectIfChanged(path)!
+}
+
+export function inspectIfChanged(path: string, expected?: string) {
   const { raw, revision } = snapshot(path)
+  if (revision === expected) return undefined
   try {
-    return { doc: parseDocument(raw), revision }
+    const doc = parseDocument(raw)
+    validatedRevision = revision
+    return { doc, revision }
   } catch (error) {
     if (!(error instanceof FileIssue)) throw error
     return { error, revision }
@@ -169,7 +179,7 @@ export function write(
     writeFileSync(fd, data)
     fsyncSync(fd)
     let backup
-    if (previous) {
+    if (previous && (restore || previous.revision !== validatedRevision)) {
       try {
         parseDocument(previous.raw)
       } catch (error) {
@@ -200,6 +210,8 @@ export function write(
     } else {
       linkSync(path + '.lock.tmp', path)
     }
+    // These exact bytes came from serialize(prepare(doc)) above.
+    validatedRevision = writtenRevision
     return { doc, revision: writtenRevision, backup, prior }
   })
 }

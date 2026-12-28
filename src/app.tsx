@@ -79,7 +79,7 @@ import { active, clearPins, enableLayout } from './layout.ts'
 import { wrapSelection, copyForPage, previewFrame, type Operation } from './ops.ts'
 import './style.css'
 import { LibraryPanel } from './LibraryPanel.tsx'
-import { themeCSS } from './library.ts'
+import { describeLibrary, themeCSS } from './library.ts'
 
 const tools = {
   select: [MousePointer2, '선택', 'V'],
@@ -145,6 +145,8 @@ function App({ initial }: { initial: State }) {
   }
   const {
     doc,
+    committedDoc,
+    commitLibrary,
     revision,
     preview: previewEdit,
     execute,
@@ -176,7 +178,11 @@ function App({ initial }: { initial: State }) {
   const sel = all.find((e) => e.layer.id === id),
     l = sel?.layer
   const members = new Set(extra)
-  const selected = all.filter((e) => e === sel || (members.has(e.layer.id) && e.parent === sel?.parent))
+  const selected = !sel
+    ? []
+    : !members.size
+      ? [sel]
+      : all.filter((e) => e === sel || (members.has(e.layer.id) && e.parent === sel.parent))
   const others = selected.filter((e) => e !== sel)
   const ids = selected.map((e) => e.layer.id)
   const multi = others.length > 0
@@ -239,7 +245,7 @@ function App({ initial }: { initial: State }) {
     upload = useRef<HTMLInputElement>(null),
     replacing = useRef(false)
   const copied = useRef<Layer | null>(null)
-  const visible = page.children.filter((a) => !a.hidden)
+  const visible = useMemo(() => page.children.filter((a) => !a.hidden), [page])
   const first = visible.find((a) => a.type === 'frame')
   let ancestor = sel
   while (ancestor && ancestor.layer.type !== 'frame') {
@@ -796,7 +802,7 @@ function App({ initial }: { initial: State }) {
         key={a.id}
         {...drag.events(a)}
         className={
-          (id === a.id || extra.includes(a.id) ? 'selected ' : '') +
+          (id === a.id || members.has(a.id) ? 'selected ' : '') +
           (a.hidden ? 'muted ' : '') +
           (a.type === 'frame' ? 'bold' : '')
         }
@@ -886,6 +892,11 @@ function App({ initial }: { initial: State }) {
         : '',
     [doc, initial.project],
   )
+  // Selection and drag previews don't change the committed library references.
+  const projectIndex = useMemo(
+    () => (committedDoc.library?.scope === 'project' ? describeLibrary(committedDoc) : undefined),
+    [committedDoc],
+  )
   const linkedFrame = l?.component
     ? l
     : sel && 'component' in sel.parent && sel.parent.component
@@ -893,7 +904,14 @@ function App({ initial }: { initial: State }) {
       : undefined
   const canThemeExport =
     !multi && sel && !sel.hidden && sel.layer.type === 'frame' && doc.library?.scope === 'project'
-  const output = multi ? selected.map(forExport) : sel && !sel.hidden ? [forExport(sel)] : visible
+  const output =
+    modal !== 'export'
+      ? []
+      : multi
+        ? selected.map(forExport)
+        : sel && !sel.hidden
+          ? [forExport(sel)]
+          : visible
   const outputBox = modal === 'export' ? exportBounds(output, extent) : undefined
   const outputSize =
     outputBox &&
@@ -1240,6 +1258,7 @@ function App({ initial }: { initial: State }) {
           }}
         >
           <Canvas
+            all={all}
             page={page}
             nodeId={nodeId}
             editPath={editPath}
@@ -1323,8 +1342,14 @@ function App({ initial }: { initial: State }) {
           <Inspector
             themeFields={
               l &&
-              doc.library?.scope === 'project' && (
-                <ThemeFields key={'theme-' + l.id} layer={l} doc={doc} save={(next) => commit(next)} />
+              projectIndex && (
+                <ThemeFields
+                  library={projectIndex}
+                  key={'theme-' + l.id}
+                  layer={l}
+                  doc={committedDoc}
+                  save={commitLibrary}
+                />
               )
             }
             entry={sel}
@@ -1404,6 +1429,7 @@ function App({ initial }: { initial: State }) {
               />
             ) : modal === 'library' ? (
               <LibraryPanel
+                index={projectIndex}
                 revision={revision}
                 refresh={refresh}
                 doc={doc}
@@ -1420,7 +1446,7 @@ function App({ initial }: { initial: State }) {
                   setModal('')
                 }}
                 save={(next, inserted) => {
-                  commit(next)
+                  commitLibrary(next)
                   if (inserted) {
                     const current = next.pages.find((p) => p.id === page.id)!
                     select(inserted)

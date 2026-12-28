@@ -1,7 +1,7 @@
 import { LibrarySync } from './LibrarySync.tsx'
 import { LibraryTools } from './LibraryTools.tsx'
 import { IconFields } from './InteractionFields.tsx'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { memo, useMemo, useState, type CSSProperties } from 'react'
 import { Boxes, Copy, Plus, Unlink, Trash2 } from 'lucide-react'
 import {
   Button,
@@ -32,7 +32,14 @@ import {
 } from '../packages/design-system/catalog.ts'
 import { ComponentFields, propNames } from './ComponentFields.tsx'
 import { draw } from './render.ts'
-import { inheritedVariant, bindable, changeLibrary, describeLibrary, type LibraryOp } from './library.ts'
+import {
+  inheritedVariant,
+  bindable,
+  changeLibrary,
+  previewComponent,
+  describeLibrary,
+  type LibraryOp,
+} from './library.ts'
 import { uid, type Doc, type Layer } from './model.ts'
 import './library.css'
 
@@ -199,7 +206,7 @@ function ComponentPreview({
   )
 }
 
-function TreePreview({
+const TreePreview = memo(function TreePreview({
   id,
   item,
   variant,
@@ -217,26 +224,8 @@ function TreePreview({
   mode: 'light' | 'dark'
 }) {
   try {
-    let key = id || 'preview'
-    while (!id && components[key]) key += 'x'
     const definitions = Object.fromEntries(Object.entries(tokens).map(([k, { alias, ...t }]) => [k, t]))
-    const preview = changeLibrary(
-      {
-        name: '미리보기',
-        version: 1,
-        pages: [{ id: 'preview', name: '미리보기', children: [] }],
-        library: {
-          scope: 'project',
-          version: 1,
-          mode,
-          tokens: definitions,
-          styles,
-          components: { ...components, [key]: item },
-        },
-      },
-      [{ op: 'insert', id: 'example', page: 'preview', component: key, variant: variant || undefined }],
-    )
-    const frame = preview.pages[0].children[0]
+    const frame = previewComponent(id, item, variant, { mode, tokens: definitions, styles, components })
     return (
       <svg
         aria-label="컴포넌트 미리보기"
@@ -249,9 +238,10 @@ function TreePreview({
   } catch (e) {
     return <small>{(e as Error).message}</small>
   }
-}
+})
 
 export function LibraryPanel({
+  index,
   revision,
   refresh,
   doc,
@@ -262,6 +252,7 @@ export function LibraryPanel({
   error,
   goTo,
 }: {
+  index?: ReturnType<typeof describeLibrary>
   revision: string
   refresh: () => Promise<void>
   goTo: (id: string) => void
@@ -273,8 +264,8 @@ export function LibraryPanel({
   error: string
 }) {
   const { tokens, components, uses, instances, parents, scope, mode } = useMemo(
-    () => describeLibrary(doc),
-    [doc],
+    () => index ?? describeLibrary(doc),
+    [index, doc],
   )
   const [tool, setTool] = useState(0)
   const tools = (

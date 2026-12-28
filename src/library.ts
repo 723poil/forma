@@ -194,7 +194,10 @@ function validateComponents(
       const nodes = treeLayers(c.tree)
       check(nodes.length <= 4096, '등록 가능한 레이어 수는 4096개입니다.')
       for (const node of nodes) if (node.component) refs.push(node.component)
-      resolveStyles(structuredClone(probe), tokens, components)
+      // Only the probe's layers are mutated. Cloning its library here copies
+      // every component tree once for each definition in the project.
+      probe.pages[0].children = [structuredClone(c.tree)]
+      resolveStyles(probe, tokens, components)
     }
     dependencies.set(key, refs)
   }
@@ -883,6 +886,40 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
   }
   reconcile(next, doc, fresh)
   return prepare(next)
+}
+
+// Preview drafts can point at trees and nested parts anywhere in the library.
+// Keep only that dependency graph, including back edges for cycle validation.
+export function previewComponent(
+  id: string,
+  item: Component,
+  variant: string,
+  library: Pick<Library, 'components' | 'tokens' | 'styles' | 'mode'>,
+) {
+  let key = id || 'preview'
+  while (!id && Object.hasOwn(library.components, key)) key += 'x'
+  const components: Library['components'] = Object.create(null)
+  const pending = [key]
+  while (pending.length) {
+    const name = pending.pop()!
+    if (Object.hasOwn(components, name)) continue
+    const definition = name === key ? item : library.components[name]
+    check(validId(name) && definition, '컴포넌트 ' + name)
+    components[name] = definition
+    for (const part of definition.parts ?? []) pending.push(part.component)
+    if (definition.tree)
+      for (const node of treeLayers(definition.tree)) if (node.component) pending.push(node.component)
+  }
+  const preview = changeLibrary(
+    {
+      name: '미리보기',
+      version: 1,
+      pages: [{ id: 'preview', name: '미리보기', children: [] }],
+      library: { ...library, version: 1, scope: 'project', components },
+    },
+    [{ op: 'insert', id: 'example', page: 'preview', component: key, variant: variant || undefined }],
+  )
+  return preview.pages[0].children[0]
 }
 
 export function describeLibrary(doc: Doc) {

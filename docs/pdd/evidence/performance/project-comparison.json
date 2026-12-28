@@ -1,0 +1,612 @@
+{
+  "before": {
+    "chrome": "159.0.8154.113",
+    "node": "v24.24.0",
+    "rounds": 10,
+    "libraryCopy": {
+      "bytes": 4522603,
+      "readMs": 1157,
+      "describeMs": 1028,
+      "layers": 8604,
+      "components": 307,
+      "chrome": "159.0.8154.113",
+      "open": [
+        913
+      ],
+      "tab": [
+        1867
+      ],
+      "select": [
+        1850,
+        1900,
+        1866,
+        1851,
+        1867
+      ],
+      "search": [
+        1850,
+        1850,
+        1867
+      ],
+      "documentResponses": [
+        304,
+        304,
+        304,
+        304,
+        304,
+        304,
+        304,
+        304,
+        304
+      ]
+    },
+    "libraryFixture": {
+      "bytes": 1739962,
+      "readMs": 1174,
+      "describeMs": 1156,
+      "layers": 3991,
+      "components": 307,
+      "chrome": "159.0.8154.113",
+      "open": [
+        966
+      ],
+      "tab": [
+        2000
+      ],
+      "select": [
+        1984,
+        2000,
+        1982,
+        1967,
+        1984
+      ],
+      "search": [
+        1983,
+        2001,
+        2000
+      ],
+      "documentResponses": [
+        304,
+        304,
+        304,
+        304,
+        304,
+        304,
+        304,
+        304,
+        304
+      ]
+    },
+    "bulk": {
+      "set": {
+        "medianMs": 122.175,
+        "hash": "6bbdcc7d539d41f38500474588de2011125bc046e93d17142e3bcb64f5d6fa55"
+      },
+      "remove": {
+        "medianMs": 99.65,
+        "hash": "cb4690d3935cdec720dab8c8f0f192447dbe940de3ca19d6f096b28101277082"
+      },
+      "export": {
+        "medianMs": 1.413,
+        "hash": "d18e59640c7a5118892432610eb90ba21d963657748b2983da1417bba179be30"
+      }
+    },
+    "documents": {
+      "100": {
+        "bytes": 36752,
+        "initial": {
+          "doc": "abce98ecf1e6f9ebd9c91356b14e8c9b059b7f0ca0ef7f6cea0d88342b4150f4",
+          "coordinates": "e375c27e568ac5b4126a6a7bd574965688ba0f8f994f2c358d1f7d490fd9ab72",
+          "svg": "5a47d502c5893301596a71aa3d84c2942c2b15781cbd87aca1162fcfd2fdfe35"
+        },
+        "final": {
+          "doc": "378b2dfe5bc94508e261af3c065fe08673dd960ce43f1a9d94a09c33d653ffc9",
+          "coordinates": "2b2bc0f2d75df0aa07b1c1e45de1f2cd72b4969ee6e94738ca95deadd426fb02",
+          "svg": "54f85a82a4d19ceb8b9f154aba69084f4a6f3782ca0bb11c6403769e6fed423a"
+        },
+        "metrics": {
+          "open": {
+            "median": 75.1,
+            "p95": 81.8
+          },
+          "pan": {
+            "median": 47.8,
+            "p95": 50.1
+          },
+          "drag": {
+            "median": 31.25,
+            "p95": 32.4
+          },
+          "save": {
+            "median": 15.8,
+            "p95": 16.5
+          },
+          "cli": {
+            "median": 148.45,
+            "p95": 149.3
+          },
+          "clone": {
+            "median": 0.07,
+            "p95": 0.074
+          },
+          "prepare": {
+            "median": 0.403,
+            "p95": 0.431
+          },
+          "svg": {
+            "median": 0.036,
+            "p95": 0.037
+          },
+          "read": {
+            "median": 0.018,
+            "p95": 0.03
+          },
+          "revision": {
+            "median": 0.013,
+            "p95": 0.014
+          }
+        }
+      },
+      "1000": {
+        "bytes": 369955,
+        "initial": {
+          "doc": "74f982c9da97675c2fa454cd892d0a3c8bb4f31a9ea54bddd893da0de5c193e9",
+          "coordinates": "7f0e7a2469a93ec44dea4b4765fc24106a7e02382e9b7fedda91f02ede946f4f",
+          "svg": "492ff2c9c0d56ca292ee2185151b0ec8d73882bd0c8203e67889545c1c3b1461"
+        },
+        "final": {
+          "doc": "4ac892a280033858d11316d32b348a7688bfa878790a7468d9b1778f1c254220",
+          "coordinates": "a23b8e83aaab9f750892eebe1064b0f3150e726f047e421c56e2455f5e232f0e",
+          "svg": "bc0b0f217b3268870f5a737fcc5ac5dc076afcf4d8c8724bbb939beaf3faae93"
+        },
+        "metrics": {
+          "open": {
+            "median": 82.3,
+            "p95": 85.5
+          },
+          "pan": {
+            "median": 47.85,
+            "p95": 50
+          },
+          "drag": {
+            "median": 31.65,
+            "p95": 32.4
+          },
+          "save": {
+            "median": 29.7,
+            "p95": 31.2
+          },
+          "cli": {
+            "median": 207.85,
+            "p95": 215.5
+          },
+          "clone": {
+            "median": 0.713,
+            "p95": 0.767
+          },
+          "prepare": {
+            "median": 1.767,
+            "p95": 2.534
+          },
+          "svg": {
+            "median": 0.302,
+            "p95": 0.321
+          },
+          "read": {
+            "median": 0.089,
+            "p95": 0.109
+          },
+          "revision": {
+            "median": 0.136,
+            "p95": 0.149
+          }
+        }
+      },
+      "5000": {
+        "bytes": 1861075,
+        "initial": {
+          "doc": "73090b87b81b10edea065be267f039864edbc03da3bdb2cb6c7cd3fca739f8cf",
+          "coordinates": "2f4331158f4f4f63be2d71d483c629255ab4e968416f0fbda6ddf13789a16062",
+          "svg": "c7ca4c2390770f67c33fab2b329fac48552902ef1641e4e0f569f8900cb938d4"
+        },
+        "final": {
+          "doc": "e7c5614603387e68d2f3203c6261885cc63a53de675435d2f518a825232ccac0",
+          "coordinates": "bcd0dd091fb2aad117c949365b1cb00a07b5a5e05c124c705b4134b824f081f4",
+          "svg": "9d4f15cacb14c0b3eb89bfc283b74d88fe4a6cbbd61bfba3f069b33427c806fc"
+        },
+        "metrics": {
+          "open": {
+            "median": 121.8,
+            "p95": 126.8
+          },
+          "pan": {
+            "median": 46.75,
+            "p95": 50.8
+          },
+          "drag": {
+            "median": 30.25,
+            "p95": 30.6
+          },
+          "save": {
+            "median": 83.05,
+            "p95": 90.8
+          },
+          "cli": {
+            "median": 280.55,
+            "p95": 297.3
+          },
+          "clone": {
+            "median": 3.431,
+            "p95": 4.016
+          },
+          "prepare": {
+            "median": 7.244,
+            "p95": 7.762
+          },
+          "svg": {
+            "median": 1.233,
+            "p95": 1.665
+          },
+          "read": {
+            "median": 0.2,
+            "p95": 0.221
+          },
+          "revision": {
+            "median": 0.614,
+            "p95": 0.693
+          }
+        }
+      },
+      "1000-image": {
+        "bytes": 2223358,
+        "initial": {
+          "doc": "bd0e43bdc18706fd029f2975fd8da1535c407ae60a72be0f4341e474852493fc",
+          "coordinates": "7f0e7a2469a93ec44dea4b4765fc24106a7e02382e9b7fedda91f02ede946f4f",
+          "svg": "27eb34158fe78d6f7dfe7590045e40b74e4c9dc9d24fc87f107d6620083da572"
+        },
+        "final": {
+          "doc": "f2304d8d99a6ac90b1ac3cc9abd6fa222f28ef91c740d59f28a1f0180b3e2581",
+          "coordinates": "a23b8e83aaab9f750892eebe1064b0f3150e726f047e421c56e2455f5e232f0e",
+          "svg": "e9c34c57a535f8213931db15c5d3c1642ee00610ea83e4b92c473528c2835f52"
+        },
+        "metrics": {
+          "open": {
+            "median": 119.95,
+            "p95": 122.7
+          },
+          "pan": {
+            "median": 37.6,
+            "p95": 42.6
+          },
+          "drag": {
+            "median": 31.8,
+            "p95": 32.8
+          },
+          "save": {
+            "median": 103.85,
+            "p95": 110.2
+          },
+          "cli": {
+            "median": 292.2,
+            "p95": 296
+          },
+          "clone": {
+            "median": 0.982,
+            "p95": 1.153
+          },
+          "prepare": {
+            "median": 16.002,
+            "p95": 16.771
+          },
+          "svg": {
+            "median": 0.528,
+            "p95": 0.621
+          },
+          "read": {
+            "median": 0.239,
+            "p95": 0.291
+          },
+          "revision": {
+            "median": 0.746,
+            "p95": 0.848
+          }
+        }
+      }
+    }
+  },
+  "after": {
+    "chrome": "159.0.8154.113",
+    "node": "v24.24.0",
+    "rounds": 10,
+    "libraryCopy": {
+      "bytes": 4522603,
+      "readMs": 155,
+      "describeMs": 23,
+      "layers": 8604,
+      "components": 307,
+      "chrome": "159.0.8154.113",
+      "open": [
+        33
+      ],
+      "tab": [
+        33
+      ],
+      "select": [
+        33,
+        33,
+        33,
+        34,
+        34
+      ],
+      "search": [
+        33,
+        34,
+        33
+      ],
+      "documentResponses": []
+    },
+    "libraryFixture": {
+      "bytes": 1739962,
+      "readMs": 35,
+      "describeMs": 13,
+      "layers": 3991,
+      "components": 307,
+      "chrome": "159.0.8154.113",
+      "open": [
+        41
+      ],
+      "tab": [
+        33
+      ],
+      "select": [
+        34,
+        33,
+        33,
+        33,
+        34
+      ],
+      "search": [
+        33,
+        33,
+        34
+      ],
+      "documentResponses": []
+    },
+    "bulk": {
+      "set": {
+        "medianMs": 8.11,
+        "hash": "6bbdcc7d539d41f38500474588de2011125bc046e93d17142e3bcb64f5d6fa55"
+      },
+      "remove": {
+        "medianMs": 4.759,
+        "hash": "cb4690d3935cdec720dab8c8f0f192447dbe940de3ca19d6f096b28101277082"
+      },
+      "export": {
+        "medianMs": 0.966,
+        "hash": "d18e59640c7a5118892432610eb90ba21d963657748b2983da1417bba179be30"
+      }
+    },
+    "documents": {
+      "100": {
+        "bytes": 36752,
+        "initial": {
+          "doc": "abce98ecf1e6f9ebd9c91356b14e8c9b059b7f0ca0ef7f6cea0d88342b4150f4",
+          "coordinates": "e375c27e568ac5b4126a6a7bd574965688ba0f8f994f2c358d1f7d490fd9ab72",
+          "svg": "5a47d502c5893301596a71aa3d84c2942c2b15781cbd87aca1162fcfd2fdfe35"
+        },
+        "final": {
+          "doc": "378b2dfe5bc94508e261af3c065fe08673dd960ce43f1a9d94a09c33d653ffc9",
+          "coordinates": "2b2bc0f2d75df0aa07b1c1e45de1f2cd72b4969ee6e94738ca95deadd426fb02",
+          "svg": "54f85a82a4d19ceb8b9f154aba69084f4a6f3782ca0bb11c6403769e6fed423a"
+        },
+        "metrics": {
+          "open": {
+            "median": 33.7,
+            "p95": 34.9
+          },
+          "pan": {
+            "median": 50,
+            "p95": 50.8
+          },
+          "drag": {
+            "median": 31.95,
+            "p95": 33.6
+          },
+          "save": {
+            "median": 15.45,
+            "p95": 16.6
+          },
+          "cli": {
+            "median": 135.15,
+            "p95": 149.3
+          },
+          "clone": {
+            "median": 0.068,
+            "p95": 0.071
+          },
+          "prepare": {
+            "median": 0.37,
+            "p95": 0.396
+          },
+          "svg": {
+            "median": 0.036,
+            "p95": 0.037
+          },
+          "read": {
+            "median": 0.018,
+            "p95": 0.025
+          },
+          "revision": {
+            "median": 0.013,
+            "p95": 0.014
+          }
+        }
+      },
+      "1000": {
+        "bytes": 369955,
+        "initial": {
+          "doc": "74f982c9da97675c2fa454cd892d0a3c8bb4f31a9ea54bddd893da0de5c193e9",
+          "coordinates": "7f0e7a2469a93ec44dea4b4765fc24106a7e02382e9b7fedda91f02ede946f4f",
+          "svg": "492ff2c9c0d56ca292ee2185151b0ec8d73882bd0c8203e67889545c1c3b1461"
+        },
+        "final": {
+          "doc": "4ac892a280033858d11316d32b348a7688bfa878790a7468d9b1778f1c254220",
+          "coordinates": "a23b8e83aaab9f750892eebe1064b0f3150e726f047e421c56e2455f5e232f0e",
+          "svg": "bc0b0f217b3268870f5a737fcc5ac5dc076afcf4d8c8724bbb939beaf3faae93"
+        },
+        "metrics": {
+          "open": {
+            "median": 37.85,
+            "p95": 40
+          },
+          "pan": {
+            "median": 50.2,
+            "p95": 50.6
+          },
+          "drag": {
+            "median": 32.5,
+            "p95": 33.4
+          },
+          "save": {
+            "median": 21,
+            "p95": 24.8
+          },
+          "cli": {
+            "median": 148.6,
+            "p95": 165.4
+          },
+          "clone": {
+            "median": 0.701,
+            "p95": 0.961
+          },
+          "prepare": {
+            "median": 1.637,
+            "p95": 2.058
+          },
+          "svg": {
+            "median": 0.306,
+            "p95": 0.357
+          },
+          "read": {
+            "median": 0.077,
+            "p95": 0.113
+          },
+          "revision": {
+            "median": 0.134,
+            "p95": 0.141
+          }
+        }
+      },
+      "5000": {
+        "bytes": 1861075,
+        "initial": {
+          "doc": "73090b87b81b10edea065be267f039864edbc03da3bdb2cb6c7cd3fca739f8cf",
+          "coordinates": "2f4331158f4f4f63be2d71d483c629255ab4e968416f0fbda6ddf13789a16062",
+          "svg": "c7ca4c2390770f67c33fab2b329fac48552902ef1641e4e0f569f8900cb938d4"
+        },
+        "final": {
+          "doc": "e7c5614603387e68d2f3203c6261885cc63a53de675435d2f518a825232ccac0",
+          "coordinates": "bcd0dd091fb2aad117c949365b1cb00a07b5a5e05c124c705b4134b824f081f4",
+          "svg": "9d4f15cacb14c0b3eb89bfc283b74d88fe4a6cbbd61bfba3f069b33427c806fc"
+        },
+        "metrics": {
+          "open": {
+            "median": 78.55,
+            "p95": 82.8
+          },
+          "pan": {
+            "median": 49.1,
+            "p95": 50.8
+          },
+          "drag": {
+            "median": 32.3,
+            "p95": 32.9
+          },
+          "save": {
+            "median": 65.4,
+            "p95": 68.5
+          },
+          "cli": {
+            "median": 218.45,
+            "p95": 230.6
+          },
+          "clone": {
+            "median": 3.484,
+            "p95": 3.652
+          },
+          "prepare": {
+            "median": 5.966,
+            "p95": 6.456
+          },
+          "svg": {
+            "median": 1.304,
+            "p95": 1.844
+          },
+          "read": {
+            "median": 0.205,
+            "p95": 0.234
+          },
+          "revision": {
+            "median": 0.609,
+            "p95": 0.661
+          }
+        }
+      },
+      "1000-image": {
+        "bytes": 2223358,
+        "initial": {
+          "doc": "bd0e43bdc18706fd029f2975fd8da1535c407ae60a72be0f4341e474852493fc",
+          "coordinates": "7f0e7a2469a93ec44dea4b4765fc24106a7e02382e9b7fedda91f02ede946f4f",
+          "svg": "27eb34158fe78d6f7dfe7590045e40b74e4c9dc9d24fc87f107d6620083da572"
+        },
+        "final": {
+          "doc": "f2304d8d99a6ac90b1ac3cc9abd6fa222f28ef91c740d59f28a1f0180b3e2581",
+          "coordinates": "a23b8e83aaab9f750892eebe1064b0f3150e726f047e421c56e2455f5e232f0e",
+          "svg": "e9c34c57a535f8213931db15c5d3c1642ee00610ea83e4b92c473528c2835f52"
+        },
+        "metrics": {
+          "open": {
+            "median": 68.5,
+            "p95": 70
+          },
+          "pan": {
+            "median": 40.25,
+            "p95": 42.3
+          },
+          "drag": {
+            "median": 32.95,
+            "p95": 33.3
+          },
+          "save": {
+            "median": 75.95,
+            "p95": 77.1
+          },
+          "cli": {
+            "median": 215.7,
+            "p95": 269.1
+          },
+          "clone": {
+            "median": 0.892,
+            "p95": 0.969
+          },
+          "prepare": {
+            "median": 8.302,
+            "p95": 9.273
+          },
+          "svg": {
+            "median": 0.487,
+            "p95": 0.546
+          },
+          "read": {
+            "median": 0.136,
+            "p95": 0.165
+          },
+          "revision": {
+            "median": 0.711,
+            "p95": 0.731
+          }
+        }
+      }
+    }
+  }
+}

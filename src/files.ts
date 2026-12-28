@@ -3,7 +3,7 @@ import { rasterFont } from './localFonts.ts'
 import { serialize } from './format.ts'
 import type { Extent } from './paint.ts'
 import { type Doc, type Layer } from './model.ts'
-import { svg, needsPretendard, fontCSS } from './render.ts'
+import { svg, needsKnot, needsPretendard, fontCSS } from './render.ts'
 export function download(blob: Blob, name: string) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
@@ -28,6 +28,20 @@ async function asset(file: string) {
   return response
 }
 const local = async (file: string) => dataURL(await (await asset(file)).blob())
+// Only immutable application assets are shared between exports.
+const embedded = new Map<string, string>()
+async function bundledCSS(font: string) {
+  const cached = embedded.get(font)
+  if (cached) return cached
+  const id = font.toLowerCase().replace(' ', '-')
+  const [data, license] = await Promise.all([
+    local(id + '.woff2'),
+    asset(id + '-LICENSE.txt').then((r) => r.text()),
+  ])
+  const css = fontCSS(font, data, license)
+  embedded.set(font, css)
+  return css
+}
 export async function exportImage(
   layers: Layer[],
   name: string,
@@ -35,21 +49,9 @@ export async function exportImage(
   scale: number,
   extent: Extent = 'crop',
 ) {
-  const css = await Promise.all(
-    ['Inter', 'Space Grotesk'].map(async (font) => {
-      const id = font.toLowerCase().replace(' ', '-')
-      return fontCSS(font, await local(id + '.woff2'), await (await asset(id + '-LICENSE.txt')).text())
-    }),
-  )
-  if (needsPretendard(layers)) {
-    css.push(
-      fontCSS(
-        'Pretendard',
-        await local('pretendard.woff2'),
-        await (await asset('pretendard-LICENSE.txt')).text(),
-      ),
-    )
-  }
+  const families = ['Inter', 'Space Grotesk']
+  if (needsPretendard(layers)) families.push('Pretendard')
+  const css = await Promise.all(families.map(bundledCSS))
   if (format === 'PNG') {
     const names = new Set<LocalFont>()
     function visit(layer: Layer) {
@@ -63,7 +65,12 @@ export async function exportImage(
       if (file) css.push(`@font-face{font-family:${fontAlias(name)};src:url(${await dataURL(file)})}`)
     }
   }
-  const source = svg(layers, await local('knot.png'), css.join(''), extent)
+  const source = svg(
+    layers,
+    needsKnot(layers) ? await local('knot.png') : 'knot.png',
+    css.join(''),
+    extent,
+  )
   const vector = new Blob([source], { type: 'image/svg+xml;charset=utf-8' })
   if (format === 'SVG') {
     download(vector, name + '.svg')
