@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
-import { mkdtempSync } from 'node:fs'
+import { unzipSync } from 'fflate'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawn, execFileSync } from 'node:child_process'
@@ -63,6 +64,32 @@ try {
   await layer('title').getByText('CLI update').waitFor()
   await page.getByText('Desktop — 1', { exact: true }).first().click()
   await button('내보내기').click()
+  await button('Figma').click()
+  const help = button('Figma 플러그인 도움말')
+  assert.equal(await help.getAttribute('aria-expanded'), 'false')
+  await page.setViewportSize({ width: 360, height: 350 })
+  await help.press('Enter')
+  await page.getByText(/manifest.json/).waitFor()
+  await button('전체 문서 도움말').click()
+  const dialog = page.locator('.dialog.figma')
+  assert(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await button('다른 형식 선택').scrollIntoViewIfNeeded()
+  assert(await dialog.evaluate((el) => el.scrollTop > 0))
+  await page.screenshot({ path: join(dir, 'figma-small.png') })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const archive = page.waitForEvent('download')
+  await button('플러그인 ZIP 받기').click()
+  const files = unzipSync(readFileSync(await (await archive).path()))
+  for (const name of ['manifest.json', 'main.js', 'ui.html'])
+    assert.deepEqual(Buffer.from(files[name]), readFileSync('dist/figma/' + name))
+  const design = page.waitForEvent('download')
+  await button('Figma용 JSON 저장').press('Enter')
+  const output = await design
+  assert.match(output.suggestedFilename(), /\.figma\.json$/)
+  assert.deepEqual(JSON.parse(readFileSync(await output.path(), 'utf8')), cli('get'))
+  await button('다른 형식 선택').click()
+  await page.getByLabel('파일 형식').selectOption('Figma')
+  await button('다른 형식 선택').click()
   const download = page.waitForEvent('download')
   await button('PNG 내보내기').click()
   const image = await download

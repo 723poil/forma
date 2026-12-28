@@ -24,6 +24,7 @@ if (!existsSync(file)) read()
 let port = Number(process.env.PORT || 4173)
 export let address = ''
 const assets: Record<string, string> = {
+  'forma-figma.zip': 'application/zip',
   'index.html': 'text/html',
   'app.js': 'text/javascript',
   'app.css': 'text/css',
@@ -144,6 +145,7 @@ const server = createServer(async (req, res) => {
         send({
           ...state,
           filename,
+          figmaManifest: desktopKey ? join(publicDir, 'figma/manifest.json') : undefined,
           project:
             target === designFile
               ? 'forma'

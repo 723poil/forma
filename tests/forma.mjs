@@ -186,10 +186,15 @@ try {
   const flags = page.locator('.command').filter({ hasText: '--plan 계획ID' }).locator('code span')
   assert.deepEqual(await flags.allTextContents(), ['--revision', '--plan'])
   assert(await flags.evaluateAll((items) => items.every((el) => el.getClientRects().length === 1)))
-  const warning = dialog.getByText('외부 AI에 제공한 내용은 기기 밖으로 전송될 수 있습니다.')
+  const warning = dialog.getByText(/외부 AI가 읽은 내용/)
+  assert.equal(await warning.count(), 0)
+  await button('권한 도움말').click()
   await warning.scrollIntoViewIfNeeded()
   assert(await warning.isVisible())
   await snap('cli-notice')
+  await button('권한 도움말').press('Enter')
+  assert.equal(await warning.count(), 0)
+  assert(await toggle.isChecked())
   await planExample.scrollIntoViewIfNeeded()
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {

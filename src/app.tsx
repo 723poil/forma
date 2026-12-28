@@ -1,4 +1,5 @@
 import { AuditPanel } from './AuditPanel.tsx'
+import { FigmaExport } from './FigmaExport.tsx'
 import { BatchExport } from './BatchExport.tsx'
 import { connections } from './prototype.ts'
 import { Inspection } from './InspectionPanel.tsx'
@@ -109,6 +110,7 @@ type Modal =
   | 'library'
   | 'help'
   | 'export'
+  | 'figma'
   | 'batch'
   | 'preview'
   | 'text'
@@ -943,6 +945,7 @@ function App({ initial }: { initial: State }) {
     library: '라이브러리',
     help: '키보드 단축키',
     export: '내보내기',
+    figma: 'Figma로 내보내기',
     batch: '일괄 내보내기',
     preview: '미리보기',
     name: '문서 이름 변경',
@@ -1653,6 +1656,8 @@ function App({ initial }: { initial: State }) {
                   </div>
                 ))}
               </>
+            ) : modal === 'figma' ? (
+              <FigmaExport doc={doc} manifest={initial.figmaManifest} back={() => setModal('export')} />
             ) : modal === 'batch' ? (
               <BatchExport
                 doc={doc}
@@ -1676,6 +1681,7 @@ function App({ initial }: { initial: State }) {
               <>
                 <div className="batch-actions">
                   <p>{format === 'JSON' ? doc.name + ', 전체 문서' : outputName + ', ' + outputSize}</p>
+                  <Button onClick={() => setModal('figma')}>Figma</Button>
                   <Button
                     onClick={() => {
                       setPdfOnly(false)
@@ -1690,13 +1696,14 @@ function App({ initial }: { initial: State }) {
                     aria-label="파일 형식"
                     value={format}
                     onChange={(e) => {
-                      if (e.target.value === 'PDF') {
+                      if (e.target.value === 'Figma') setModal('figma')
+                      else if (e.target.value === 'PDF') {
                         setPdfOnly(true)
                         setModal('batch')
                       } else setFormat(e.target.value)
                     }}
                   >
-                    {['PNG', 'SVG', 'JSON', 'PDF'].map((f) => (
+                    {['PNG', 'SVG', 'JSON', 'PDF', 'Figma'].map((f) => (
                       <option key={f}>{f}</option>
                     ))}
                   </Select>

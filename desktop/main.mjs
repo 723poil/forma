@@ -99,7 +99,11 @@ async function start() {
     } else if (/^https?:/.test(details.url)) return done({ cancel: true })
     done({ requestHeaders: details.requestHeaders })
   })
-  wc.setWindowOpenHandler(() => ({ action: 'deny' }))
+  wc.setWindowOpenHandler(({ url }) => {
+    if (url === origin + '/show-figma-plugin')
+      shell.showItemInFolder(join(runtime, 'dist/figma/manifest.json'))
+    return { action: 'deny' }
+  })
   wc.on('will-navigate', (event, url) => {
     if (new URL(url).origin !== origin) event.preventDefault()
   })

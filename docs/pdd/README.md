@@ -42,12 +42,12 @@
 | F30 | [SwiftUI 코드 생성](platform.md#f30) | — |
 | F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | [기본 창](evidence/desktop/editor-1440.png), [좁은 창](evidence/desktop/editor-760.png), [AI 안내 복사](evidence/desktop/ai-guide.png) |
 | F32 | [오프라인 설치, 앱에서 업데이트와 이전 버전 복구](platform.md#f32) | [업데이트 내역](evidence/desktop/update-sections.png), [설치 검사](../../desktop/check-tap.sh) |
-| F33 | [Forma 디자인 프로젝트, 공통 기능 API와 CLI 공개 설정](forma.md#f33) | — |
+| F33 | [Forma 디자인 프로젝트, 공통 기능 API와 CLI 공개 설정](forma.md#f33) | [권한 도움말](evidence/forma/cli-help.png) |
 | F34 | [편집기 토큰과 공통 컴포넌트 관리, API와 CLI](forma.md#f34) | [토큰](evidence/library/tokens.png), [컴포넌트](evidence/library/components.png), [좁은 화면](evidence/library/mobile.png) |
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](library.md#f35) | [카드](evidence/project-library/card.png), [모바일](evidence/project-library/mobile.png) |
 | F36 | [자동 전환, 아이콘 슬롯, 트리 등록과 병합](library.md#f36) | [정렬](evidence/interactions/centered.png), [아이콘](evidence/interactions/icons.png), [병합](evidence/interactions/merge.png) |
 | F37 | [원본 자동 반영과 프로젝트 동기화](library.md#f37) | [트리 등록](evidence/sync/auto.png), [연결](evidence/sync/connected.png), [모바일](evidence/sync/mobile.png) |
-| F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | [0044 파일 교환](../adr/0044-figma.md) |
+| F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | [내보내기](evidence/figma/export.png), [0044 파일 교환](../adr/0044-figma.md) |
 | F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | [0044 파일 교환](../adr/0044-figma.md) |
 | F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | [0044 파일 교환](../adr/0044-figma.md) |
 

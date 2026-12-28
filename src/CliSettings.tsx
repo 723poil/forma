@@ -1,3 +1,4 @@
+import { HelpRow } from './HelpRow.tsx'
 import { Button, IconButton, SegmentedControl, Toggle } from '../packages/design-system/index.ts'
 import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
@@ -57,7 +58,7 @@ export function CliSettings({
     setError('')
     try {
       show(await cliAccess.save({ ...saved, allowed }))
-      notify('저장했습니다. 다음 명령부터 적용됩니다.')
+      notify('저장했습니다.')
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -65,8 +66,8 @@ export function CliSettings({
     }
   }
   const guide = [
-    '이 Mac에 설치한 Forma 앱의 CLI로만 현재 문서를 작업하세요. 저장소나 별도 설치는 필요 없습니다.',
-    '아래 명령으로 권한과 사용법을 확인하세요. 모든 명령에서 환경 변수와 실행 경로를 그대로 유지하세요.',
+    '현재 문서는 Forma CLI로 편집하세요.',
+    '모든 명령에 아래 환경 변수와 실행 경로를 사용하세요.',
     command + ' tools',
     command + ' --help',
     'tools가 허용한 명령만 사용하세요. 실패하거나 권한이 부족하면 중단하고 알려 주세요.',
@@ -110,7 +111,7 @@ export function CliSettings({
     if (layer?.children)
       examples.push('layout ' + layer.id + ' --direction vertical --gap 12 --padding 16')
   }
-  if (saved?.allowed.includes('create'))
+  if (!desktop && saved?.allowed.includes('create'))
     examples.push(
       ...['auto-layout', 'login', 'size-limits', 'responsive'].map(
         (file) => 'apply examples/' + file + '.json',
@@ -131,34 +132,35 @@ export function CliSettings({
         <>
           {desktop &&
             (executable ? (
-              <>
-                <p>CLI 실행 확인 완료</p>
-                <p>매번 복사하지 않으려면 Forma → AI 도구 연결에서 Codex나 Claude Code를 선택하세요.</p>
-                <Button
-                  disabled={busy || !!changed}
-                  onClick={() =>
-                    navigator.clipboard
-                      .writeText(guide)
-                      .then(() => {
-                        setError('')
-                        copy(guide)
-                      })
-                      .catch(() =>
-                        setError('AI 안내를 복사하지 못했습니다. 클립보드 권한을 확인하세요.'),
-                      )
-                  }
-                >
-                  {copied === guide ? 'AI 안내 복사 완료' : 'AI 안내 복사'}
-                </Button>
-                <p>
-                  {changed
-                    ? '설정을 저장한 뒤 복사하세요.'
-                    : '터미널을 쓸 수 있는 AI에 붙여 넣고 작업을 요청하세요. 실행 경로와 문서 ID가 포함됩니다.'}
-                </p>
-              </>
+              <HelpRow
+                title="CLI 사용 가능"
+                action={
+                  <Button
+                    disabled={busy || !!changed}
+                    onClick={() =>
+                      navigator.clipboard
+                        .writeText(guide)
+                        .then(() => {
+                          setError('')
+                          copy(guide)
+                        })
+                        .catch(() => setError('AI 안내를 복사하지 못했습니다.'))
+                    }
+                  >
+                    {copied === guide ? 'AI 안내 복사 완료' : 'AI 안내 복사'}
+                  </Button>
+                }
+              >
+                <p>Forma → AI 도구 연결에서 Codex나 Claude Code를 선택하세요.</p>
+                <p>다른 도구에는 AI 안내를 붙여 넣으세요. 실행 경로와 문서 ID가 포함됩니다.</p>
+              </HelpRow>
             ) : (
-              <p role="alert">CLI 실행을 확인하지 못했습니다. 앱을 다시 열고 CLI를 확인하세요.</p>
+              <p role="alert">CLI 실행을 확인하지 못했습니다.</p>
             ))}
+          <HelpRow title="권한">
+            이 문서에만 적용됩니다. 외부 AI가 읽은 내용은 기기 밖으로 전송될 수 있습니다.
+          </HelpRow>
+          {desktop && changed && <p role="status">저장 후 복사할 수 있습니다.</p>}
           <fieldset disabled={busy}>
             <SegmentedControl label="명령 허용 범위">
               {(
@@ -193,16 +195,15 @@ export function CliSettings({
               설정 저장
             </Button>
           </fieldset>
-          <p role="status">
-            {notice || '이 프로젝트의 CLI 권한만 바뀝니다. 일괄 편집도 허용한 작업만 실행합니다.'}
-          </p>
-          <h3>사용할 수 있는 명령</h3>
-          <p>
-            {desktop
-              ? '앱에 포함된 명령을 터미널에서 실행하세요.'
-              : '서버를 시작한 폴더에서 같은 환경 설정으로 실행하세요.'}
-          </p>
-          <p>외부 AI에 제공한 내용은 기기 밖으로 전송될 수 있습니다.</p>
+          {notice && <p role="status">{notice}</p>}
+          {desktop ? (
+            <h3>명령어</h3>
+          ) : (
+            <HelpRow title="명령어">
+              서버를 시작한 폴더에서 같은 환경 설정으로 실행하세요.
+              {saved.allowed.includes('create') && ' 예제는 문서당 한 번만 실행하세요.'}
+            </HelpRow>
+          )}
           {executable !== null &&
             examples.map((example) => {
               const cmd = command + ' ' + example
@@ -227,9 +228,6 @@ export function CliSettings({
                 </div>
               )
             })}
-          {saved.allowed.includes('create') && (
-            <p>예제는 새 페이지에 추가됩니다. 문서당 한 번만 실행하세요.</p>
-          )}
         </>
       )}
     </>

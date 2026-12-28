@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { make, prepare } from '../src/model.ts'
 
+const plugin = process.argv[2] || 'dist/figma'
 const dir = mkdtempSync(join(tmpdir(), 'forma-figma-'))
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
@@ -57,9 +58,9 @@ try {
       }
       window.onmessage = (e) => window.figma.ui.onmessage(e.data.pluginMessage)
     },
-    readFileSync('dist/figma/ui.html', 'utf8'),
+    readFileSync(join(plugin, 'ui.html'), 'utf8'),
   )
-  await page.addScriptTag({ path: 'dist/figma/main.js' })
+  await page.addScriptTag({ path: join(plugin, 'main.js') })
   const f = page.frameLocator('iframe'),
     doc = {
       version: 1,
@@ -75,6 +76,20 @@ try {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(d)),
   })
+  if (process.argv[3]) {
+    const data = JSON.parse(readFileSync(process.argv[3], 'utf8'))
+    const expected = data.pages.flatMap((p) =>
+      p.children.filter((l) => l.type === 'frame').map((l) => l.id),
+    )
+    assert(expected.length)
+    await f.locator('#file').setInputFiles(process.argv[3])
+    await f.getByRole('checkbox').first().waitFor()
+    assert.deepEqual(
+      await f.getByRole('checkbox').evaluateAll((items) => items.map((i) => i.value)),
+      expected,
+    )
+    console.log('Exported frame IDs', expected)
+  }
   await f.locator('#file').setInputFiles(file({ ...doc, version: 2 }))
   await f.getByText(/검사 불가/).waitFor()
   await f.locator('#file').setInputFiles(file(doc))

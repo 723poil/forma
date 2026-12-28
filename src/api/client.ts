@@ -10,6 +10,7 @@ export type State = {
   doc: Doc
   revision: string
   filename: string
+  figmaManifest?: string
   project: string
   start?: boolean
   copy?: string

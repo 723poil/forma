@@ -125,6 +125,10 @@
 
 속성 탭은 디자인, 코드, 연결, 검사 순서로 둔다. [연결](pdd/evidence/delivery/connections.png)은 시작 화면과 현재 레이어의 클릭 동작을 구분한다. [패널](pdd/evidence/delivery/overlays.png)은 미리보기 경계 안에 쌓고 최상단만 입력을 받는다. [검사](pdd/evidence/delivery/inspect.png)는 부모와 문서 기준 위치를 구분하고 단위와 계산값을 함께 표시한다. 원본 JSON은 코드 탭에서 확인한다.
 
+## Figma와 CLI 도움말
+
+제목 옆 [물음표](../src/HelpRow.tsx)를 누르면 바로 아래에 설명이 열린다. 기본 화면에는 동작, 저장 범위, 오류를 남긴다.
+
 ## 일괄 내보내기
 
 [선택 화면](pdd/evidence/batch/choices.png)에서 체크한 프레임을 위에 모으고 출력 순서, 이름, 페이지, ID와 크기를 표시한다. 프레임 목록은 별도로 스크롤한다. 좁은 창에서도 시작 버튼은 하단에 남긴다. [결과 화면](pdd/evidence/batch/results.png)은 파일별 성공과 실패를 구분하고 실패한 프레임만 다시 고를 수 있게 한다.

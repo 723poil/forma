@@ -2271,3 +2271,53 @@ fieldset .batch-list {
     padding-inline: var(--space-6);
   }
 }
+
+.dialog.figma {
+  overflow-wrap: anywhere;
+}
+.help-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: var(--space-8) 0;
+  flex-wrap: wrap;
+}
+.help-row button[aria-expanded] {
+  color: var(--muted);
+  padding: var(--space-4);
+}
+.help-row button[aria-expanded='true'],
+.help-row button:last-child:not([aria-expanded]) {
+  color: var(--accent);
+}
+.help-row button:last-child:not([aria-expanded]) {
+  margin-left: auto;
+}
+.help-note {
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.55;
+  margin-bottom: var(--space-12);
+}
+.dialog .help-note p {
+  margin: var(--space-4) 0;
+}
+.dialog.figma p {
+  line-height: 1.55;
+  margin: var(--space-8) 0;
+}
+.dialog.figma .batch-actions {
+  flex-wrap: wrap;
+}
+.dialog.figma hr {
+  border: 0;
+  border-top: var(--line-thin) solid var(--line);
+  margin: var(--space-18) 0;
+}
+.dialog.figma [role='alert'] {
+  color: var(--error-ink);
+}
+.dialog.figma > button:last-child {
+  width: 100%;
+  margin-top: var(--space-8);
+}

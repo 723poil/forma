@@ -317,4 +317,6 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 ## Figma 플러그인
 
+[내보내기](../src/FigmaExport.tsx)는 전체 문서를 v1 JSON으로 저장한다. 설치 앱은 `runtime/dist/figma`의 매니페스트 경로를 제공하고 Finder에서 해당 파일만 표시한다. 웹은 같은 세 파일을 `forma-figma.zip`으로 제공한다.
+
 [빌드](../scripts/figma.mjs)는 Figma 실행부와 HTML UI를 분리한다. [실행부](../figma/main.js)는 [노드 변환](../figma/bridge.js), 글꼴 확인, 생성 취소를 담당한다. [UI](../figma/ui.js)는 [공통 모델에 맞춘 변환과 비교](../figma/document.js)를 호출한다. 파일을 읽고 저장하기 전에 사본을 prepare로 검증한다. 서버와 CLI의 파일 교체 경로에는 접근하지 않는다. [ADR 0044](adr/0044-figma.md)

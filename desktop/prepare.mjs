@@ -22,6 +22,10 @@ const feed = {
 parseFeed(feed)
 writeFileSync('runtime/updates.json', JSON.stringify(feed, null, 2) + '\n')
 for (const file of [
+  'figma/manifest.json',
+  'figma/main.js',
+  'figma/ui.html',
+  'forma-figma.zip',
   'index.html',
   'app.js',
   'inter.woff2',

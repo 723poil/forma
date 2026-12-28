@@ -38,7 +38,7 @@ el('reset').onclick = () => {
   clear()
   original = null
   limits = []
-  el('base').textContent = '새 원본을 가져오거나 내보내세요.'
+  el('base').textContent = '기준 없음'
 }
 function baseline(direction, roots, warnings = []) {
   limits = warnings

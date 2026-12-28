@@ -75,6 +75,10 @@
 
 ### Forma JSON 가져오기용 Figma 플러그인
 
+설명은 기본으로 접는다. 물음표를 클릭하거나 Enter로 펼치고 다시 닫아도 문서, 선택과 미저장 설정은 유지한다. 오류는 펼치지 않아도 보여야 한다.
+
+기존 앱은 플러그인 파일과 등록 경로가 없어 저장소에서 직접 빌드해야 했다. 앱만 설치한 사용자가 내보내기에서 Figma를 누르고 등록할 manifest.json의 경로를 복사한다. Figma 데스크톱에서 처음 한 번 등록하고 Forma에서 전체 문서를 JSON으로 저장한다. 플러그인에서 페이지별로 가져올 프레임을 고른다. 웹에서는 같은 파일 세 개를 ZIP으로 받는다. 경로 복사를 거부하면 직접 선택할 수 있고 최상위 프레임이 없으면 저장을 막는다. 저장을 취소하거나 다른 형식으로 돌아가도 문서와 선택은 유지한다.
+
 Figma에서 플러그인을 열고 Forma에서 내보낸 JSON 파일을 고른다. 페이지별 목록에서 프레임을 선택하면 현재 Figma 페이지에 새 프레임으로 추가한다. 변환 전에 누락된 글꼴과 지원하지 않는 속성을 레이어별로 표시한다.
 
 먼저 프레임, 텍스트, 도형, 벡터, 이미지와 가로, 세로 오토 레이아웃을 지원한다. 이후 컴포넌트와 인스턴스, 토큰과 변수, 공유 스타일의 연결을 보존한다.
@@ -82,6 +86,12 @@ Figma에서 플러그인을 열고 Forma에서 내보낸 JSON 파일을 고른�
 **합격 조건** 두 페이지에서 버튼이 있는 프레임 하나만 가져온다. 원본과 레이어 이름, 계층, 순서, 크기와 간격을 대조한다. Figma에서 버튼 문구를 늘리면 내용에 맞춘 버튼 너비가 바뀌고 안쪽 여백은 유지된다. 후속 단계에서는 원본 컴포넌트와 색상 변수를 수정해 인스턴스에 반영되는지 확인한다.
 
 잘못된 JSON과 지원하지 않는 문서 버전은 변경 전에 거부한다. 취소하거나 변환에 실패하면 이번에 만든 항목만 제거하고 기존 레이어와 선택을 유지한다. 원본 파일은 수정하지 않는다.
+
+### F38 설치 앱 검사
+
+2026-12-28, Apple Silicon, Node.js 24.24.0, Chrome 159. `npm run desktop`, `npm test` 186개, `npm run test:ui`, `npm run test:proof`, `npm run test:desktop` 통과. 0.6.0 DMG를 저장소 밖에 읽기 전용으로 열고 desktop에서 `node test.mjs "$mount/Forma.app"`으로 다시 확인했다. [내보내기](evidence/figma/options.png)에서 [Figma](evidence/figma/export.png)를 선택했다. 복사와 Finder에 넘긴 경로가 앱 안의 manifest.json과 같았다. 클립보드, Finder 호출은 테스트로 대체했다. 복사 실패 시 직접 선택할 경로가 표시됐다. 실제 다운로드와 CLI 조회 결과가 일치했다.
+
+`node tests/figma.mjs desktop/dist/mac-arm64/Forma.app/Contents/Resources/runtime/dist/figma "$profile/export.figma.json"`에서 동봉한 플러그인이 저장한 문서의 desktop 프레임을 찾았다. Figma API는 테스트 대역이다. [웹 검사](../../tests/editor.mjs)에서 ZIP의 세 파일을 빌드 결과와 대조하고 [360 × 350 화면](evidence/figma/small.png)에서 Enter로 도움말을 열고 스크롤했다. 다음 검사는 실제 Figma 데스크톱에서 매니페스트를 등록하고 프레임을 가져오는 일이다.
 
 ## F39
 

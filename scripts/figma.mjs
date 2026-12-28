@@ -1,3 +1,4 @@
+import { zipSync } from 'fflate'
 import { build } from 'esbuild'
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 
@@ -24,3 +25,8 @@ writeFileSync(
     '</script></html>',
 )
 copyFileSync('figma/manifest.json', 'dist/figma/manifest.json')
+const files = ['manifest.json', 'main.js', 'ui.html']
+writeFileSync(
+  'dist/forma-figma.zip',
+  zipSync(Object.fromEntries(files.map((name) => [name, readFileSync('dist/figma/' + name)]))),
+)

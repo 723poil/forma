@@ -1,13 +1,21 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
 const profile = mkdtempSync(join(tmpdir(), 'forma-desktop-'))
 mkdirSync(join(profile, 'updates'))
 writeFileSync(join(profile, 'updates/manual'), 'off')
-const contents = resolve(process.argv[2] || 'dist/mac-arm64/Forma.app', 'Contents')
+const contents = realpathSync(resolve(process.argv[2] || 'dist/mac-arm64/Forma.app', 'Contents'))
 const executablePath = join(contents, 'MacOS/Forma')
 const env = { ...process.env, FORMA_HOME: profile }
 delete env.FORMA_PROJECT
@@ -192,6 +200,62 @@ for (const round of [1, 2]) {
         await page.locator('.dialog').waitFor({ state: 'hidden' })
         await page.locator('header .primary').click()
         await page.locator('.dialog').waitFor()
+        if (width === 760) {
+          const btn = (name) => page.getByRole('button', { name, exact: true })
+          await page.screenshot({ path: join(profile, 'export-options.png'), scale: 'css' })
+          await btn('Figma').click()
+          const help = btn('Figma 플러그인 도움말')
+          assert.equal(await help.getAttribute('aria-expanded'), 'false')
+          await help.press('Enter')
+          await page.getByText(/매니페스트에서 플러그인 가져오기/).waitFor()
+          await help.click()
+          const manifest = join(contents, 'Resources/runtime/dist/figma/manifest.json')
+          await page.evaluate(() => {
+            navigator.clipboard.writeText = async (text) => {
+              window.manifest = text
+            }
+          })
+          await btn('설치 경로 복사').click()
+          assert.equal(await page.evaluate(() => window.manifest), manifest)
+          const plugin = JSON.parse(readFileSync(manifest, 'utf8'))
+          for (const name of [plugin.main, plugin.ui]) {
+            assert.deepEqual(
+              readFileSync(join(manifest, '..', name)),
+              readFileSync('../dist/figma/' + name),
+            )
+          }
+          await app.evaluate(({ shell }) => {
+            shell.showItemInFolder = (path) => {
+              globalThis.shownManifest = path
+            }
+          })
+          await btn('Finder에서 보기').click()
+          await page.waitForLoadState()
+          assert.equal(await app.evaluate(() => globalThis.shownManifest), manifest)
+          await page.screenshot({ path: join(profile, 'figma-export.png'), scale: 'css' })
+          const path = join(profile, 'export.figma.json')
+          await app.evaluate(({ session }, path) => {
+            session.defaultSession.once('will-download', (_, item) => {
+              item.setSavePath(path)
+              item.once('done', (_, state) => {
+                globalThis.exportState = state
+              })
+            })
+          }, path)
+          await btn('Figma용 JSON 저장').click()
+          for (let i = 0; i < 80 && !(await app.evaluate(() => globalThis.exportState)); i++)
+            await new Promise((resolve) => setTimeout(resolve, 100))
+          assert.equal(await app.evaluate(() => globalThis.exportState), 'completed')
+          assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), cli('get'))
+          await page.evaluate(() => {
+            navigator.clipboard.writeText = async () => {
+              throw Error('blocked')
+            }
+          })
+          await btn('설치 경로 복사').click()
+          assert.equal(await page.getByLabel('설치 경로', { exact: true }).inputValue(), manifest)
+          await btn('다른 형식 선택').click()
+        }
         await page.keyboard.press('Escape')
         await page.locator('.dialog').waitFor({ state: 'hidden' })
         const toggle = page.getByTitle('속성 패널', { exact: true })
@@ -229,12 +293,17 @@ for (const round of [1, 2]) {
       assert.equal((await saved).status(), 200)
       assert.equal(cli('get').name, '데스크톱 확인')
       await page.getByTitle('CLI 공개 설정', { exact: true }).first().click()
-      await page.getByText('CLI 실행 확인 완료').waitFor()
+      await page.getByText('CLI 사용 가능').waitFor()
       await page.evaluate(() => {
         navigator.clipboard.writeText = async (text) => {
           window.guide = text
         }
       })
+      const help = page.getByRole('button', { name: 'CLI 사용 가능 도움말' })
+      await help.click()
+      await page.getByText(/Forma → AI 도구 연결/).waitFor()
+      await help.press('Enter')
+      assert.equal(await help.getAttribute('aria-expanded'), 'false')
       const guide = page.getByRole('button', { name: 'AI 안내 복사' })
       await guide.click()
       await page.getByText('AI 안내 복사 완료').waitFor()
@@ -291,7 +360,7 @@ for (const round of [1, 2]) {
       assert.deepEqual(cli('current'), { FORMA_PROJECT: project })
       const openCLI = page.getByTitle('CLI 공개 설정', { exact: true }).first()
       await openCLI.click()
-      await page.getByText('CLI 실행 확인 완료').waitFor()
+      await page.getByText('CLI 사용 가능').waitFor()
       const tools = page.locator('.command code').first()
       assert.equal(
         await tools.textContent(),
