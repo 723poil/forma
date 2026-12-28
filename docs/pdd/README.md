@@ -6,7 +6,7 @@
 
 ## 기능별 시나리오와 설계
 
-진행 상태는 [로드맵](../roadmap.md#작업-목록)에서 확인한다. 미구현 명령과 속성은 설계 제안이다. 현재 지원하는 명령은 [사용 설명서](../usage.md)와 `node cli.ts --help`에서 확인한다.
+진행 상태는 [로드맵](../roadmap.md#작업-목록)과 [완료, 보류 기록](../roadmap-archive.md)에서 확인한다. 미구현 명령과 속성은 설계 제안이다. 현재 지원하는 명령은 [사용 설명서](../usage.md)와 `node cli.ts --help`에서 확인한다.
 
 | ID | 시나리오와 합격 조건 | 관련 자료 |
 | --- | --- | --- |
@@ -29,9 +29,9 @@
 | F17 | [다중 채우기, 그라디언트, 선, 반경과 효과](graphics.md#f17) | [그라디언트](evidence/paints/gradient.png), [선택 크기](evidence/paints/crop.png), [효과 포함](evidence/paints/effects.png) |
 | F18 | [이미지 자르기, 마스크, 안전한 SVG 가져오기](graphics.md#f18) | [이미지 검증](graphics.md#2026-12-27-이미지-구도와-이동-검증), [아바타와 배너](evidence/image/crop.png)<br>[마스크 검증](graphics.md#2026-12-27-마스크-그룹-검증), [마스크 그룹](evidence/image/mask.png), [좁은 창](evidence/image/mask-mobile.png)<br>[SVG 검증](graphics.md#2026-12-27-로컬-svg-검증과-f18-판정), [레이어 변환](evidence/svg-import/imported.png), [외부 이미지 거부](evidence/svg-import/rejected.png) |
 | F19 | [회전, 벡터 경로와 도형 연산](graphics.md#f19) | [회전한 부모와 자식 핸들](evidence/transform/nested.png), [펜](evidence/pen/draft.png), [점 편집](evidence/pen/edit.png), [가져온 경로](evidence/pen/imported.png)<br>[도형 연산](evidence/boolean/controls.png), [세 가지 결과](evidence/boolean/results.png), [좁은 창](evidence/boolean/mobile.png) |
-| F20 | [문자 범위 스타일, 인라인 편집, 로컬 글꼴](graphics.md#f20) | [문자 선택](evidence/inline/edit.png), [좁은 창](evidence/inline/mobile.png), [굵게](evidence/inline/bold-mobile.png), [서식 복원](evidence/inline/bold.png) |
-| F21 | [디자인 토큰과 별칭](library.md#f21) | — |
-| F22 | [공유 스타일, 테마와 모드](library.md#f22) | — |
+| F20 | [문자 범위 스타일, 인라인 편집, 로컬 글꼴](graphics.md#f20) | [문자 선택](evidence/inline/edit.png), [좁은 창](evidence/inline/mobile.png), [굵게](evidence/inline/bold-mobile.png), [서식 복원](evidence/inline/bold.png), [로컬 글꼴 대체](evidence/inline/font-fallback.png) |
+| F21 | [디자인 토큰과 별칭](library.md#f21) | [사용처](evidence/project-library/token-uses.png), [저장 결과 비교](library.md#f21-검증-결과) |
+| F22 | [공유 스타일, 테마와 모드](library.md#f22) | [카드 비교](evidence/themes/cards.png), [좁은 창](evidence/themes/mobile.png), [출력 검사](../../tests/themes.mjs) |
 | F23 | [컴포넌트, 인스턴스와 개별 속성](library.md#f23) | — |
 | F24 | [상태별 변형, 슬롯, UI 키트와 템플릿](library.md#f24) | — |
 | F25 | [프레임 연결과 인터랙티브 미리보기](delivery.md#f25) | — |
@@ -41,7 +41,7 @@
 | F29 | [React, CSS와 Tailwind 코드 생성](platform.md#f29) | — |
 | F30 | [SwiftUI 코드 생성](platform.md#f30) | — |
 | F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | [기본 창](evidence/desktop/editor-1440.png), [좁은 창](evidence/desktop/editor-760.png) |
-| F32 | [오프라인 설치, 앱에서 업데이트와 이전 버전 복구](platform.md#f32) | [앱 정보](evidence/desktop/updates.png), [설치 검사](../../desktop/check-tap.sh) |
+| F32 | [오프라인 설치, 앱에서 업데이트와 이전 버전 복구](platform.md#f32) | [업데이트 내역](evidence/desktop/update-sections.png), [설치 검사](../../desktop/check-tap.sh) |
 | F33 | [Forma 디자인 프로젝트, 공통 기능 API와 CLI 공개 설정](forma.md#f33) | — |
 | F34 | [편집기 토큰과 공통 컴포넌트 관리, API와 CLI](forma.md#f34) | [토큰](evidence/library/tokens.png), [컴포넌트](evidence/library/components.png), [좁은 화면](evidence/library/mobile.png) |
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](library.md#f35) | [카드](evidence/project-library/card.png), [모바일](evidence/project-library/mobile.png) |

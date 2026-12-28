@@ -1,3 +1,5 @@
+import { FontSelect } from './FontSelect.tsx'
+import { isLocalFont, localReferences } from './fontNames.ts'
 import { booleanNames, booleanShape, type BooleanMode } from './boolean.ts'
 import { Corners, Fills, StrokeOptions, Effects, StyleNumber } from './AppearanceFields.tsx'
 import { hasCorners } from './appearance.ts'
@@ -436,6 +438,7 @@ function AlignButtons({ disabled, action }: { disabled: boolean; action: (i: num
   )
 }
 export function Inspector({
+  themeFields,
   combine,
   editPath,
   enableLayout,
@@ -454,6 +457,7 @@ export function Inspector({
   replace,
   kind,
 }: {
+  themeFields?: ReactNode
   combine: (mode: BooleanMode) => void
   editPath: () => void
   enableLayout: () => void
@@ -907,6 +911,7 @@ export function Inspector({
             {flow && !l.hidden && <OverflowNotice layer={parent} parent />}
           </section>
           <fieldset disabled={entry?.locked}>
+            {themeFields}
             <LayoutPanel key={l.id} l={l} parent={parent} edit={edit} enable={enableLayout} />
             {l.type === 'text' && (
               <section>
@@ -935,16 +940,17 @@ export function Inspector({
                       : `높이를 ${wrapped.height}px로 늘리거나 내용 맞춤을 선택하세요.`}
                   </p>
                 )}
-                <Select
-                  aria-label="서체"
-                  value={l.font}
-                  onChange={(e) => edit({ font: e.target.value })}
+                <FontSelect
+                  key={l.id}
+                  value={l.font!}
+                  references={localReferences(l)}
+                  onChange={(font) => edit({ font })}
                 >
                   {fonts.map((f) => (
                     <option key={f}>{f}</option>
                   ))}
-                </Select>
-                {wrapped && wrapped.font !== l.font && (
+                </FontSelect>
+                {wrapped && !isLocalFont(l.font) && wrapped.font !== l.font && (
                   <p className="tips">자동 줄 바꿈에서는 {wrapped.font}로 표시합니다.</p>
                 )}
                 <div className="grid">

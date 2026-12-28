@@ -1,10 +1,36 @@
+import { FontSelect } from './FontSelect.tsx'
+import { isLocalFont, fontStack, localReferences, fontName } from './fontNames.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Button, Textarea } from '../packages/design-system/index.ts'
+import {
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  Bold,
+  Underline,
+  RotateCcw,
+  X,
+  Check,
+} from 'lucide-react'
+import { Button, Input, Select, Textarea } from '../packages/design-system/index.ts'
 import type { Entry } from './model.ts'
 import type { View } from './navigation.ts'
 import { textLayout, textRange } from './text.ts'
 
-import { editStyles, styleReader, textareaStyles, toggleBold, type TextStyle } from './textStyles.ts'
+import {
+  alignments,
+  alignParagraphs,
+  editParagraphs,
+  paragraphRange,
+  type ParagraphAlign,
+  rangeFonts,
+  editStyles,
+  formatRange,
+  styleReader,
+  textareaStyles,
+  toggleBold,
+  type TextStyle,
+} from './textStyles.ts'
 
 export function InlineText({
   entry,
@@ -16,7 +42,7 @@ export function InlineText({
   entry: Entry
   canvas: HTMLElement
   view: View
-  apply: (text: string, styles: TextStyle[]) => void
+  apply: (text: string, styles: TextStyle[], paragraphs: ParagraphAlign[]) => void
   cancel: () => void
 }) {
   const input = useRef<HTMLTextAreaElement>(null)
@@ -32,27 +58,66 @@ export function InlineText({
   const originalText = l.text!.replace(/\r\n?/g, '\n')
   const [draft, setDraft] = useState(() => ({
     text: originalText,
+    paragraphs: l.paragraphAlign ?? [],
     styles: textareaStyles(l.text!, l.textStyles ?? []),
   }))
   const [[start, end], setRange] = useState([0, originalText.length])
   const at = useRef<number | undefined>(undefined)
   const runs = styleReader(draft.styles)(start, end, l.weight!)
-  const bold = runs.length > 0 && runs.every((r) => r.weight >= 700)
+  const [first, last] = paragraphRange(draft.text, start, end)
+  const selected = draft.paragraphs[first] ?? null
+  const mixed =
+    draft.paragraphs.slice(first, last + 1).some((value) => value !== selected) ||
+    (selected !== null && last >= draft.paragraphs.length)
+  const current = selected ?? l.align!
+  const AlignIcon = mixed
+    ? AlignJustify
+    : { left: AlignLeft, center: AlignCenter, right: AlignRight }[current]
+  const labels = { left: '왼쪽', center: '가운데', right: '오른쪽' }
+  function align(value: string) {
+    if (composing.current) return
+    const choice = alignments.find((item) => item === value) ?? null
+    setDraft((prev) => ({ ...prev, paragraphs: alignParagraphs(prev.paragraphs, first, last, choice) }))
+    input.current!.focus({ preventScroll: true })
+  }
+  const bold = runs.length > 0 && runs.every((r) => (r.weight ?? l.weight!) >= 700)
+  const selectedFont = runs.some((r) => r.font !== runs[0]?.font) ? 'mixed' : (runs[0]?.font ?? '')
+  const underlined = runs.length > 0 && runs.every((r) => r.underline)
+  const color = runs[0]?.color ?? (/^#[a-f0-9]{6}$/i.test(l.fill ?? '') ? l.fill : '#000000')
   function sync() {
     if (composing.current) return
     const text = input.current!.value
     const pos = at.current
     at.current = undefined
-    setDraft((prev) => ({ text, styles: editStyles(prev.styles, prev.text, text, pos) }))
+    setDraft((prev) => ({
+      text,
+      paragraphs: editParagraphs(prev.paragraphs, prev.text, text, pos),
+      styles: editStyles(prev.styles, prev.text, text, pos),
+    }))
     normalize()
   }
-  function toggle() {
+  function format(action: 'bold' | 'underline' | 'color' | 'font', value?: string) {
     if (composing.current) return
     const el = input.current!
     const [a, b] = textRange(el.value, el.selectionStart, el.selectionEnd)
     if (a === b) return
-    setDraft((prev) => ({ ...prev, styles: toggleBold(prev.styles, a, b, l.weight!) }))
-    el.focus({ preventScroll: true })
+    setDraft((prev) => ({
+      ...prev,
+      styles:
+        action === 'bold'
+          ? toggleBold(prev.styles, a, b, l.weight!)
+          : formatRange(
+              prev.styles,
+              a,
+              b,
+              action === 'underline'
+                ? { underline: underlined ? undefined : true }
+                : action === 'font'
+                  ? { font: isLocalFont(value) ? value : rangeFonts.find((face) => face === value) }
+                  : { color: value },
+            ),
+    }))
+    if (action !== 'color' || !value) el.focus({ preventScroll: true })
     setRange([a, b])
   }
 
@@ -105,7 +170,8 @@ export function InlineText({
       el.style.left = left + clamp(bounds.left, innerWidth - bounds.width) - bounds.left + 'px'
       el.style.top = top + clamp(bounds.top, innerHeight - bounds.height) - bounds.top + 'px'
       const r = el.getBoundingClientRect()
-      bar.style.left = clamp(r.right - bar.offsetWidth, innerWidth - bar.offsetWidth) + 'px'
+      bar.style.left =
+        clamp((r.left + r.right - bar.offsetWidth) / 2, innerWidth - bar.offsetWidth) + 'px'
       bar.style.top =
         (r.bottom + bar.offsetHeight + 16 <= innerHeight
           ? r.bottom + 8
@@ -121,8 +187,9 @@ export function InlineText({
   function save() {
     const text = input.current!.value
     const styles = editStyles(draft.styles, draft.text, text, at.current)
-    if (text === originalText) apply(l.text!, textareaStyles(l.text!, styles, true))
-    else apply(text, styles)
+    const paragraphs = editParagraphs(draft.paragraphs, draft.text, text, at.current)
+    if (text === originalText) apply(l.text!, textareaStyles(l.text!, styles, true), paragraphs)
+    else apply(text, styles, paragraphs)
   }
   return (
     <div
@@ -145,7 +212,9 @@ export function InlineText({
           width: Math.min(Math.max(l.w, 2 / z), (innerWidth - 16) / z),
           minHeight: Math.max(line, Math.min(l.h, innerHeight / 2 / z)),
           maxHeight: Math.max(line, innerHeight / 2 / z),
-          fontFamily: font + (auto ? ', Pretendard' : ', Arial') + ', sans-serif',
+          fontFamily: isLocalFont(l.font)
+            ? fontStack(l.font)
+            : font + (auto ? ', Pretendard' : ', Arial') + ', sans-serif',
           fontSize: l.fontSize,
           fontWeight: l.weight,
           lineHeight: l.leading,
@@ -169,9 +238,9 @@ export function InlineText({
             e.stopPropagation()
             return
           }
-          if (e.key.toLowerCase() === 'b' && (e.metaKey || e.ctrlKey)) {
+          if (['b', 'u'].includes(e.key.toLowerCase()) && !e.shiftKey && (e.metaKey || e.ctrlKey)) {
             e.preventDefault()
-            toggle()
+            format(e.key.toLowerCase() === 'b' ? 'bold' : 'underline')
           }
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
             e.preventDefault()
@@ -180,29 +249,119 @@ export function InlineText({
         }}
       />
       <div className="floating" ref={actions}>
-        {runs.length > 0 && (
-          <span className="style-preview" aria-label="선택 서식 미리보기" style={{ fontFamily: font }}>
-            {runs.map((r) => (
-              <span key={r.start} style={{ fontWeight: r.weight }}>
-                {draft.text.slice(r.start, r.end)}
-              </span>
-            ))}
-          </span>
-        )}
-        <Button
-          aria-pressed={bold ? 'true' : runs.some((r) => r.weight >= 700) ? 'mixed' : 'false'}
+        <FontSelect
+          inline
+          references={localReferences({ font: l.font, textStyles: draft.styles })}
+          title={
+            selectedFont === 'mixed'
+              ? '여러 서체'
+              : fontName(selectedFont) || '기본 서체 (' + fontName(l.font!) + ')'
+          }
           disabled={!runs.length}
-          title="Ctrl 또는 ⌘ + B"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={toggle}
+          value={selectedFont}
+          onChange={(value) => format('font', value)}
         >
-          굵게
+          {selectedFont === 'mixed' && (
+            <option disabled value="mixed">
+              여러 서체
+            </option>
+          )}
+          <option value="">기본 서체 ({fontName(l.font!)})</option>
+          {rangeFonts.map((face) => (
+            <option key={face} value={face}>
+              {face}
+            </option>
+          ))}
+        </FontSelect>
+        <span
+          className="style-preview"
+          aria-label="선택 서식 미리보기"
+          style={{ fontFamily: isLocalFont(l.font) ? fontStack(l.font) : font }}
+        >
+          {runs.map((r) => (
+            <span
+              key={r.start}
+              style={{
+                fontFamily: r.font ? fontStack(r.font) : undefined,
+                fontWeight: r.weight,
+                color: r.color,
+                textDecoration: r.underline ? 'underline' : undefined,
+              }}
+            >
+              {draft.text.slice(r.start, r.end)}
+            </span>
+          ))}
+        </span>
+        <Button
+          aria-label="굵게"
+          aria-pressed={
+            bold ? 'true' : runs.some((r) => (r.weight ?? l.weight!) >= 700) ? 'mixed' : 'false'
+          }
+          disabled={!runs.length}
+          title="굵게 (⌘B / Ctrl+B)"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => format('bold')}
+        >
+          <Bold />
         </Button>
-        <Button onClick={cancel} title="Esc">
-          취소
+        <Button
+          aria-pressed={underlined ? 'true' : runs.some((r) => r.underline) ? 'mixed' : 'false'}
+          disabled={!runs.length}
+          aria-label="밑줄"
+          title="밑줄 (⌘U / Ctrl+U)"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => format('underline')}
+        >
+          <Underline />
         </Button>
-        <Button variant="primary" onClick={save} title="Ctrl 또는 ⌘ + Enter">
-          적용
+        <Input
+          type="color"
+          className={
+            runs.some((r) => (r.color ?? l.fill) !== (runs[0]?.color ?? l.fill))
+              ? 'mixed-color'
+              : undefined
+          }
+          aria-label="글자색"
+          title="글자색"
+          disabled={!runs.length}
+          value={color}
+          onChange={(e) => format('color', e.target.value)}
+        />
+        <Button
+          disabled={!runs.some((r) => r.color)}
+          onClick={() => format('color')}
+          aria-label="기본색"
+          title="레이어의 글자색으로 되돌리기"
+        >
+          <RotateCcw />
+        </Button>
+        <label className="paragraph-align">
+          <AlignIcon aria-hidden="true" />
+          <Select
+            aria-label="문단 정렬"
+            title={mixed ? '여러 문단 정렬' : '문단 정렬 (' + labels[current] + ')'}
+            value={mixed ? 'mixed' : (selected ?? '')}
+            onChange={(e) => align(e.target.value)}
+          >
+            {mixed && (
+              <option value="mixed" disabled>
+                여러 정렬
+              </option>
+            )}
+            <option value="">기본 정렬 ({labels[l.align!]})</option>
+            {alignments.map((item) => (
+              <option key={item} value={item}>
+                {labels[item]} 맞춤
+              </option>
+            ))}
+          </Select>
+        </label>
+        <span className="style-divider" />
+        <Button aria-label="취소" onClick={cancel} title="취소 (Esc)">
+          <X />
+        </Button>
+        <Button variant="primary" aria-label="적용" onClick={save} title="적용 (⌘Enter / Ctrl+Enter)">
+          <Check />
         </Button>
       </div>
     </div>

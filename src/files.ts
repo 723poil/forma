@@ -1,3 +1,5 @@
+import { fontAlias, localReferences, type LocalFont } from './fontNames.ts'
+import { rasterFont } from './localFonts.ts'
 import { serialize } from './format.ts'
 import type { Extent } from './paint.ts'
 import { type Doc, type Layer } from './model.ts'
@@ -47,6 +49,19 @@ export async function exportImage(
         await (await asset('pretendard-LICENSE.txt')).text(),
       ),
     )
+  }
+  if (format === 'PNG') {
+    const names = new Set<LocalFont>()
+    function visit(layer: Layer) {
+      if (layer.hidden) return
+      for (const name of localReferences(layer)) names.add(name)
+      layer.children?.forEach(visit)
+    }
+    layers.forEach(visit)
+    for (const name of names) {
+      const file = rasterFont(name)
+      if (file) css.push(`@font-face{font-family:${fontAlias(name)};src:url(${await dataURL(file)})}`)
+    }
   }
   const source = svg(layers, await local('knot.png'), css.join(''), extent)
   const vector = new Blob([source], { type: 'image/svg+xml;charset=utf-8' })

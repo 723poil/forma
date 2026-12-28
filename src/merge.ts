@@ -11,7 +11,12 @@ export function normalized(value: unknown): string {
       : v,
   )
 }
-export type MergeRow = { kind: 'token' | 'component'; id: string; target: string; reuse: boolean }
+export type MergeRow = {
+  kind: 'token' | 'component' | 'style'
+  id: string
+  target: string
+  reuse: boolean
+}
 
 export function mergeLibrary(target: Doc, source: Doc, selection?: string[], linked?: MergeRow[]) {
   if (!source.library) throw Error('원본에 라이브러리가 없습니다.')
@@ -89,6 +94,19 @@ export function mergeLibrary(target: Doc, source: Doc, selection?: string[], lin
   function mapProps(props: Bindings) {
     for (const [key, value] of Object.entries(props)) props[key as keyof Bindings] = token(value)
   }
+  const sm = new Map<string, string>()
+  function style(id: string): string {
+    if (sm.has(id)) return sm.get(id)!
+    if (lib.scope !== 'project') throw Error('공유 스타일은 일반 프로젝트에만 병합할 수 있습니다.')
+    const styles = source.library!.styles!
+    const value = structuredClone(styles[id])
+    mapProps(value.props)
+    if (value.stroke) value.stroke = token(value.stroke)
+    if (value.shadow) value.shadow = token(value.shadow)
+    const key = assign('style', id, value, (lib.styles ??= {}), styles)
+    sm.set(id, key)
+    return key
+  }
   function component(id: string): string {
     if (cm.has(id)) return cm.get(id)!
     const c: Component = structuredClone(from.components[id])
@@ -99,12 +117,16 @@ export function mergeLibrary(target: Doc, source: Doc, selection?: string[], lin
       for (const layer of treeLayers(c.tree)) {
         if (layer.component) layer.component = component(layer.component)
         if (layer.bindings) mapProps(layer.bindings)
+        if (layer.sharedStyle) layer.sharedStyle = style(layer.sharedStyle)
       }
     const key = assign('component', id, c, lib.components, from.components)
     cm.set(id, key)
     return key
   }
-  if (!selection) Object.keys(raw).forEach(token)
+  if (!selection) {
+    Object.keys(raw).forEach(token)
+    Object.keys(source.library.styles ?? {}).forEach(style)
+  }
   for (const key of selection ?? Object.keys(from.components)) component(key)
   if (linked?.length && rows.some((row) => !row.reuse)) reconcile(doc, target)
   prepare(doc)

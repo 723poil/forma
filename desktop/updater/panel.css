@@ -91,33 +91,110 @@ main {
   margin-bottom: 18px;
   overscroll-behavior: contain;
 }
-details + details {
-  border-top: 1px solid #eee9eb;
+details {
+  margin: 0 18px 0 23px;
+  padding-left: 18px;
+  position: relative;
+}
+details:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 23px;
+  height: 100%;
+  width: 1px;
+  background: #e5e0e2;
+}
+details:first-child {
+  margin-top: 8px;
+}
+details:last-child {
+  margin-bottom: 8px;
 }
 summary {
-  padding: 15px 18px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  font-size: 16px;
   font-weight: 650;
   cursor: pointer;
+  border-radius: 8px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: '';
+  position: absolute;
+  left: -23px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #30292c;
+  box-shadow: 0 0 0 4px white;
+}
+summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: 0 8px;
+  border: solid #655b60;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+details[open] summary::after {
+  transform: rotate(225deg);
 }
 time {
-  float: right;
+  margin-left: auto;
+  font-size: 13px;
   font-weight: 400;
   color: #70666b;
 }
 summary span {
-  margin-left: 10px;
-  background: #f2e9ed;
-  color: #743d54;
+  background: #e5f4ed;
+  color: #196748;
   padding: 3px 8px;
   border-radius: 12px;
   font-size: 11px;
 }
-details div {
-  white-space: pre-wrap;
+.notes {
+  padding: 5px 0 15px;
+  font-size: 14px;
   line-height: 1.65;
-  padding: 0 20px 16px;
-  color: #514a4d;
   overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+h3 {
+  margin: 0 0 7px;
+  font-size: 13px;
+  color: #595256;
+}
+h3::before {
+  display: inline-block;
+  width: 21px;
+  content: '☷';
+}
+.feature { color: #6045b7; }
+.feature::before { content: '✧'; }
+.fix { color: #196748; }
+.fix::before { content: '✓'; }
+ul + h3 {
+  border-top: 1px solid #eee9eb;
+  margin-top: 13px;
+  padding-top: 13px;
+}
+ul {
+  margin: 0;
+  padding-left: 21px;
+}
+li:only-child {
+  list-style: none;
+}
+li + li {
+  margin-top: 5px;
 }
 footer {
   padding: 12px 22px 18px;

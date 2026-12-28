@@ -262,11 +262,16 @@ export function wrapSelection(page: Page, ids: string[]) {
 
 // Width and height trials are isolated from storage and history. The caller
 // may explicitly commit this exact document if the frame is editable.
-export function previewFrame(doc: Doc, id: string, w?: number, h?: number) {
+export function previewFrame(doc: Doc, id: string, w?: number, h?: number, mode?: string) {
   const next = structuredClone(doc)
   const entry = next.pages.flatMap(entries).find((e) => e.layer.id === id)
   if (!entry || entry.layer.type !== 'frame') throw Error('미리볼 프레임을 선택하세요.')
   const frame = entry.layer
+  if (mode !== undefined) {
+    if (next.library?.scope !== 'project' || (mode !== 'light' && mode !== 'dark'))
+      throw Error('프로젝트 프레임과 light 또는 dark를 지정하세요.')
+    frame.frameMode = mode
+  }
   const patch: Partial<Layer> = {}
   if (w !== undefined && w !== frame.w) {
     patch.w = w

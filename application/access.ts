@@ -118,8 +118,25 @@ export function protectLibrary(file: string, before: Doc, after: Doc, library = 
   const refs = (doc: Doc) =>
     doc.pages
       .flatMap(entries)
-      .filter((e) => e.layer.component || e.layer.bindings || e.layer.sourceNode)
-      .map(({ layer: l }) => [l.id, l.component, l.variant, l.part, l.bindings, l.icons, l.sourceNode])
+      .filter(
+        (e) =>
+          e.layer.component ||
+          e.layer.bindings ||
+          e.layer.sourceNode ||
+          e.layer.sharedStyle ||
+          e.layer.frameMode,
+      )
+      .map(({ layer: l }) => [
+        l.id,
+        l.component,
+        l.variant,
+        l.part,
+        l.bindings,
+        l.icons,
+        l.sourceNode,
+        l.sharedStyle,
+        l.frameMode,
+      ])
       .sort()
   if (JSON.stringify(refs(before)) !== JSON.stringify(refs(after)))
     throw Error('라이브러리 변경 권한이 필요합니다.')

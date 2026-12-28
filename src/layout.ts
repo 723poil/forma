@@ -90,9 +90,17 @@ export function rebaseEditedAxes(l: Layer, before: Layer) {
 export function patchLayer(l: Layer, patch: Partial<Layer>, parent?: Layer | Page) {
   const before = { ...l }
   if (patch.padding !== undefined) for (const k of paddingKeys) delete l[k]
-  if (patch.text !== undefined && patch.text !== l.text) delete l.textStyles
+  if (patch.text !== undefined && patch.text !== l.text) {
+    delete l.textStyles
+    delete l.paragraphAlign
+  }
   Object.assign(l, patch)
-  if (l.type === 'text' && Array.isArray(l.textStyles) && !l.textStyles.length) delete l.textStyles
+  if (l.type === 'text' && Array.isArray(l.paragraphAlign) && !l.paragraphAlign.length)
+    delete l.paragraphAlign
+  if (l.type === 'text' && Array.isArray(l.textStyles) && !l.textStyles.length) {
+    delete l.textStyles
+    delete l.paragraphAlign
+  }
   for (const key of limitKeys) if (l[key] === undefined) delete l[key]
   for (const axis of [X, Y]) {
     if (l[axis.pin] === undefined) delete l[axis.pin]

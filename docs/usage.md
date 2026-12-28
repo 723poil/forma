@@ -48,6 +48,7 @@ npm start
 | 프레임 / 사각형 / 타원 / 수평선 / 펜 / 텍스트 | F / R / O / L / P / T |
 | 선택한 텍스트 편집 / 적용 / 취소 | Enter / ⌘+Enter 또는 Ctrl+Enter / Esc |
 | 선택한 글자 굵게 또는 해제 | ⌘+B 또는 Ctrl+B |
+| 선택한 글자 밑줄 또는 해제 | ⌘+U 또는 Ctrl+U |
 | 눈금자와 가이드 표시 또는 숨기기 | Shift + R |
 | 거리 측정 / 스냅 임시 해제 | Alt 또는 Option을 누르고 가리키기 / 끌기 |
 | 명령 검색 | ⌘+K 또는 Ctrl+K |
@@ -362,6 +363,17 @@ FORMA_PROJECT=forma node cli.ts export system.svg --page system
 5. 변형을 고르고 **페이지에 삽입**을 누릅니다. 기존 프레임은 **선택에 연결**을 사용합니다. 연결된 프레임에서 **선택에 변형 적용**으로 상태를 바꿉니다. [변형 초기화](pdd/evidence/project-library/mobile.png)는 중첩 항목의 기본 설정을 복원합니다. **선택 분리**는 연결된 하위 항목까지 현재 모습으로 남깁니다.
 6. 목록 위에서 **라이트**, **다크**를 선택하면 연결된 색상과 출력에 반영됩니다. 이 설정은 문서에 저장되며 편집기 테마는 유지됩니다. JSON 백업에 정의와 연결이 포함됩니다.
 
+### 공유 스타일과 프레임 모드
+
+일반 프로젝트에 라이브러리를 만든 뒤 카드 프레임을 선택하세요.
+
+1. 속성 패널에서 **공유 스타일** 옆 **＋**를 누릅니다. [스타일 이름과 토큰](pdd/evidence/themes/editing.png)을 지정하세요. 채우기는 표면, 글자색은 본문을 선택하면 모드에 따라 배경과 직계 텍스트가 함께 바뀝니다.
+2. **효과 추가**를 누르면 그림자를 조절할 수 있습니다. 그림자 색에 토큰을 연결하면 모든 그림자가 그 색을 따릅니다. **만들고 연결**을 누르세요.
+3. 두 번째 카드에서 같은 스타일을 선택한 뒤 **프레임 모드 → 다크**를 누릅니다. [두 카드 비교](pdd/evidence/themes/cards.png)에서 고정색으로 남긴 도형은 그대로입니다. **상속**은 가까운 상위 프레임을 따르고, 상위 설정이 없으면 문서 모드를 따릅니다.
+4. 연필을 눌러 스타일을 편집하고 **모두 적용**을 누르면 연결된 곳이 함께 바뀝니다. 개별 레이어에서 직접 연결한 토큰이 우선합니다. **연결 해제**는 현재 값을 남깁니다. 컴포넌트나 개별 토큰 연결이 있으면 해당 설정을 다시 따릅니다. 사용처가 없는 스타일은 편집 화면에서 삭제할 수 있습니다.
+
+프로젝트 색상 토큰의 다크 값을 비우면 기본색을 사용하고 안내를 표시합니다. 프레임을 선택해 [미리보기](pdd/evidence/themes/preview.png)나 **내보내기**에서 모드를 바꿔도 문서에 저장되지 않습니다. 프레임 한 개를 PNG 또는 SVG로 출력할 때 모드를 고를 수 있습니다. 하위 프레임이 직접 지정한 모드는 유지됩니다. 구버전으로 돌아갈 계획이라면 먼저 JSON 백업을 받으세요.
+
 ### 트리 등록과 갱신
 
 1. 레이어를 하나 선택하고 **라이브러리 → [트리 등록](pdd/evidence/sync/auto.png)**을 엽니다. 일반 프로젝트에서 처음 사용하면 먼저 **라이브러리 만들기**를 누릅니다.
@@ -429,6 +441,21 @@ node cli.ts tokens brand
 ```
 
 다른 명령과 조합할 때는 [API 작업 형식](architecture.md#프로젝트-라이브러리-작업)을 사용하세요. `components`는 하위 정의, 변형, 상위 사용처와 프레임 ID를 반환합니다. 실제 인스턴스 값은 `node cli.ts get 레이어ID`로 확인합니다.
+
+#### 공유 스타일과 모드 확인
+
+위 예제를 실행한 임시 문서에서 [공유 스타일 예제](../examples/shared-style.json)를 적용합니다. CLI의 레이어 추가, 수정, 라이브러리 변경과 내보내기를 허용하세요.
+
+```sh
+node cli.ts add frame --id demo-card --name '카드' --w 320 --h 178
+rev=$(node cli.ts tokens | node -p "JSON.parse(require('node:fs').readFileSync(0,'utf8')).revision")
+node cli.ts library-apply examples/shared-style.json --revision "$rev"
+node cli.ts tokens --layer demo-card
+node cli.ts preview demo-card --mode light
+node cli.ts export card-dark.svg --id demo-card --mode dark
+```
+
+`refs`는 원본 토큰 ID, `resolved`는 현재 값, `light`와 `dark`는 모드별 값입니다. `missingDark`는 다크 값이 없는 색상 ID 목록입니다. `modeSource`가 null이면 문서 모드를 따릅니다. `node cli.ts tokens`의 `styles`와 `styleUses`에서 정의와 사용처를 확인하세요.
 
 #### 상태 시험과 병합 명령
 
@@ -508,23 +535,68 @@ printf '%s\n' '[{"op":"token","id":"radius-input","token":{"type":"radius","valu
 
 입력 중 자동 줄 바꿈은 브라우저가 미리 보여 줍니다. 적용하면 아래 규칙으로 다시 계산해 캔버스와 내보내기에 반영합니다.
 
-### 선택한 글자만 굵게
+### 선택한 글자의 서식
 
-1. 텍스트를 더블클릭하고 굵게 바꿀 글자만 드래그하세요. 처음에는 전체가 선택돼 있습니다.
-2. [굵게](pdd/evidence/inline/bold-mobile.png)를 누르거나 ⌘+B 또는 Ctrl+B를 누르세요. 입력란은 기본 굵기를 유지합니다. 도구 모음에서 선택한 문구의 굵기를 확인하세요. 다시 누르면 굵게 표시를 해제합니다.
-3. **적용**하면 [해당 부분](pdd/evidence/inline/bold.png)에만 굵기가 반영됩니다. 같은 편집에서 문구도 고쳤다면 실행 취소 한 번으로 문구와 서식이 함께 돌아옵니다.
+1. 텍스트를 더블클릭하고 서식을 바꿀 글자만 드래그하세요. 처음에는 전체가 선택돼 있습니다.
+2. [Aa](pdd/evidence/inline/range-font.png)에서 Inter, Space Grotesk, Pretendard 중 하나를 고르세요. **기본 서체**를 선택하면 다시 레이어의 서체를 따릅니다. 영문 서체를 선택해도 한글은 Pretendard로 표시됩니다.
+3. [B](pdd/evidence/inline/style-mobile.png)를 누르거나 ⌘+B 또는 Ctrl+B를 누르세요. 입력란은 기본 굵기를 유지합니다. 도구 모음에서 선택한 문구의 굵기를 확인하세요. 다시 누르면 굵게 표시를 해제합니다.
+4. **U**를 누르거나 ⌘+U 또는 Ctrl+U로 밑줄을 켜고 끕니다. [글자색](pdd/evidence/inline/style-mobile.png)을 눌러 색을 고르세요. 색상 옆의 **↺**를 누르면 선택한 글자가 다시 레이어 색을 따릅니다.
+5. **✓**로 적용하거나 **×**로 취소하세요. 같은 편집에서 문구도 고쳤다면 실행 취소 한 번으로 문구와 서식이 함께 돌아옵니다.
 
-선택한 부분을 굵기 700 이상으로 맞춥니다. 모두 굵으면 레이어 기본 굵기로 돌아갑니다. 기본 굵기가 700 이상이면 해제 시 400을 씁니다. 서식 안에 글자를 넣으면 기존 굵기를 이어받습니다. 오른쪽 굵기 설정은 범위 서식이 없는 글자에 적용됩니다.
+선택한 부분을 굵기 700 이상으로 맞춥니다. 모두 굵으면 레이어 기본 굵기로 돌아갑니다. 기본 굵기가 700 이상이면 해제 시 400을 씁니다. 서식 안에 글자를 넣으면 기존 굵기를 이어받습니다. 오른쪽 굵기 설정은 굵기를 따로 지정하지 않은 글자에 적용됩니다.
 
-CLI에서 기본 예제의 첫 두 글자만 굵게 바꾸려면 다음과 같이 실행하세요.
+CLI에서 기본 예제의 첫 두 글자에 굵기, 밑줄과 색을 함께 적용하려면 다음과 같이 실행하세요.
 
 ```sh
-node cli.ts set brand --text '신규 가입' --text-styles '[{"start":0,"end":2,"weight":700}]'
+node cli.ts set brand --text '신규 가입' --text-styles '[{"start":0,"end":2,"weight":700,"underline":true,"color":"#9345bc"}]'
 node cli.ts get brand
 node cli.ts export title.svg --id brand
 ```
 
-`--text-styles`는 범위 전체를 교체합니다. `start`는 첫 글자 위치, `end`는 마지막 글자 다음 위치입니다. 0부터 UTF-16 코드 단위로 세고 결합 이모지를 쪼개지 마세요. 굵기는 100~900 사이로 지정하고 범위는 겹치지 않게 시작 위치순으로 나열하세요. 작업 배열에서는 `props.textStyles`에 같은 배열을 넣습니다. 다른 문구로 교체할 때 범위를 생략하면 기존 서식이 지워집니다. 문구를 유지하고 범위 서식만 지우려면 `node cli.ts set brand --text-styles '[]'`를 실행하세요.
+‘오늘의 Forma’에서 영문만 바꾸는 예입니다.
+
+```sh
+node cli.ts set brand --text '오늘의 Forma' --text-styles '[{"start":4,"end":9,"font":"Space Grotesk"}]'
+```
+
+`--text-styles`는 범위 전체를 교체합니다. `start`는 첫 글자 위치, `end`는 마지막 글자 다음 위치입니다. 0부터 UTF-16 코드 단위로 세고 결합 이모지를 쪼개지 마세요. 서체(`font`, Inter, Space Grotesk, Pretendard), 굵기(`weight`, 100~900), 밑줄(`underline: true`), 글자색(`color`, #과 16진수 여섯 자리) 중 필요한 속성만 넣으세요. 범위는 겹치지 않게 시작 위치순으로 나열하세요. 작업 배열에서는 `props.textStyles`에 같은 배열을 넣습니다. 다른 문구로 교체할 때 범위를 생략하면 기존 서식이 지워집니다. 문구를 유지하고 범위 서식만 지우려면 `node cli.ts set brand --text-styles '[]'`를 실행하세요.
+
+### 로컬 글꼴 등록
+
+1. 텍스트를 더블클릭하고 글자를 선택한 뒤 **Aa → 글꼴 등록**을 누르세요. 레이어 전체에 쓰려면 오른쪽 속성 패널의 **서체** 목록을 여세요.
+2. 사용할 권한이 있는 TTF, OTF, WOFF, WOFF2 파일을 고르세요. 파일당 32MiB까지 지원합니다. 확장자를 뺀 파일명이 등록 이름입니다. 이름이 겹치면 파일명을 바꾸세요.
+3. 같은 목록에서 등록한 이름을 선택하세요. 글자 일부를 편집할 때는 **✓**로 적용하세요. 등록만 하면 문서는 바뀌지 않습니다.
+
+등록한 글꼴은 현재 브라우저 프로필과 편집기 주소에 저장됩니다. 앱과 브라우저, 다른 포트는 저장 공간이 다릅니다. 목록 아래의 **등록 해제**에서 이름을 선택하고 확인하면 이 주소에서 쓰는 모든 문서에 영향을 줍니다. 다른 탭은 새로 열어 주세요.
+
+글꼴이 없으면 [원래 이름과 대체 서체](pdd/evidence/inline/font-fallback.png)를 표시합니다. 같은 파일명으로 다시 등록하면 문서를 수정하지 않아도 원래 글꼴이 보입니다. 자동 줄 바꿈은 기기마다 줄 경계가 달라지지 않도록 Pretendard 폭으로 계산하므로 글자가 늘어나거나 좁아질 수 있습니다.
+
+**PNG**는 현재 등록한 글꼴의 모양을 보존합니다. **SVG**는 Pretendard로 표시됩니다. JSON과 이동용 파일은 로컬 글꼴 이름을 보존합니다. 내보낸 파일에는 사용자 글꼴 원본이 들어가지 않습니다.
+
+CLI는 등록 이름 앞에 `local:`을 붙입니다. 아래 예시는 레이어 전체에 Studio Sans를 지정합니다. 글자 일부에만 적용하려면 `--text-styles`의 `font`에 같은 값을 넣으세요. `list`의 `fontFallbacks`에서 CLI가 사용하는 대체 서체를 확인하세요.
+
+```sh
+node cli.ts set brand --font 'local:Studio Sans'
+node cli.ts list
+```
+
+### 문단별 정렬
+
+1. 문구를 더블클릭하고 정렬할 문단에 커서를 놓으세요. 여러 문단을 함께 바꾸려면 글자를 드래그해 선택하세요.
+2. [도구 모음](pdd/evidence/inline/paragraph-tools.png)에서 취소 버튼 왼쪽의 정렬 아이콘을 눌러 왼쪽, 가운데, 오른쪽 중 하나를 고르세요. **기본 정렬**을 고르면 오른쪽 속성 패널의 정렬을 따릅니다.
+3. 편집 중에는 아이콘으로 정렬을 확인하세요. **✓**를 누르면 [캔버스에 적용](pdd/evidence/inline/paragraph-result.png)됩니다. Esc를 누르면 변경을 취소합니다.
+
+Enter로 나눈 문단과 빈 문단마다 정렬을 지정할 수 있습니다. 폭이 좁아져 자동으로 나뉜 줄은 같은 정렬을 따릅니다. 선택이 다음 문단 시작점에서 끝나면 다음 문단은 바뀌지 않습니다.
+
+CLI에서 둘째 문단만 오른쪽에 맞추려면 다음과 같이 실행하세요.
+
+```sh
+node cli.ts set brand --text '오늘의 Forma
+Design' --paragraph-align '[null,"right"]'
+node cli.ts get brand
+```
+
+`--paragraph-align`은 문단 순서대로 `left`, `center`, `right`를 받습니다. `null`과 생략한 뒷부분은 레이어 정렬을 따릅니다. `[]`로 모두 초기화합니다. 작업 배열에서는 `props.paragraphAlign`을 사용하세요. CLI로 문구를 교체하면서 이 값을 생략하면 기존 문단 정렬은 지워집니다.
 
 ## 텍스트 줄 바꿈
 

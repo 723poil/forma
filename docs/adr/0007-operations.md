@@ -24,7 +24,7 @@ HTTP와 CLI는 [라이브러리](../../src/library.ts)와 [프로젝트 동기�
 - [0018 변경 계획](0018-change-plan.md)은 저장 전에 작업 결과를 확인하는 `plan`을 추가했다. [F14](../pdd/automation.md#f14)에서 계획과 실제 적용을 비교했다. 기존 `apply`는 즉시 저장한다.
 - [0019 정렬](0019-guides.md)은 이동을 `move`, 다중 정렬을 `set` 배열로 확정한다. [F07](../pdd/editing.md#f07)에서 저장 횟수와 CLI 좌표를 대조했다.
 
-[F15 수정안](../pdd/automation.md#f15)은 이 경로를 사용하도록 제안했다. [F16 MCP 어댑터](../pdd/automation.md#f16)는 [로드맵](../roadmap.md#작업-목록)에서 보류 중이다. 도입 시 조회와 적용 범위, 임의 경로 차단을 확인한다.
+[F15 수정안](../pdd/automation.md#f15)은 이 경로를 사용하도록 제안했다. [F16 MCP 어댑터](../pdd/automation.md#f16)는 [보류한 작업](../roadmap-archive.md#보류한-작업)에 포함된다. 도입 시 조회와 적용 범위, 임의 경로 차단을 확인한다.
 
 [0024 큰 문서](0024-large-documents.md)에서 드래그 중에는 영향을 받는 최상위 항목만 복제하고 확정할 때 문서 전체를 검사한다.
 

@@ -74,7 +74,17 @@ export type Component = Variant & {
   icons?: IconSlots
   transitions?: Transition[]
 }
+export type ThemeMode = 'light' | 'dark'
+export type SharedStyle = {
+  name: string
+  props: Pick<Bindings, 'background' | 'foreground' | 'fontSize' | 'weight' | 'radius'>
+  stroke?: string
+  strokeWidth?: number
+  shadow?: string
+  effects?: Layer['effects']
+}
 export type Library = {
+  styles?: Record<string, SharedStyle>
   version: 1
   scope?: 'project'
   mode?: 'light' | 'dark'

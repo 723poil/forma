@@ -29,6 +29,8 @@ bash desktop/check-tap.sh
 
 ## 새 버전 배포
 
+앱의 업데이트 내역에는 `## 새로운 기능`, `## 개선 사항`, `## 오류 수정` 중 필요한 제목만 쓴다. 사용자가 할 수 있는 일이나 해결된 문제를 한 줄에 하나씩 `- `로 적는다. 설치 명령과 배포 절차는 별도 안내로 둔다.
+
 1. [앱 버전](package.json)과 잠금 파일을 함께 올리고 [변경 사항](notes.md)을 작성한다. Electron 변경 시 [FFmpeg 리비전과 패치](licenses/codecs.json), [소스 빌드 안내](licenses/SOURCES.md)를 재검토한다.
 2. main에 반영한 커밋에서 위 절차로 DMG와 소스 ZIP을 검사한다. 기본 출력은 desktop/dist다.
 3. 로컬에서 게시하려면 위 셸의 tap 변수를 유지하고 `bash desktop/publish.sh "$tap" "forma-v$(node -p 'require("./desktop/package.json").version')"`을 실행한다. [게시 스크립트](publish.sh)는 두 파일의 SHA256을 원격 해시와 대조한 뒤 탭의 Casks/forma.rb와 updates/forma.json만 갱신한다. 기존 공개 파일은 덮어쓰지 않는다. 게시 중단 시 같은 산출물로 다시 실행한다.

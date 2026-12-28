@@ -57,7 +57,7 @@ function sample(token: Token): CSSProperties {
   const v = token.value
   switch (token.type) {
     case 'color':
-      return { background: 'light-dark(' + v + ', ' + token.dark + ')' }
+      return { background: 'light-dark(' + v + ', ' + (token.dark ?? v) + ')' }
     case 'font':
       return { fontFamily: String(v) }
     case 'text':
@@ -205,8 +205,10 @@ function TreePreview({
   variant,
   components,
   tokens,
+  styles,
   mode,
 }: {
+  styles: NonNullable<Doc['library']>['styles']
   id: string
   item: Component
   variant: string
@@ -228,6 +230,7 @@ function TreePreview({
           version: 1,
           mode,
           tokens: definitions,
+          styles,
           components: { ...components, [key]: item },
         },
       },
@@ -434,8 +437,7 @@ export function LibraryPanel({
           <h3>이 프로젝트의 디자인 시스템</h3>
           <p>
             색상과 간격을 토큰으로 만들고 버튼과 카드에 연결하세요.
-            <br />
-            이 문서에만 저장됩니다.
+            <br />이 문서에만 저장됩니다.
           </p>
           <Button variant="primary" disabled={busy} onClick={() => run({ op: 'init' }, 'accent')}>
             <Plus />
@@ -584,6 +586,7 @@ export function LibraryPanel({
                       variant={variant}
                       components={components}
                       tokens={tokens}
+                      styles={doc.library.styles}
                       mode={mode}
                     />
                   ) : (
@@ -595,7 +598,7 @@ export function LibraryPanel({
                   )
                 ) : item.type === 'color' ? (
                   <div className="library-pair">
-                    {[item.value, item.dark].map((v, i) => (
+                    {[item.value, item.dark ?? item.value].map((v, i) => (
                       <div key={i}>
                         <i style={{ background: colorValue(v) }} />
                         {i ? '다크' : '라이트'} {v}
@@ -687,12 +690,14 @@ export function LibraryPanel({
                         .filter((k) => (isNew || k !== id) && tokens[k].type === item.type)
                         .map((k) => (
                           <option key={k} value={k}>
-                            {k} ({tokens[k].value})
-                            {unit(item.type)}
+                            {k} ({tokens[k].value}){unit(item.type)}
                           </option>
                         ))}
                     </Select>
                   </label>
+                )}
+                {project && 'type' in item && item.type === 'color' && !item.dark && (
+                  <p className="library-hint">다크 값이 없어 기본색을 씁니다.</p>
                 )}
                 {'props' in item ? (
                   <ComponentFields
@@ -717,14 +722,19 @@ export function LibraryPanel({
                         <Input
                           type="color"
                           aria-label={(i ? '다크' : '라이트') + ' 선택'}
-                          value={colorValue(item[key])}
+                          value={colorValue(item[key] ?? item.value)}
                           onChange={(e) => update({ ...item, [key]: e.target.value })}
                         />
                         <Input
                           aria-label={i ? '다크 색상' : '라이트 색상'}
                           maxLength={7}
-                          value={item[key]}
-                          onChange={(e) => update({ ...item, [key]: e.target.value })}
+                          value={item[key] ?? ''}
+                          onChange={(e) => {
+                            if (project && key === 'dark' && !e.target.value) {
+                              const { dark, ...rest } = item
+                              update(rest)
+                            } else update({ ...item, [key]: e.target.value })
+                          }}
                         />
                       </div>
                     </label>
@@ -881,6 +891,12 @@ export function LibraryPanel({
                             key={ref}
                             disabled={!!draft}
                             onClick={() => {
+                              if (ref.startsWith('style:')) {
+                                const key = ref.slice(6).split('.')[0]
+                                const target = doc.library!.styles?.[key]
+                                if (target) say(target.name + ' 공유 스타일에서 사용합니다.')
+                                return
+                              }
                               if (tab || ref.startsWith('layer:')) {
                                 goTo(tab ? ref : ref.slice(6).split('.')[0])
                                 return

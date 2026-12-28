@@ -142,7 +142,9 @@ export function LibraryTools({
                   .sort((a, b) => Number(b.id !== b.target) - Number(a.id !== a.target))
                   .map((r) => (
                     <div className="library-inline" key={r.kind + r.id}>
-                      <span>{r.kind === 'token' ? '토큰' : '컴포넌트'}</span>
+                      <span>
+                        {r.kind === 'token' ? '토큰' : r.kind === 'style' ? '스타일' : '컴포넌트'}
+                      </span>
                       <code>
                         {r.id}
                         {r.target !== r.id ? ' → ' + r.target : ''}

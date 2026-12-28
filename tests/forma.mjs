@@ -200,7 +200,7 @@ try {
   await page.locator('.project .trigger').click()
   await button('문서 이름 변경').click()
   await page.locator('.dialog input').fill('저장하지 않은 제목')
-  cli('set', 'brand', '--text', '외부 변경')
+  cli('set', 'type-title', '--text', '외부 변경')
   await button('적용').click()
   await page.locator('.warning').waitFor()
   await page.locator('.project .trigger').click()

@@ -1,4 +1,5 @@
-import { validStyles, type TextStyle } from './textStyles.ts'
+import { isLocalFont } from './fontNames.ts'
+import { validParagraphs, type ParagraphAlign, validStyles, type TextStyle } from './textStyles.ts'
 import { type Transform, type Matrix, compose, local, identity, extentOf } from './transform.ts'
 import { validPath, type VectorPath } from './vectorPath.ts'
 import { styleKeys, validateAppearance, type Appearance } from './appearance.ts'
@@ -60,12 +61,15 @@ export type Layer = LayoutProps &
     iconSlot?: IconSlot
     part?: string
     variant?: string
+    frameMode?: 'light' | 'dark'
+    sharedStyle?: string
     bindings?: Bindings
     children?: Layer[]
     maskId?: string
     labelFit?: boolean
     text?: string
     textStyles?: TextStyle[]
+    paragraphAlign?: ParagraphAlign[]
     textWrap?: 'manual' | 'word'
     fontSize?: number
     font?: string
@@ -281,11 +285,19 @@ export function validate(doc: Doc) {
               !!parent?.component &&
               l.type === 'rect' &&
               (l.iconSlot === 'start' || l.iconSlot === 'end')) ||
+            (key === 'frameMode' &&
+              doc.library?.scope === 'project' &&
+              l.type === 'frame' &&
+              (l.frameMode === 'light' || l.frameMode === 'dark')) ||
+            (key === 'sharedStyle' &&
+              doc.library?.scope === 'project' &&
+              typeof l.sharedStyle === 'string') ||
             (key === 'bindings' && !!doc.library) ||
             ((key === 'part' || key === 'variant') && !!l.component && typeof l[key] === 'string') ||
             (l.type === 'image' && ['src', 'imageFit', 'imageFocus', 'imageZoom'].includes(key)) ||
             (key === 'labelFit' && l.type === 'text' && typeof l.labelFit === 'boolean') ||
-            ((key === 'textWrap' || key === 'textStyles') && l.type === 'text') ||
+            ((key === 'textWrap' || key === 'textStyles' || key === 'paragraphAlign') &&
+              l.type === 'text') ||
             sizingKeys.has(key) ||
             (isContainer(l.type) && containerKeys.has(key)),
           key,
@@ -372,10 +384,12 @@ export function validate(doc: Doc) {
       if (l.type === 'text') {
         check(
           typeof l.text === 'string' &&
-            fonts.includes(l.font!) &&
+            (fonts.includes(l.font!) || isLocalFont(l.font)) &&
             ['left', 'center', 'right'].includes(l.align!),
           'text / font / align',
         )
+        if (l.paragraphAlign !== undefined)
+          check(validParagraphs(l.text!, l.paragraphAlign), 'paragraphAlign')
         if (l.textStyles !== undefined) check(validStyles(l.text!, l.textStyles), 'textStyles')
         if (l.textWrap !== undefined) check(l.textWrap === 'manual' || l.textWrap === 'word', 'textWrap')
         numeric(l.fontSize, 'fontSize', 1, 2000)

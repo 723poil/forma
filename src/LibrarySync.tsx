@@ -97,6 +97,7 @@ export function LibrarySync({
   const info = linked ? status : plan
   const rows = info?.rows ?? []
   const count = rows.filter((r) => r.kind === 'component').length
+  const styles = rows.filter((r) => r.kind === 'style').length
   const disabled = busy || saving
   return (
     <LibraryToolLayout
@@ -211,7 +212,8 @@ export function LibrarySync({
           </div>
           <div className="library-subheading">
             <h3>{linked ? '연결한 정의' : '연결할 정의'}</h3>
-            <Badge>토큰 {rows.length - count}개</Badge>
+            <Badge>토큰 {rows.length - count - styles}개</Badge>
+            {styles > 0 && <Badge>스타일 {styles}개</Badge>}
             <Badge>컴포넌트 {count}개</Badge>
           </div>
           <p className="library-hint">
@@ -228,7 +230,9 @@ export function LibrarySync({
           .sort((a, b) => Number(b.kind === 'component') - Number(a.kind === 'component'))
           .map((row) => (
             <div className="library-inline" key={row.kind + row.id}>
-              <span>{row.kind === 'component' ? '컴포넌트' : '토큰'}</span>
+              <span>
+                {row.kind === 'component' ? '컴포넌트' : row.kind === 'style' ? '스타일' : '토큰'}
+              </span>
               <code>
                 {row.id}
                 {row.target !== row.id ? ' → ' + row.target : ''}

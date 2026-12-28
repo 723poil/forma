@@ -32,7 +32,13 @@ type Subscription = {
 const config = (path: string) => path + '.library-sync'
 const digest = (value: unknown) => createHash('sha256').update(normalized(value)).digest('hex')
 function definition(doc: Doc, r: MergeRow) {
-  return (r.kind === 'token' ? doc.library?.tokens : doc.library?.components)?.[r.target]
+  return (
+    r.kind === 'token'
+      ? doc.library?.tokens
+      : r.kind === 'style'
+        ? doc.library?.styles
+        : doc.library?.components
+  )?.[r.target]
 }
 function load(path: string): Subscription | undefined {
   const info = lstatSync(config(path), { throwIfNoEntry: false })
@@ -53,7 +59,7 @@ function load(path: string): Subscription | undefined {
     s.rows.some(
       (r) =>
         !r ||
-        !['component', 'token'].includes(r.kind) ||
+        !['component', 'token', 'style'].includes(r.kind) ||
         typeof r.hash !== 'string' ||
         ![r.target, r.id].every((k) => typeof k === 'string' && /^[a-z][a-z0-9-]{0,49}$/.test(k)),
     )

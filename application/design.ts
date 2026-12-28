@@ -1,3 +1,4 @@
+import { localReferences, fontName } from '../src/fontNames.ts'
 import { forExport } from '../src/transform.ts'
 import { batch, report } from './plan.ts'
 import { mergeLibrary } from '../src/merge.ts'
@@ -12,9 +13,18 @@ import { previewFrame, type Operation } from '../src/ops.ts'
 import { copyPath, inspect, readExisting, replacement, revision, write, Conflict } from '../store.ts'
 
 function textInfo(layer: Layer) {
-  if (layer.textWrap !== 'word') return
+  if (layer.type !== 'text') return
+  const refs = localReferences(layer)
+  if (layer.textWrap !== 'word' && !refs.length) return
   const { font, lines, height } = textLayout(layer)
-  return { displayFont: font, lineCount: lines.length, textClipped: height > layer.h }
+  return {
+    ...(refs.length
+      ? { fontFallbacks: refs.map((value) => ({ name: fontName(value), displayFont: 'Pretendard' })) }
+      : {}),
+    displayFont: font,
+    lineCount: lines.length,
+    textClipped: height > layer.h,
+  }
 }
 
 type Filter = { page?: string; parent?: string; type?: string; name?: string }
@@ -72,13 +82,20 @@ function outline({ doc, revision }: { doc: Doc; revision: string }, filter: Filt
   }
 }
 
-type ExportSelection = { extent?: string; id?: string; page?: string; w?: number; h?: number }
+type ExportSelection = {
+  mode?: string
+  extent?: string
+  id?: string
+  page?: string
+  w?: number
+  h?: number
+}
 export interface DesignQueries {
   library(): ReturnType<typeof describeLibrary> & { revision: string }
   exportSVG(selection: ExportSelection): string
   list(filter?: Filter): ReturnType<typeof outline>
   get(id: string): Layer
-  preview(id: string, w?: number, h?: number, events?: PlaybackEvent[]): Layer
+  preview(id: string, w?: number, h?: number, events?: PlaybackEvent[], mode?: string): Layer
 }
 export interface DesignCommands {
   library(ops: LibraryOp[], expected: string): { changed: string[]; revision: string }
@@ -103,12 +120,12 @@ export function design(path: string, guard?: (before: Doc, after: Doc, library?:
         if (!found) throw Error('레이어 ID를 확인하세요. ' + id)
         return found.layer
       },
-      exportSVG({ id, page, w, h, extent = 'crop' }) {
+      exportSVG({ id, page, w, h, mode, extent = 'crop' }) {
         if (extent !== 'crop' && extent !== 'effects')
           throw Error('출력 범위는 crop 또는 effects로 지정하세요.')
-        if (w !== undefined || h !== undefined) {
+        if (w !== undefined || h !== undefined || mode !== undefined) {
           if (!id) throw Error('프레임 ID를 확인하세요.')
-          const trial = previewFrame(doc, id, w, h)
+          const trial = previewFrame(doc, id, w, h, mode)
           return renderSVG(
             [forExport(trial.doc.pages.flatMap(entries).find((e) => e.layer.id === id)!)],
             extent,
@@ -123,10 +140,11 @@ export function design(path: string, guard?: (before: Doc, after: Doc, library?:
         if (!target) throw Error('페이지를 찾을 수 없습니다.')
         return renderSVG(target.children, extent)
       },
-      preview(id, w, h, events) {
-        if (events !== undefined) return previewFrame(simulate(doc, events), id, w, h).frame
-        if (w === undefined && h === undefined) throw Error('시험할 너비 또는 높이를 지정하세요.')
-        return previewFrame(doc, id, w, h).frame
+      preview(id, w, h, events, mode) {
+        if (events !== undefined) return previewFrame(simulate(doc, events), id, w, h, mode).frame
+        if (w === undefined && h === undefined && mode === undefined)
+          throw Error('시험할 너비 또는 높이를 지정하세요.')
+        return previewFrame(doc, id, w, h, mode).frame
       },
     }
   }

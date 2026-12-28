@@ -44,7 +44,9 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 [결정 0017](adr/0017-layer-tree.md)에 따라 [트리 드래그](../src/treeDrag.ts)는 드롭할 위치를 부모 ID와 순서로 변환한다. [트리 작업](../src/tree.ts)은 `apply`가 소유하는 전체 문서 사본에서 `reparent`와 `copyToPage`를 처리한다. 페이지가 바뀌는 실행 취소와 다시 실행은 해당 시점의 문서와 선택을 함께 복원한다.
 
-[인라인 입력](../src/InlineText.tsx)은 선택한 텍스트의 문서 변환과 화면 배율로 입력란을 배치하고 원문 SVG를 잠시 숨긴다. 브라우저가 조합과 초안을 보관한다. [문자 경계](../src/text.ts)는 줄 나눔과 같은 분할기를 사용한다. [선택과 조합](adr/0032-inline-text.md)을 유지하면서 문구와 [범위별 굵기](adr/0033-text-styles.md)를 한 번의 `set`으로 확정한다. [범위 계산](../src/textStyles.ts)은 텍스트 레이어의 선택 속성 `textStyles`를 UTF-16의 시작 포함, 끝 제외 구간으로 검증한다. 문자를 넣거나 지우면 앞뒤 구간을 보정한다. 자동 줄 나눔은 각 글자의 굵기로 폭을 구하고 SVG는 줄 안에서 굵기가 바뀌는 부분을 `tspan`으로 표시한다.
+[로컬 글꼴](adr/0037-local-fonts.md)은 [서체 목록](../src/FontSelect.tsx)에서 등록하고 [브라우저 저장소](../src/localFonts.ts)에 보관한다. 문서와 CLI는 [등록 이름](../src/fontNames.ts)만 사용한다. PNG를 만드는 임시 SVG에만 해당 글꼴을 넣는다.
+
+[인라인 입력](../src/InlineText.tsx)은 선택한 텍스트의 문서 변환과 화면 배율로 입력란을 배치하고 원문 SVG를 잠시 숨긴다. 브라우저가 조합과 초안을 보관한다. [문자 경계](../src/text.ts)는 줄 나눔과 같은 분할기를 사용한다. [선택과 조합](adr/0032-inline-text.md)을 유지하면서 문구와 [범위별 서체, 굵기, 밑줄과 색](adr/0033-text-styles.md)를 한 번의 `set`으로 확정한다. [범위 계산](../src/textStyles.ts)은 텍스트 레이어의 선택 속성 `textStyles`를 UTF-16의 시작 포함, 끝 제외 구간으로 검증한다. 문자를 넣거나 지우면 앞뒤 구간을 보정한다. [문단 정렬](adr/0033-text-styles.md#2026-12-28-문단별-정렬)은 명시적 줄바꿈 순서로 `paragraphAlign`에 저장한다. 자동 줄마다 같은 문단의 정렬로 x 좌표와 SVG 기준점을 정한다. 자동 줄 나눔은 각 글자의 서체와 굵기로 폭을 구하고 SVG는 줄 안에서 서식이 바뀌는 부분을 `tspan`으로 표시한다.
 
 ## 스냅과 정렬
 
@@ -114,7 +116,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 [결정 0013](adr/0013-project-library.md)에 따라 일반 문서의 `library`에는 `scope: "project"`, `mode`를 추가한다. [초기 구성](../src/projectLibrary.ts)을 문서마다 새로 만든다. 범위 생략은 기존 Forma 자체 시안 규칙을 따른다. 별칭, 중첩과 변형은 두 범위에서 사용할 수 있다. 편집기의 실제 React 컨트롤은 정의의 기본 속성을 사용하고 변형과 중첩은 시안에 적용한다. 편집기 색상 견본 8쌍에는 직접 값을 유지한다.
 
-`GET /api/library?project=workspace`는 `initialized`, `scope`, `mode`, `revision`, `tokens`, `components`, `uses`, `instances`, `parents`를 반환한다. 사본은 `?copy=UUID`로 지정한다. 별칭은 원본 ID인 `alias`와 라이트, 다크 값을 함께 읽는다. 쓰기에는 `alias` 또는 직접 값 중 하나만 지정한다. `uses`의 `alias:ID`는 다른 토큰, `layer:ID.속성`은 개별 연결, `ID.변형.속성`은 변형의 사용처다. `parents`는 상위 정의와 부분 ID를 연결한다.
+`GET /api/library?project=workspace`는 `initialized`, `scope`, `mode`, `revision`, `tokens`, `components`, `uses`, `instances`, `parents`, `styles`, `styleUses`를 반환한다. 사본은 `?copy=UUID`로 지정한다. 별칭은 원본 ID인 `alias`와 라이트, 다크 값을 함께 읽는다. 쓰기에는 `alias` 또는 직접 값 중 하나만 지정한다. `uses`의 `alias:ID`는 다른 토큰, `layer:ID.속성`은 개별 연결, `ID.변형.속성`은 변형의 사용처다. `parents`는 상위 정의와 부분 ID를 연결한다.
 
 `POST /api/library`와 CLI `library-apply`는 같은 작업 배열을 받는다. [생성 예제](../examples/project-library.json)를 POST로 보낼 때는 배열을 본문의 `ops`에 넣는다.
 
@@ -122,6 +124,10 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 | --- | --- |
 | `init` | ID 없이 한 번 실행한다. 문서의 기존 페이지와 레이어를 유지한다. |
 | `mode` | `id`는 `light` 또는 `dark`다. 일반 프로젝트에만 저장한다. |
+| `frameMode` | 프레임 `id`와 `mode`를 지정한다. `light`, `dark`, 상속을 뜻하는 null을 받는다. |
+| `style` | 정의 `id`와 `style` 전체를 저장한다. `name`, `props`가 필요하다. `props`에는 background, foreground, fontSize, weight, radius의 토큰 ID를 넣는다. `stroke`, `shadow`는 색상 토큰 ID, `strokeWidth`는 선 두께, `effects`는 기존 레이어 효과 배열이다. |
+| `useStyle` | 레이어 `id`와 스타일 ID인 `style`을 전달한다. null은 연결 해제다. |
+| `deleteStyle` | 사용 중인 스타일은 삭제할 수 없다. |
 | `token` | `token: {"type":"color","alias":"accent"}`로 같은 종류의 값을 참조한다. 중복 값, 순환과 미등록 참조를 거부한다. |
 | `component` | `component`에 기본 `name`, `props`와 선택 속성 `variants`, `parts`를 넣는다. `variants`는 ID별 이름과 기본 속성을 덮어쓰는 토큰 매핑이다. `parts`는 부분 ID, 하위 `component`, 선택 문구 `text`, 선택 변형 `variant`의 배열이다. 기존 정의를 바꿀 때 보존할 필드도 보낸다. |
 | `attach`, `insert` | 기본 인자와 함께 선택 속성 `variant`를 받는다. 하위 프레임은 각각 새 레이어 ID를 받는다. |
@@ -132,7 +138,9 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 {"revision":"조회한 리비전","ops":[{"op":"variant","id":"offer-1","variant":"compact"},{"op":"bind","id":"offer-1","slot":"radius","token":"pill"}]}
 ```
 
-기본 속성, 상속하거나 선택한 변형, 개별 `bindings` 순서로 적용한다. 프레임은 `background`, `foreground`, `height`, `radius`, `padding`, `gap`, `fontSize`, `weight`를 받는다. 텍스트는 글자색과 크기, 굵기, 사각형은 배경, 반경, 높이, 타원은 배경과 높이를 받는다. 여백과 간격은 자동 배치에서만 효과가 있다. 모드와 연결을 해석한 뒤 배치를 계산한다. 중첩 정의 깊이 16, 정의마다 직접 하위 항목 64개, 펼친 프레임 512개, 한 번에 생성하는 중첩 프레임 4096개로 제한한다. 참조 순환은 인스턴스가 없어도 거부한다.
+[공유 스타일](adr/0039-shared-styles.md)은 일반 프로젝트에서 사용한다. 문서 모드를 상위 프레임부터 물려받고 `frameMode`가 있으면 그 지점부터 바꾼다. 다크 값 누락 시 라이트 값을 사용한다. `uses`의 `style:ID.속성`은 스타일이 참조하는 토큰이다. 트리 병합과 동기화에서는 스타일과 관련 토큰도 함께 옮긴다.
+
+기본 속성, 상속하거나 선택한 변형, `sharedStyle`, 개별 `bindings` 순서로 적용한다. 프레임은 `background`, `foreground`, `height`, `radius`, `padding`, `gap`, `fontSize`, `weight`를 받는다. 텍스트는 글자색과 크기, 굵기, 사각형은 배경, 반경, 높이, 타원은 배경과 높이를 받는다. 여백과 간격은 자동 배치에서만 효과가 있다. 모드와 연결을 해석한 뒤 배치를 계산한다. 중첩 정의 깊이 16, 정의마다 직접 하위 항목 64개, 펼친 프레임 512개, 한 번에 생성하는 중첩 프레임 4096개로 제한한다. 참조 순환은 인스턴스가 없어도 거부한다.
 
 ### 트리와 상태 전환, 병합 API
 

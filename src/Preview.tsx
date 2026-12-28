@@ -1,5 +1,6 @@
+import { layerTheme } from './library.ts'
 import { extentOf, forExport } from './transform.ts'
-import { Button, Input } from '../packages/design-system/index.ts'
+import { Button, Input, Select } from '../packages/design-system/index.ts'
 import { useMemo, useState } from 'react'
 import { bounds, entries, type Doc, type Layer } from './model.ts'
 import { previewFrame } from './ops.ts'
@@ -17,6 +18,7 @@ export function Preview({
   visible: Layer[]
   apply: (doc: Doc) => void
 }) {
+  const [mode, setMode] = useState('')
   const [width, setWidth] = useState(String(frame?.w ?? ''))
   const [height, setHeight] = useState('')
   const result = useMemo(() => {
@@ -32,10 +34,19 @@ export function Preview({
     }
   }, [doc, frame, width, height])
   const trial = result && 'frame' in result ? result : undefined
+  const display = useMemo(
+    () => (mode && trial ? previewFrame(trial.doc, trial.frame.id, undefined, undefined, mode) : trial),
+    [trial, mode],
+  )
   const error = result && 'error' in result ? result.error : undefined
-  const current = trial?.frame ?? frame
+  const current = display?.frame ?? frame
+  const missing = useMemo(() => {
+    if (!current || doc.library?.scope !== 'project') return []
+    const info = layerTheme(display?.doc ?? doc, current.id)
+    return info.mode === 'dark' ? info.missingDark.map((id) => doc.library!.tokens[id]?.name || id) : []
+  }, [current, display, doc])
   const target = current
-    ? [forExport((trial?.doc ?? doc).pages.flatMap(entries).find((e) => e.layer.id === current.id)!)]
+    ? [forExport((display?.doc ?? doc).pages.flatMap(entries).find((e) => e.layer.id === current.id)!)]
     : visible
   const box = bounds(target.map((l) => extentOf(l)))
   const interactive = Object.values(doc.library?.components ?? {}).some((c) => c.transitions?.length)
@@ -73,10 +84,23 @@ export function Preview({
             onClick={() => {
               setWidth(String(frame.w))
               setHeight('')
+              setMode('')
             }}
           >
             초기화
           </Button>
+          {doc.library?.scope === 'project' && (
+            <Select
+              className="trial-mode"
+              aria-label="미리보기 모드"
+              value={mode}
+              onChange={(e) => setMode(e.target.value)}
+            >
+              <option value="">시안 모드</option>
+              <option value="light">라이트</option>
+              <option value="dark">다크</option>
+            </Select>
+          )}
           <output>{error ?? `${current?.w} × ${current?.h} px${trial?.locked ? ' (잠김)' : ''}`}</output>
           <Button
             variant="primary"
@@ -87,8 +111,18 @@ export function Preview({
           </Button>
         </div>
       )}
+      {!!missing.length && (
+        <p role="status" className="tips">
+          {missing.join(', ')} 다크 값이 없어 기본색을 씁니다.
+        </p>
+      )}
       {interactive ? (
-        <Playback key={width + '-' + height} base={trial?.doc ?? doc} targets={target} box={box} />
+        <Playback
+          key={width + '-' + height + mode}
+          base={display?.doc ?? doc}
+          targets={target}
+          box={box}
+        />
       ) : (
         <svg
           viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}

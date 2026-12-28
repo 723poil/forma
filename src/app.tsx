@@ -1,3 +1,5 @@
+import { ThemeFields } from './ThemeFields.tsx'
+import { restoreFonts } from './localFonts.ts'
 import { forExport, delta, identity } from './transform.ts'
 import { importSVG, svgLimit } from './svgImport.ts'
 import {
@@ -74,7 +76,7 @@ import {
 } from './NavigationControls.tsx'
 import { dataURL, exportImage, json } from './files.ts'
 import { active, clearPins, enableLayout } from './layout.ts'
-import { wrapSelection, copyForPage, type Operation } from './ops.ts'
+import { wrapSelection, copyForPage, previewFrame, type Operation } from './ops.ts'
 import './style.css'
 import { LibraryPanel } from './LibraryPanel.tsx'
 import { themeCSS } from './library.ts'
@@ -217,6 +219,7 @@ function App({ initial }: { initial: State }) {
       }
     }
   }, [initial, modal])
+  const [exportMode, setExportMode] = useState('')
   const [extent, setExtent] = useState<Extent>('crop')
   const [format, setFormat] = useState('PNG'),
     [scale, setScale] = useState(1)
@@ -311,6 +314,7 @@ function App({ initial }: { initial: State }) {
   }, [modal, menu, drawer])
   function open(m: Modal, v = '') {
     if (m === 'text' && drawer) closeDrawer(true)
+    if (m === 'export') setExportMode('')
     if (m === 'export' && sel?.hidden) {
       notify('레이어를 표시한 뒤 내보내세요.')
       return
@@ -490,11 +494,20 @@ function App({ initial }: { initial: State }) {
     const result = execute([{ op: 'page', name: '페이지 ' + (doc.pages.length + 1) }])
     if (result) go(result.doc.pages.at(-1)!)
   }
-  function applyText(text: string, textStyles: NonNullable<Layer['textStyles']>) {
+  function applyText(
+    text: string,
+    textStyles: NonNullable<Layer['textStyles']>,
+    paragraphAlign: NonNullable<Layer['paragraphAlign']>,
+  ) {
     if (!l) return
     const changed = text !== l.text
-    if (changed || JSON.stringify(textStyles) !== JSON.stringify(l.textStyles ?? [])) {
+    if (
+      changed ||
+      JSON.stringify(paragraphAlign) !== JSON.stringify(l.paragraphAlign ?? []) ||
+      JSON.stringify(textStyles) !== JSON.stringify(l.textStyles ?? [])
+    ) {
       const props: Partial<Layer> = { text }
+      if (paragraphAlign.length || l.paragraphAlign) props.paragraphAlign = paragraphAlign
       if (textStyles.length || l.textStyles) props.textStyles = textStyles
       if (changed && !l.heightMode && l.textWrap !== 'word')
         props.h = textLayout({ ...l, ...props }).height
@@ -878,6 +891,8 @@ function App({ initial }: { initial: State }) {
     : sel && 'component' in sel.parent && sel.parent.component
       ? sel.parent
       : undefined
+  const canThemeExport =
+    !multi && sel && !sel.hidden && sel.layer.type === 'frame' && doc.library?.scope === 'project'
   const output = multi ? selected.map(forExport) : sel && !sel.hidden ? [forExport(sel)] : visible
   const outputBox = modal === 'export' ? exportBounds(output, extent) : undefined
   const outputSize =
@@ -1306,6 +1321,12 @@ function App({ initial }: { initial: State }) {
         </main>
         <Panel side="right" collapsed={!right} drawer={drawer} close={() => closeDrawer()}>
           <Inspector
+            themeFields={
+              l &&
+              doc.library?.scope === 'project' && (
+                <ThemeFields key={'theme-' + l.id} layer={l} doc={doc} save={(next) => commit(next)} />
+              )
+            }
             entry={sel}
             kind={tool}
             editPath={() => editPath(id)}
@@ -1475,13 +1496,35 @@ function App({ initial }: { initial: State }) {
                       <option value="effects">효과 포함</option>
                     </Select>
                   )}
+                  {canThemeExport && format !== 'JSON' && (
+                    <Select
+                      aria-label="출력 모드"
+                      value={exportMode}
+                      onChange={(e) => setExportMode(e.target.value)}
+                    >
+                      <option value="">시안 모드</option>
+                      <option value="light">라이트</option>
+                      <option value="dark">다크</option>
+                    </Select>
+                  )}
                 </div>
                 <Button
                   variant="primary"
                   onClick={async () => {
                     try {
                       if (format === 'JSON') json(doc)
-                      else await exportImage(output, outputName, format, scale, extent)
+                      else {
+                        let layers = output
+                        if (canThemeExport && exportMode) {
+                          const trial = previewFrame(doc, sel.layer.id, undefined, undefined, exportMode)
+                          layers = [
+                            forExport(
+                              trial.doc.pages.flatMap(entries).find((e) => e.layer.id === sel.layer.id)!,
+                            ),
+                          ]
+                        }
+                        await exportImage(layers, outputName, format, scale, extent)
+                      }
                       setModal('')
                     } catch (e) {
                       alert((e as Error).message)
@@ -1545,6 +1588,7 @@ documents
           revision={data.revision}
         />,
       )
+    await restoreFonts().catch(() => undefined)
     root.render(<App initial={data} />)
   })
   .catch((e) => root.render(<p>로컬 디자인 문서를 열 수 없습니다. {e.message}</p>))

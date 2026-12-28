@@ -2,7 +2,7 @@
 
 [현재 구조](../architecture.md) | [기능별 검증](../pdd/README.md) | [로드맵](../roadmap.md) | [사용 설명서](../usage.md)
 
-기능별 진행 상태는 [로드맵](../roadmap.md#작업-목록)에서 확인한다.
+기능별 진행 상태는 [로드맵](../roadmap.md#작업-목록)과 [완료, 보류 기록](../roadmap-archive.md)에서 확인한다.
 
 ## 주제별로 찾기
 
@@ -15,7 +15,7 @@
 | 선택과 레이어 이동 | 같은 부모의 항목을 함께 선택한다. 같은 페이지에서는 부모를 바꾸고 다른 페이지에는 복사한다. 스냅은 화면 거리로 판정하고 부모 기준 좌표를 저장한다. | [0016 선택](0016-selection.md), [0017 트리](0017-layer-tree.md), [0019 정렬](0019-guides.md) |
 | 화면 탐색과 입력 | 대화상자, 메뉴, 서랍, 편집 화면 순으로 입력을 처리한다. 가이드는 탭을 새로고침하면 사라진다. 위치, 배율과 대표 선택은 브라우저에 남긴다. | [0004 표시 순서](0004-ui-layers.md), [0019 가이드](0019-guides.md), [0020 탐색](0020-navigation.md) |
 | CLI와 편집 작업 | 파일별 권한을 확인하고 사본에서 각 작업을 검증한다. `plan`은 저장하지 않는다. `apply`는 바로 저장하며 계획을 지정하면 리비전과 결과를 다시 확인한다. | [0011 API와 권한](0011-feature-api.md), [0007 공통 작업](0007-operations.md), [0018 변경 계획](0018-change-plan.md) |
-| 테마와 인스턴스 | Forma 자체 프로젝트의 정의는 편집기 테마에 적용한다. 일반 프로젝트의 토큰과 모드는 해당 시안에만 적용한다. 인스턴스에는 참조 ID와 실제 레이어를 함께 둔다. | [0008 참조](0008-references.md), [0012 편집기](0012-editor-library.md), [0013 일반 프로젝트](0013-project-library.md) |
+| 테마와 인스턴스 | Forma 자체 프로젝트의 정의는 편집기 테마에 적용한다. 일반 프로젝트의 토큰과 모드는 해당 시안에만 적용한다. 인스턴스에는 참조 ID와 실제 레이어를 함께 둔다. | [0008 참조](0008-references.md), [0012 편집기](0012-editor-library.md), [0013 일반 프로젝트](0013-project-library.md), [0039 공유 스타일](0039-shared-styles.md) |
 | 원본과 프로젝트 연결 | 레이어 트리를 등록하면 같은 문서의 원본 변경을 기본으로 반영한다. 프로젝트 간 병합은 한 번만 복사한다. 이후 변경을 받으려면 별도 연결을 만든다. | [0014 등록과 병합](0014-library-interactions.md), [0015 자동 반영과 동기화](0015-live-library.md) |
 | 작업 공간 | 문서의 ID를 유지하고 소속 프로젝트를 변경한다. | [0035 파일 관리](0035-workspace.md) |
 | macOS 설치 | 앱과 CLI가 사용자 문서를 공유한다. | [0034 설치와 배포](0034-desktop.md), [0036 앱 업데이트](0036-updates.md) |
@@ -59,15 +59,17 @@
 | 0030 | [펜과 경로 점 편집](0030-path-editing.md) | 채택 | [0031 도형 연산](0031-boolean.md) | [F19](../pdd/graphics.md#f19) |
 | 0031 | [도형 연산 결과와 원본 복원](0031-boolean.md) | 채택 | — | [F19](../pdd/graphics.md#f19) |
 | 0032 | [캔버스 텍스트 입력과 선택 범위](0032-inline-text.md) | 채택 | [0033 문자 굵기](0033-text-styles.md) | [F20](../pdd/graphics.md#f20) |
-| 0033 | [문자 범위의 굵기](0033-text-styles.md) | 채택 | — | [F20](../pdd/graphics.md#f20) |
+| 0033 | [문자 서식과 문단 정렬](0033-text-styles.md) | 채택 | [0037 로컬 글꼴](0037-local-fonts.md) | [F20](../pdd/graphics.md#f20) |
 | 0034 | [macOS 편집기와 CLI 배포](0034-desktop.md) | 채택 | [0001 저장](0001-local-document.md) | [F31](../pdd/platform.md#f31), [F32](../pdd/platform.md#f32) |
 | 0035 | [프로젝트와 파일 관리](0035-workspace.md) | 채택 | [0022 프로젝트](0022-projects.md), [0006 형식](0006-format.md) | [F10](../pdd/workspace.md#f10) |
 | 0036 | [앱에서 Homebrew 업데이트 실행](0036-updates.md) | 채택 | [0034 설치와 배포](0034-desktop.md) | [F32](../pdd/platform.md#f32) |
+| 0037 | [로컬 글꼴 등록과 대체 표시](0037-local-fonts.md) | 채택 | [0005 줄 나눔](0005-text.md), [0033 문자 서식](0033-text-styles.md) | [F20](../pdd/graphics.md#로컬-글꼴-등록과-대체-표시) |
 | 0038 | [설치 앱 디자인 원본 연결](0038-design-source.md) | 채택 | [0011 디자인](0011-feature-api.md), [0022 프로젝트](0022-projects.md) | [F33](../pdd/forma.md#디자인-원본-연결) |
+| 0039 | [프레임별 모드와 공유 스타일](0039-shared-styles.md) | 채택 | [0008 참조](0008-references.md), [0013 라이브러리](0013-project-library.md), [0025 효과](0025-layer-paints.md) | [F22](../pdd/library.md#f22) |
 
 ## 남은 결정
 
-[0008](0008-references.md)은 정의를 ID로 참조하고 실제 레이어를 보존하는 방식까지 채택했다. [F21부터 F24까지의 남은 검증 조건](0008-references.md#남은-판단)은 해당 결정에 정리했다.
+[0008](0008-references.md)은 정의를 ID로 참조하고 실제 레이어를 보존하는 방식까지 채택했다. [F21 토큰](../pdd/library.md#f21-검증-결과)과 [F22 공유 스타일](../pdd/library.md#f22-검증-결과)을 검증했다. [F23과 F24의 남은 검증 조건](0008-references.md#남은-판단)은 해당 결정에 정리했다.
 
 [MCP 어댑터 F16](../pdd/automation.md#f16)은 보류 중이다. AI 도구는 [로컬 CLI](0007-operations.md)로 편집한다.
 

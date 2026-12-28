@@ -1,0 +1,16 @@
+[
+  {
+    "op": "style",
+    "id": "project-card",
+    "style": {
+      "name": "프로젝트 카드",
+      "props": { "background": "panel", "foreground": "ink", "radius": "corner" },
+      "stroke": "muted",
+      "strokeWidth": 1,
+      "shadow": "accent",
+      "effects": [{ "type": "shadow", "x": 0, "y": 6, "blur": 18, "opacity": 0.22, "color": "#714757" }]
+    }
+  },
+  { "op": "useStyle", "id": "demo-card", "style": "project-card" },
+  { "op": "frameMode", "id": "demo-card", "mode": "dark" }
+]

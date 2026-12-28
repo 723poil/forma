@@ -1,8 +1,16 @@
+import { isLocalFont } from './fontNames.ts'
 import metrics from './font-metrics.json' with { type: 'json' }
 import type { Layer } from './model.ts'
 
 import { graphemes, styleReader, type TextStyle } from './textStyles.ts'
-type Line = { runs?: TextStyle[]; text: string; width?: number; x: number; y: number }
+type Line = {
+  align?: Layer['align']
+  runs?: TextStyle[]
+  text: string
+  width?: number
+  x: number
+  y: number
+}
 type TextLayout = { lines: Line[]; height: number; font: string }
 const cache = new WeakMap<Layer, { inputs: unknown[]; result: TextLayout }>()
 
@@ -97,20 +105,24 @@ export function textLayout(l: Layer): TextLayout {
     l.tracking,
     l.leading,
     l.align,
+    JSON.stringify(l.paragraphAlign),
     l.textWrap,
     l.labelFit,
   ]
   const previous = cache.get(l)
   if (previous && inputs.every((v, i) => v === previous.inputs[i])) return previous.result
   const auto = l.textWrap === 'word'
-  const font = auto ? wrapFont(l.font!) : l.font!
-  const x = l.align === 'left' ? 0 : l.align === 'right' ? l.w : l.w / 2
+  const font = auto || isLocalFont(l.font) ? wrapFont(l.font!) : l.font!
+  let paragraphIndex = 0
   const lines: Line[] = []
   const styles = l.textStyles ?? []
   const read = styleReader(styles)
   let offset = 0
   const emit = (text: string, width?: number, start = 0) => {
+    const align = l.paragraphAlign?.[paragraphIndex] ?? l.align
+    const x = align === 'left' ? 0 : align === 'right' ? l.w : l.w / 2
     const line: Line = { text, width, x, y: (lines.length * l.leading! + 0.82) * l.fontSize! }
+    if (align !== l.align) line.align = align
     if (styles.length) {
       const from = offset + start
       line.runs = read(from, from + text.length, l.weight!).map((r) => ({
@@ -121,26 +133,26 @@ export function textLayout(l: Layer): TextLayout {
     }
     lines.push(line)
   }
-  if (auto) {
-    let i = 0
-    const measurements = new Map<number, ReturnType<typeof advances>>()
-    function advance(cluster: string, index: number) {
-      const at = offset + index
-      while (i < styles.length && styles[i].end <= at) i++
-      const weight = styles[i]?.start <= at ? styles[i].weight : l.weight!
-      let measure = measurements.get(weight)
-      if (!measure) measurements.set(weight, (measure = advances(l, font, weight)))
-      return measure(cluster)
-    }
-    for (const match of l.text!.matchAll(/\r\n?|\n|$/g)) {
-      wrapParagraph(l.text!.slice(offset, match.index), l.w, advance, emit)
-      offset = match.index + match[0].length
-    }
-  } else {
-    for (const paragraph of l.text!.split('\n')) {
-      emit(paragraph)
-      offset += paragraph.length + 1
-    }
+  let i = 0
+  const measurements = new Map<string, Map<number, ReturnType<typeof advances>>>()
+  function advance(cluster: string, index: number) {
+    const at = offset + index
+    while (i < styles.length && styles[i].end <= at) i++
+    const run = styles[i]?.start <= at ? styles[i] : undefined
+    const weight = run?.weight ?? l.weight!
+    const family = run?.font ?? font
+    let weights = measurements.get(family)
+    if (!weights) measurements.set(family, (weights = new Map()))
+    let measure = weights.get(weight)
+    if (!measure) weights.set(weight, (measure = advances(l, family, weight)))
+    return measure(cluster)
+  }
+  for (const match of l.text!.matchAll(/\r\n?|\n|$/g)) {
+    const paragraph = l.text!.slice(offset, match.index)
+    if (auto) wrapParagraph(paragraph, l.w, advance, emit)
+    else emit(paragraph)
+    offset = match.index + match[0].length
+    paragraphIndex++
   }
   const height = Math.max(1, Math.ceil(l.fontSize! * l.leading! * lines.length))
   // Center the cap/ideograph ink around the line midpoint for button labels.

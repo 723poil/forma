@@ -1,3 +1,4 @@
+import { localReferences, isLocalFont, fontName } from '../src/fontNames.ts'
 import { fontAsset as face, knot } from './assets.ts'
 import { lstatSync, readFileSync } from 'node:fs'
 import { maxBundleBytes, type BundleInfo } from '../src/api/projects.ts'
@@ -31,7 +32,11 @@ function visit(doc: Doc, image: (l: Layer) => void) {
     if (layer.type === 'image') image(layer)
     if (layer.type === 'text') {
       if (builtIn.includes(layer.font!)) fonts.add(layer.font!)
-      else if (layer.textWrap !== 'word') system.add(layer.font!)
+      else if (layer.textWrap !== 'word' && !isLocalFont(layer.font)) system.add(layer.font!)
+      for (const name of localReferences(layer)) {
+        system.add(fontName(name))
+        fonts.add('Pretendard')
+      }
       if (layer.textWrap === 'word') fonts.add('Pretendard')
     }
     for (const child of layer.children ?? []) walk(child, depth + 1)

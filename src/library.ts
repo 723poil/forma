@@ -1,3 +1,4 @@
+import { validateAppearance } from './appearance.ts'
 import {
   unit as tokenUnit,
   controls,
@@ -15,6 +16,8 @@ import {
   type TokenDefinition,
   type Bindings,
   type Library,
+  type SharedStyle,
+  type ThemeMode,
   type Slot,
   type Token,
 } from '../packages/design-system/catalog.ts'
@@ -44,11 +47,11 @@ function label(value: unknown) {
   return typeof value === 'string' && value.trim() && value.length <= 80
 }
 const color = (value: unknown) => typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value)
-function validateToken(key: string, token: Token) {
+function validateToken(key: string, token: Token, project = false) {
   record(token, ['type', 'value', 'dark', 'name'])
   const { type, value, dark, name } = token
   check(typeof type === 'string' && (name === undefined || label(name)), key)
-  if (type === 'color') check(color(value) && color(dark), key)
+  if (type === 'color') check(color(value) && (color(dark) || (project && dark === undefined)), key)
   else {
     check(dark === undefined, key)
     if (type === 'font') check(typeof value === 'string' && families.includes(value), key)
@@ -67,7 +70,7 @@ function validateToken(key: string, token: Token) {
   }
 }
 
-function resolveTokens(raw: Library['tokens']) {
+function resolveTokens(raw: Library['tokens'], project: boolean) {
   const result: Record<string, Token> = {}
   const path = new Set<string>()
   function visit(id: string): Token {
@@ -77,7 +80,7 @@ function resolveTokens(raw: Library['tokens']) {
     const item = raw[id]
     record(item, ['name', 'type', 'value', 'dark', 'alias'])
     if (item.alias === undefined) {
-      validateToken(id, item as Token)
+      validateToken(id, item as Token, project)
       return (result[id] = item as Token)
     }
     record(item, ['name', 'type', 'alias'])
@@ -118,6 +121,7 @@ function validateComponents(
   components: Library['components'],
   tokens: Record<string, Token>,
   project: boolean,
+  styles?: Library['styles'],
 ) {
   for (const [id, c] of Object.entries(components)) {
     record(c, ['name', 'props', 'parts', 'variants', 'tree', 'icons', 'transitions'])
@@ -178,7 +182,12 @@ function validateComponents(
       const probe: Doc = {
         version: 1,
         name: '구조 검사',
-        library: { version: 1, components, tokens },
+        library: {
+          version: 1,
+          components,
+          tokens,
+          ...(project ? { scope: 'project' as const, styles } : {}),
+        },
         pages: [{ id: uid(), name: '트리', children: [c.tree] }],
       }
       validate(probe)
@@ -221,7 +230,7 @@ export function getLibrary(doc: Doc) {
     record(
       library,
       project
-        ? ['version', 'scope', 'mode', 'tokens', 'components', 'sources']
+        ? ['version', 'scope', 'mode', 'tokens', 'components', 'sources', 'styles']
         : ['version', 'tokens', 'components', 'sources'],
     )
     check(library.mode === undefined || library.mode === 'light' || library.mode === 'dark', '모드')
@@ -253,7 +262,37 @@ export function getLibrary(doc: Doc) {
       raw[id] = { type: 'color', value: swatch('light', id), dark: swatch('dark', id) }
     }
   }
-  const tokens = resolveTokens(raw)
+  const tokens = resolveTokens(raw, project)
+  if (library?.styles !== undefined) {
+    record(library.styles)
+    for (const [id, style] of Object.entries(library.styles)) {
+      record(style, ['name', 'props', 'stroke', 'strokeWidth', 'shadow', 'effects'])
+      check(label(style.name), id + ' 스타일 이름')
+      record(style.props, ['background', 'foreground', 'fontSize', 'weight', 'radius'])
+      checkProps(style.props, tokens, id)
+      for (const ref of [style.stroke, style.shadow])
+        if (ref !== undefined) check(validId(ref) && tokens[ref]?.type === 'color', id + ' 색상 토큰')
+      if (style.strokeWidth !== undefined)
+        check(
+          !!style.stroke &&
+            Number.isFinite(style.strokeWidth) &&
+            style.strokeWidth >= 0 &&
+            style.strokeWidth <= 5000,
+          id + ' 선 두께',
+        )
+      if (style.effects !== undefined)
+        validateAppearance(make('rect', { id: 'style-probe', effects: style.effects }), check)
+      if (style.shadow !== undefined)
+        check(
+          style.effects?.some((e) => e.type === 'shadow'),
+          id + ' 그림자 효과',
+        )
+      check(
+        Object.keys(style.props).length || style.stroke || style.effects !== undefined,
+        id + ' 스타일 속성',
+      )
+    }
+  }
   if (!project) {
     for (const [key, value] of Object.entries(defaults))
       check(tokens[key]?.type === value.type, '필수 토큰 ' + key)
@@ -268,7 +307,7 @@ export function getLibrary(doc: Doc) {
     })
     for (const id of Object.keys(controls)) check(Object.hasOwn(components, id), '필수 컴포넌트 ' + id)
   }
-  validateComponents(components, tokens, project)
+  validateComponents(components, tokens, project, library?.styles)
   return { tokens, components }
 }
 
@@ -288,14 +327,86 @@ export function inheritedVariant(doc: Doc, layer?: Layer) {
     return doc.library?.components[parent.component].parts?.find((p) => p.id === layer.part)?.variant
 }
 
+export function layerTheme(doc: Doc, id: string, definitions = getLibrary(doc)) {
+  const { tokens, components } = definitions
+  const all = doc.pages.flatMap(entries)
+  const byId = new Map(all.map((e) => [e.layer.id, e]))
+  const entry = byId.get(id)
+  if (!entry) throw Error('레이어 ID를 확인하세요.')
+  const layer = entry.layer
+  let source = entry
+  while (!source.layer.frameMode && 'type' in source.parent) source = byId.get(source.parent.id)!
+  const mode = source.layer.frameMode ?? doc.library?.mode ?? 'light'
+  const style = layer.sharedStyle ? doc.library?.styles?.[layer.sharedStyle] : undefined
+  const component = layer.component ? components[layer.component] : undefined
+  const variant = layer.variant ?? inheritedVariant(doc, layer)
+  const parent = entry.parent
+  const inherited: Bindings = {}
+  if (layer.type === 'text' && 'type' in parent) {
+    const c = parent.component ? components[parent.component] : undefined
+    const v = parent.variant ?? inheritedVariant(doc, parent)
+    const props = {
+      ...c?.props,
+      ...(v ? c?.variants?.[v]?.props : {}),
+      ...(parent.sharedStyle ? doc.library?.styles?.[parent.sharedStyle]?.props : {}),
+      ...parent.bindings,
+    }
+    for (const slot of ['foreground', 'fontSize', 'weight'] as const)
+      if (props[slot]) inherited[slot] = props[slot]
+  }
+  const refs = {
+    ...inherited,
+    ...component?.props,
+    ...(variant ? component?.variants?.[variant]?.props : {}),
+    ...style?.props,
+    ...(style?.stroke ? { stroke: style.stroke } : {}),
+    ...(style?.shadow ? { shadow: style.shadow } : {}),
+    ...layer.bindings,
+  }
+  const values = (dark: boolean) =>
+    Object.fromEntries(
+      Object.entries(refs).map(([k, ref]) => [
+        k,
+        (dark ? tokens[ref].dark : undefined) ?? tokens[ref].value,
+      ]),
+    )
+  const missingDark = [
+    ...new Set(
+      Object.values(refs).filter(
+        (ref) => tokens[ref].type === 'color' && tokens[ref].dark === undefined,
+      ),
+    ),
+  ]
+  return {
+    id,
+    mode,
+    modeSource: source.layer.frameMode ? source.layer.id : null,
+    frameMode: layer.frameMode ?? null,
+    sharedStyle: layer.sharedStyle ?? null,
+    refs,
+    resolved: values(mode === 'dark'),
+    light: values(false),
+    dark: values(true),
+    missingDark,
+  }
+}
+
 export function resolveComponents(doc: Doc) {
   const { tokens, components } = getLibrary(doc)
   resolveStyles(doc, tokens, components)
 }
 function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Library['components']) {
-  const paint = (id: string) => String(doc.library?.mode === 'dark' ? tokens[id].dark : tokens[id].value)
+  const modes = new Map<Layer, ThemeMode>()
   const seen = new Set<string>()
   for (const { layer, parent } of doc.pages.flatMap(entries)) {
+    const mode =
+      layer.frameMode ??
+      ('type' in parent ? modes.get(parent) : undefined) ??
+      doc.library?.mode ??
+      'light'
+    modes.set(layer, mode)
+    const paint = (id: string) =>
+      String(mode === 'dark' ? (tokens[id].dark ?? tokens[id].value) : tokens[id].value)
     let props: Bindings = {}
     if (layer.component !== undefined) {
       check(
@@ -321,6 +432,24 @@ function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Libr
       }
       checkVariant(c, variant)
       props = { ...c.props, ...(variant && variant !== 'default' ? c.variants![variant].props : {}) }
+    }
+    if (layer.sharedStyle !== undefined) {
+      const id = layer.sharedStyle
+      const style = doc.library?.styles?.[id]
+      check(validId(id) && style, layer.id + ' 공유 스타일 ' + id)
+      check(
+        Object.keys(style.props).every((k) => bindable(layer).includes(k as Slot)),
+        layer.id + '에 맞지 않는 스타일',
+      )
+      Object.assign(props, style.props)
+      if (style.stroke) {
+        layer.stroke = paint(style.stroke)
+        layer.strokeWidth = style.strokeWidth ?? 1
+      }
+      if (style.effects !== undefined)
+        layer.effects = style.effects.map((e) =>
+          e.type === 'shadow' && style.shadow ? { ...e, color: paint(style.shadow) } : { ...e },
+        )
     }
     if (layer.bindings !== undefined) {
       checkProps(layer.bindings, tokens, layer.id)
@@ -387,7 +516,10 @@ function detach(layer: Layer) {
   for (const child of layer.children ?? []) if (child.part) detach(child)
 }
 function replaceLabel(label: Layer, text: string) {
-  if (label.text !== text) delete label.textStyles
+  if (label.text !== text) {
+    delete label.textStyles
+    delete label.paragraphAlign
+  }
   label.text = text
 }
 function instance(id: string, component: string, c: Component, text?: string): Layer {
@@ -524,6 +656,10 @@ export type LibraryOp =
   | { op: 'icon'; id: string; slot: IconSlot; icon: Icon | null }
   | { op: 'init'; id?: never }
   | { op: 'mode'; id: 'light' | 'dark' }
+  | { op: 'frameMode'; id: string; mode: ThemeMode | null }
+  | { op: 'style'; id: string; style: SharedStyle }
+  | { op: 'deleteStyle'; id: string }
+  | { op: 'useStyle'; id: string; style: string | null }
   | { op: 'token'; id: string; token: TokenDefinition }
   | { op: 'component'; id: string; component: Component }
   | { op: 'deleteToken' | 'deleteComponent'; id: string }
@@ -550,7 +686,9 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
     const project = lib.scope === 'project'
     const { id } = item
     check(
-      ['attach', 'detach', 'insert', 'variant', 'bind', 'icon'].includes(item.op)
+      ['attach', 'detach', 'insert', 'variant', 'bind', 'icon', 'frameMode', 'useStyle'].includes(
+        item.op,
+      )
         ? typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
         : validId(id),
       '작업 ID',
@@ -601,6 +739,39 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
         if (item.icon === null) delete l.icons[item.slot]
         else l.icons[item.slot] = item.icon
         if (!Object.keys(l.icons).length) delete l.icons
+        break
+      }
+      case 'style':
+        record(item, ['op', 'id', 'style'])
+        check(project && item.style, '공유 스타일')
+        lib.styles ??= {}
+        lib.styles[id] = structuredClone(item.style)
+        break
+      case 'deleteStyle':
+        record(item, ['op', 'id'])
+        check(project && lib.styles && Object.hasOwn(lib.styles, id), '삭제할 스타일')
+        delete lib.styles[id]
+        if (!Object.keys(lib.styles).length) delete lib.styles
+        break
+      case 'frameMode':
+      case 'useStyle': {
+        const entry = next.pages.flatMap(entries).find((e) => e.layer.id === id)
+        check(project && entry && !entry.locked, '편집할 레이어 ' + id)
+        if (item.op === 'frameMode') {
+          record(item, ['op', 'id', 'mode'])
+          check(
+            entry.layer.type === 'frame' &&
+              (item.mode === null || item.mode === 'light' || item.mode === 'dark'),
+            '프레임 모드',
+          )
+          if (item.mode === null) delete entry.layer.frameMode
+          else entry.layer.frameMode = item.mode
+        } else {
+          record(item, ['op', 'id', 'style'])
+          check(item.style === null || validId(item.style), '스타일 ID')
+          if (item.style === null) delete entry.layer.sharedStyle
+          else entry.layer.sharedStyle = item.style
+        }
         break
       }
       case 'mode':
@@ -718,6 +889,10 @@ export function describeLibrary(doc: Doc) {
   const { tokens, components } = doc.library
     ? getLibrary(doc)
     : { tokens: {} as Record<string, Token>, components: {} as Library['components'] }
+  const styles = doc.library?.styles ?? {}
+  const styleUses: Record<string, string[]> = Object.fromEntries(
+    Object.keys(styles).map((id) => [id, []]),
+  )
   const uses: Record<string, string[]> = Object.fromEntries(Object.keys(tokens).map((id) => [id, []]))
   const instances: Record<string, string[]> = Object.fromEntries(
     Object.keys(components).map((id) => [id, []]),
@@ -725,6 +900,14 @@ export function describeLibrary(doc: Doc) {
   const parents: Record<string, string[]> = Object.fromEntries(
     Object.keys(components).map((id) => [id, []]),
   )
+  for (const [id, style] of Object.entries(styles)) {
+    for (const [key, ref] of Object.entries({
+      ...style.props,
+      stroke: style.stroke,
+      shadow: style.shadow,
+    }))
+      if (ref) uses[ref].push('style:' + id + '.' + key)
+  }
   for (const [id, t] of Object.entries(tokens)) if (t.alias) uses[t.alias].push('alias:' + id)
   for (const [id, c] of Object.entries(components)) {
     for (const [prop, key] of Object.entries(c.props)) uses[key].push(id + '.' + prop)
@@ -732,6 +915,7 @@ export function describeLibrary(doc: Doc) {
       for (const [prop, key] of Object.entries(variant.props)) uses[key].push(id + '.' + v + '.' + prop)
     if (c.tree)
       for (const node of treeLayers(c.tree)) {
+        if (node.sharedStyle) styleUses[node.sharedStyle].push(id + '.tree.' + node.id)
         if (node.component) parents[node.component].push(id + '.tree.' + node.id)
         for (const [prop, key] of Object.entries(node.bindings ?? {}))
           uses[key].push(id + '.tree.' + node.id + '.' + prop)
@@ -739,11 +923,14 @@ export function describeLibrary(doc: Doc) {
     for (const part of c.parts ?? []) parents[part.component].push(id + '.' + part.id)
   }
   for (const { layer } of doc.pages.flatMap(entries)) {
+    if (layer.sharedStyle) styleUses[layer.sharedStyle].push(layer.id)
     if (layer.component) instances[layer.component].push(layer.id)
     for (const [prop, key] of Object.entries(layer.bindings ?? {}))
       uses[key].push('layer:' + layer.id + '.' + prop)
   }
   return {
+    styles,
+    styleUses,
     sources: doc.library?.sources ?? {},
     initialized: !!doc.library,
     scope: doc.library?.scope ?? (doc.library ? 'editor' : null),

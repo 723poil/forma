@@ -1,3 +1,4 @@
+import { isLocalFont, fontStack } from './fontNames.ts'
 import { svgTransform } from './transform.ts'
 import { icons } from '../packages/design-system/catalog.ts'
 import { textLayout } from './text.ts'
@@ -26,26 +27,39 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
     }
     if (l.type === 'line') return `<line x2="${w}" y2="${h - 1}" ${paint}/>`
     if (text) {
-      const anchor = l.align === 'left' ? 'start' : l.align === 'right' ? 'end' : 'middle'
+      const anchors = { left: 'start', center: 'middle', right: 'end' }
+      const anchor = anchors[l.align!]
       const { lines, font } = text
       const auto = l.textWrap === 'word'
-      const family = auto ? (font === 'Pretendard' ? font : font + ', Pretendard') : font + ', Arial'
+      const family = isLocalFont(l.font)
+        ? fontStack(l.font)
+        : auto
+          ? fontStack(font)
+          : font + ', Arial, sans-serif'
       const spans = lines
-        .map(({ text, x, y, width, runs }) => {
+        .map(({ text, x, y, width, runs, align }) => {
+          const alignment = align ? ` text-anchor="${anchors[align]}"` : ''
           const length = width ? ` textLength="${width}" lengthAdjust="spacingAndGlyphs"` : ''
           const content = runs
             ? runs
-                .map(({ start, end, weight }) => {
+                .map(({ start, end, weight, color, underline, font: face }) => {
                   const value = escape(text.slice(start, end))
-                  return weight === l.weight ? value : `<tspan font-weight="${weight}">${value}</tspan>`
+                  let attrs = ''
+                  if (weight && weight !== l.weight) attrs += ` font-weight="${weight}"`
+                  if (face) {
+                    attrs += ` font-family="${fontStack(face)}"`
+                  }
+                  if (color) attrs += ` fill="${color}"`
+                  if (underline) attrs += ' text-decoration="underline"'
+                  return attrs ? `<tspan${attrs}>${value}</tspan>` : value
                 })
                 .join('')
             : escape(text)
-          return `<tspan x="${x}" y="${y}"${length}>${content}</tspan>`
+          return `<tspan x="${x}" y="${y}"${alignment}${length}>${content}</tspan>`
         })
         .join('')
       const features = auto ? ' style="font-kerning:none;font-variant-ligatures:none"' : ''
-      return `<text xml:space="preserve" text-anchor="${anchor}" font-family="${family}, sans-serif" font-size="${l.fontSize}" font-weight="${l.weight}" letter-spacing="${l.tracking}"${features} ${paint}>${spans}</text>`
+      return `<text xml:space="preserve" text-anchor="${anchor}" font-family="${family}" font-size="${l.fontSize}" font-weight="${l.weight}" letter-spacing="${l.tracking}"${features} ${paint}>${spans}</text>`
     }
     if (l.glyph)
       return `<path d="${icons[l.glyph]}" transform="scale(${w / 24} ${h / 24})" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${alpha}/>`
@@ -109,7 +123,12 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
 }
 export function needsPretendard(layers: Layer[]): boolean {
   return layers.some(
-    (l) => !l.hidden && (l.textWrap === 'word' || (l.children && needsPretendard(l.children))),
+    (l) =>
+      !l.hidden &&
+      (isLocalFont(l.font) ||
+        l.textWrap === 'word' ||
+        l.textStyles?.some((s) => s.font) ||
+        (l.children && needsPretendard(l.children))),
   )
 }
 export function fontCSS(family: string, url: string, license: string) {

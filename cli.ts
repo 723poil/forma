@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { layerTheme } from './src/library.ts'
 import { historyAction, listHistory } from './application/history.ts'
 import { createProject, currentProject, listProjects, startProject } from './application/projects.ts'
 import { pack, readBundle } from './application/bundle.ts'
@@ -37,7 +38,9 @@ node cli.ts page '모바일' --id mobile
 node cli.ts add frame --page mobile --id phone --w 390 --h 844
 node cli.ts add text --parent phone --id heading --text '안녕하세요' --x 24 --y 48
 node cli.ts set heading --text '새 제목' --fill '#3355FF'
-node cli.ts set heading --text-styles '[{"start":0,"end":1,"weight":700}]'
+node cli.ts set heading --font 'local:Studio Sans'
+node cli.ts set heading --paragraph-align '["center"]'
+node cli.ts set heading --text-styles '[{"start":0,"end":1,"weight":700,"underline":true,"color":"#9345bc"}]'
 node cli.ts set heading --text-wrap word --height-mode hug
 node cli.ts add svg --src icon.svg --parent phone --id icon --x 24 --y 24
 node cli.ts remove 레이어ID
@@ -65,7 +68,8 @@ node cli.ts set card --corners '[20,8,20,8]' --strokeAlign inside --dash '[6,3]'
   --fills와 --effects에는 JSON 배열을 넣으세요.
 
 미리보기와 SVG 내보내기
-node cli.ts preview phone --w 430 [--h 800]
+node cli.ts preview phone --w 430 [--h 800] [--mode light|dark]
+node cli.ts export dark.svg --id phone --mode dark
 node cli.ts preview 프레임ID --events '[{"id":"button-1","on":"click"}]'
 node cli.ts export trial.svg --id phone --w 430
 node cli.ts export preview.svg [--id desktop | --page home] [--extent crop|effects]
@@ -113,12 +117,14 @@ node cli.ts project open 입력.forma.json [--replace '{"image-1":"사진.png"}'
   프로젝트 목록을 보려면 프로젝트 관리와 문서 조회 권한이 필요합니다.
 
 토큰과 컴포넌트
+node cli.ts tokens --layer ID             모드, 원본 연결과 색상 비교
 node cli.ts tokens [ID]                   토큰 값, 별칭과 사용처
 node cli.ts components [ID]               컴포넌트, 변형, 상위 정의와 인스턴스
 node cli.ts library-apply 작업.json --revision 기준값
   초기화와 정의 변경   init, token, component, register, unlinkSource, icon
   연결과 삽입          bind, attach, detach, insert
-  변형과 모드          variant, mode
+  변형과 모드          variant, mode, frameMode
+  공유 스타일          style, useStyle, deleteStyle
   삭제                 deleteToken, deleteComponent
 
 라이브러리 병합과 동기화
@@ -246,6 +252,10 @@ function main() {
     }
     throw usage(cmd)
   }
+  if (cmd === 'tokens' && opts.layer !== undefined && !pos.length && Object.keys(opts).length === 1) {
+    const { doc, revision } = api.read()
+    return { revision, ...layerTheme(doc, opts.layer) }
+  }
   if (cmd === 'tokens' || cmd === 'components') {
     if (pos.length > 1 || Object.keys(opts).length) throw usage(cmd)
     const library = api.read().library()
@@ -255,7 +265,11 @@ function main() {
       revision: library.revision,
       initialized: library.initialized,
       scope: library.scope,
-      ...(cmd === 'components' ? { sources: library.sources } : {}),
+      ...(cmd === 'components'
+        ? { sources: library.sources }
+        : !id
+          ? { styles: library.styles, styleUses: library.styleUses }
+          : {}),
       mode: library.mode,
     }
     if (!id)
@@ -354,8 +368,10 @@ function main() {
     for (const item of ops) {
       if (item?.op === 'register') requireCommand(file, 'get')
       if (item?.op === 'insert') requireCommand(file, 'add')
-      if (['attach', 'detach', 'variant', 'bind', 'icon'].includes(item?.op)) requireCommand(file, 'set')
-      if (['deleteComponent', 'deleteToken'].includes(item?.op)) requireCommand(file, 'remove')
+      if (['attach', 'detach', 'variant', 'bind', 'icon', 'frameMode', 'useStyle'].includes(item?.op))
+        requireCommand(file, 'set')
+      if (['deleteComponent', 'deleteToken', 'deleteStyle'].includes(item?.op))
+        requireCommand(file, 'remove')
     }
     return api.changes.library(ops, opts.revision)
   }
@@ -389,7 +405,9 @@ function main() {
     const result = api.restore(doc, opts.revision)
     return { ...info, revision: result.revision, backup: result.backup, applied: true }
   }
-  const trial = cmd === 'preview' || (cmd === 'export' && (opts.w !== undefined || opts.h !== undefined))
+  const trial =
+    cmd === 'preview' ||
+    (cmd === 'export' && (opts.w !== undefined || opts.h !== undefined || opts.mode !== undefined))
   const { id, page, parent, revision: expected, ...values } = opts
   const layout = [...containerKeys, ...sizingKeys]
   const fields = [
@@ -421,6 +439,7 @@ function main() {
     'text',
     'textWrap',
     'textStyles',
+    'paragraphAlign',
     'fontSize',
     'font',
     'weight',
@@ -442,8 +461,8 @@ function main() {
   const options: Record<string, string[]> = {
     list: ['page', 'parent', 'name', 'type'],
     get: ['nodes'],
-    preview: ['id', 'w', 'h', 'events'],
-    export: ['id', 'page', 'w', 'h', 'extent'],
+    preview: ['id', 'w', 'h', 'events', 'mode'],
+    export: ['id', 'page', 'w', 'h', 'extent', 'mode'],
     page: ['id', 'revision'],
     remove: ['page', 'revision'],
     set: ['page', 'revision', ...fields],
@@ -505,15 +524,21 @@ function main() {
     function preview(key?: string) {
       if (
         !key ||
-        (values.w === undefined && values.h === undefined && values.events === undefined) ||
-        Object.keys(values).some((k) => k !== 'w' && k !== 'h' && !(cmd === 'preview' && k === 'events'))
+        (values.w === undefined &&
+          values.h === undefined &&
+          values.events === undefined &&
+          values.mode === undefined) ||
+        Object.keys(values).some(
+          (k) => k !== 'w' && k !== 'h' && k !== 'mode' && !(cmd === 'preview' && k === 'events'),
+        )
       )
-        throw Error('미리볼 프레임 ID와 --w, --h, --events 중 하나 이상을 지정하세요.')
+        throw Error('미리볼 프레임 ID와 --w, --h, --events, --mode 중 하나 이상을 지정하세요.')
       return query.preview(
         key,
         values.w === undefined ? undefined : Number(values.w),
         values.h === undefined ? undefined : Number(values.h),
         values.events === undefined ? undefined : JSON.parse(values.events),
+        values.mode,
       )
     }
     if (cmd === 'preview') return { revision, frame: preview(pos[0] ?? id) }
@@ -527,9 +552,10 @@ function main() {
     if (cmd === 'get') return pos[0] ? layer(pos[0]) : doc
     if (cmd === 'export') {
       if (!pos[0]?.endsWith('.svg')) throw Error('출력 경로에 .svg 확장자를 붙이세요.')
-      if (trial && !id) throw Error('크기를 바꿔 내보내려면 --id로 프레임을 지정하세요.')
+      if (trial && !id) throw Error('크기나 모드를 바꿔 내보내려면 --id로 프레임을 지정하세요.')
       const data = query.exportSVG({
         extent: values.extent,
+        mode: values.mode,
         id,
         page,
         w: values.w === undefined ? undefined : Number(values.w),
@@ -541,7 +567,18 @@ function main() {
   }
   const props = Object.fromEntries(
     Object.entries(values).map(([k, v]) => {
-      if (['textStyles', 'nodes', 'vector', 'fills', 'corners', 'dash', 'effects'].includes(k))
+      if (
+        [
+          'textStyles',
+          'paragraphAlign',
+          'nodes',
+          'vector',
+          'fills',
+          'corners',
+          'dash',
+          'effects',
+        ].includes(k)
+      )
         return [k, JSON.parse(v)]
       if (k === 'pinX' || k === 'pinY') return [k, v === 'none' ? null : v]
       if (limitKeys.some((key) => key === k)) return [k, v === 'none' ? null : Number(v)]
