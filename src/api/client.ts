@@ -111,7 +111,7 @@ export const documents = {
   },
 }
 export const cliAccess = {
-  load: () => request('cli-access').then(json<Access>),
+  load: () => request('cli-access').then(json<Access & { executable?: string | null }>),
   save: (input: Access) => put<Access>('cli-access', input),
 }
 export const librarySync = {

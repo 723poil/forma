@@ -57,6 +57,41 @@ async function start() {
   })
   const updates = setupUpdates(win, runtime)
   const wc = win.webContents
+  const { recordWindow, skillLink } = await load('ai.mjs')
+  const track = () => {
+    try {
+      recordWindow(home, wc.isDestroyed() ? origin : wc.getURL() || origin)
+    } catch (error) {
+      console.error('현재 문서 기록 실패', error)
+    }
+  }
+  wc.on('destroyed', track)
+  wc.on('did-navigate', track)
+  wc.on('did-navigate-in-page', track)
+  const tools = [
+    ['Codex', '.agents'],
+    ['Claude Code', '.claude'],
+  ].map(([name, folder]) => {
+    const link = skillLink(process.env.FORMA_HOME || homedir(), folder)
+    return {
+      type: 'checkbox',
+      label: name,
+      checked: link.connected(),
+      click(item) {
+        try {
+          link.toggle()
+        } catch (error) {
+          dialog.showErrorBox(
+            'AI 연결 변경 실패',
+            error.code === 'EEXIST'
+              ? '같은 이름의 스킬이 있어 그대로 두었습니다. ' + error.path
+              : error.message,
+          )
+        }
+        item.checked = link.connected()
+      },
+    }
+  })
   wc.session.setPermissionRequestHandler((_wc, _permission, cb) => cb(false))
   wc.session.webRequest.onBeforeSendHeaders((details, done) => {
     if (details.url.startsWith(origin + '/')) {
@@ -132,6 +167,7 @@ async function start() {
         label: 'Forma',
         submenu: [
           ...updates.menu,
+          { label: 'AI 도구 연결', submenu: tools },
           { label: '라이선스 보기', click: () => shell.openPath(join(runtime, 'NOTICES.txt')) },
           { type: 'separator' },
           { role: 'hide' },

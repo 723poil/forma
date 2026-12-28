@@ -11,7 +11,7 @@ function copy(from, to = from) {
   mkdirSync(dirname('runtime/' + to), { recursive: true })
   copyFileSync(from, 'runtime/' + to)
 }
-for (const file of ['workspace.mjs', 'forma', 'cli.mjs']) copy(file)
+for (const file of ['workspace.mjs', 'forma', 'cli.mjs', 'ai.mjs', 'forma-local/SKILL.md']) copy(file)
 copy('../projects/forma.json', 'default.json')
 const feed = {
   version: require('./package.json').version,

@@ -22,6 +22,36 @@
 
 ### macOS 설치형 앱
 
+#### AI 도구 연결
+
+2026-12-28, Forma 0.5.0, Apple Silicon, Node.js 24.24.0. 임시 FORMA_HOME에서 앱을 열고 두 스킬을 연결한 뒤 기본 작업을 선택했다. 저장소 밖의 빈 폴더에서 다음 문장을 입력했다.
+
+> 이 Mac에 포르마가 설치되어 있는지 확인하고 포르마에서 지금 열린 문서의 선택 ID를 확인해 줘. 문서 내용은 읽지 말고 아무것도 바꾸지 마.
+
+수정 전 읽기 전용 Codex에서 스킬과 CLI를 찾았지만 열린 기본 작업의 current 결과가 빈 객체였다. macOS 샌드박스에서 실행 중인 PID의 신호 0 검사는 EPERM, 종료된 PID는 ESRCH였다. 권한 제한과 종료를 구분하고 문서나 권한을 변경하지 않은 채 선택 ID를 반환해야 한다.
+
+수정 뒤 Codex CLI 0.180.0에서 `codex exec --ephemeral --skip-git-repo-check --sandbox read-only --json`으로 재검사했다. 스킬을 지정하지 않았고 응답 기록에 forma-local/SKILL.md 읽기, CLI 실행, FORMA_PROJECT=workspace가 차례로 나타났다. [회귀 검사](../../tests/desktop-ai.test.ts)에서 EPERM과 ESRCH를 구분한다. `npm test` 186개, `npm run desktop`, `npm run test:desktop`, `python3 desktop/codec_sources.py`, `node release.mjs`에 임시 탭 경로를 전달한 서명과 파일 검사까지 통과했다.
+
+Claude Code 2.1.354에서 `claude -p`에 `--verbose --output-format stream-json --no-session-persistence`를 지정했다. 초기 skills 목록에 forma-local이 있었으나 OAuth 세션 갱신이 실패해 모델의 자동 선택은 미검증이다. 다음 검사는 로그인한 환경에서 위 문장을 다시 보내 Skill 도구 입력과 문서 ID를 확인한다. 인증과 사용자 정보가 포함될 수 있는 원시 로그는 커밋하지 않는다.
+
+[0045](../adr/0045-ai-skills.md)에 따라 Forma 메뉴에서 Codex 또는 Claude Code를 한 번 연결한다. 다른 폴더에서 “포르마에서 열린 문서를 확인해 줘”라고 요청하면 스킬에서 설치 경로와 사용법을 찾을 수 있어야 한다. 파일 선택 전과 종료 뒤에는 current가 문서를 지정하지 않는다. 프로젝트 전환 후에는 새 ID를 확인한다. 연결과 해제는 다른 스킬, 같은 이름의 사용자 파일, 문서와 권한을 보존한다.
+
+2026-12-28, Apple Silicon, Node.js 24.24.0. `npm run build`, `npm test` 185개, `npm run test:ui`, `npm run test:proof`, `quick_validate.py desktop/forma-local` 통과. desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never -c.directories.output=dist/skills-check`, `node test.mjs dist/skills-check/mac-arm64/Forma.app`을 실행했다.
+
+[패키지 검사](../../desktop/test.mjs)에서 두 메뉴를 선택해 임시 프로필에 연결한 뒤 [스킬](../../desktop/forma-local/SKILL.md)의 셸 명령을 실행했다. 도움말과 current의 빈 응답, 기본 작업, 새 프로젝트 ID, 종료 뒤 빈 응답, 다시 열어 연결 해제를 확인했다. [사본과 기존 스킬 보존 검사](../../tests/desktop-ai.test.ts)도 통과했다. [설정 화면](evidence/desktop/ai-guide.png)에서 연결 경로를 안내한다.
+
+별도 임시 HOME과 CODEX_HOME에서 패키지의 스킬 폴더를 `~/.agents/skills/forma-local`로 연결하고 `codex app-server`에 initialize, initialized, skills/list를 보냈다. forma-local의 enabled 값이 true였다. Claude Code 자체의 목록과 두 도구의 대화 중 자동 선택은 미검증이다.
+
+#### 앱만 설치한 경우의 AI 안내
+
+기존에는 DMG에서 앱만 복사하면 상단 CLI의 `forma tools`를 PATH에서 찾지 못하고 동봉된 도움말은 `node cli.ts`를 가리켰다. 프로젝트를 열고 CLI를 누르면 동봉된 실행 파일로 해당 문서의 tools를 확인한다. AI 안내 복사를 눌러 저장소 밖에서 같은 대상을 조회한다. 검사나 복사가 실패해도 문서와 권한은 유지하고 실패를 표시한다. 권한을 바꾸면 저장한 뒤에만 안내에 반영한다.
+
+2026-12-28, Apple Silicon, Node.js 24.24.0. `npm run build`, `npm test` 181개, `npm run test:ui`, `npm run test:proof` 통과. desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never -c.directories.output=dist/ai-check`, `node test.mjs dist/ai-check/mac-arm64/Forma.app`을 실행했다.
+
+[AI 안내 복사 화면](evidence/desktop/ai-guide.png)에서 버튼을 누르고 클립보드에 전달한 명령을 임시 폴더에서 PATH=/usr/bin:/bin으로 실행했다. tools와 list는 설치 명령의 결과와 같았고 도움말에는 저장소 실행 예시가 없었다. 권한 변경 중 복사 비활성화, 새 프로젝트 ID, 복사 거부와 실행 실패 응답도 확인했다. [테스트](../../desktop/test.mjs)는 클립보드 쓰기를 대체한다. 실제 AI와의 연결, 시스템 붙여넣기, 새 DMG 설치는 미검증이다.
+
+#### 기본 설치와 저장
+
 터미널 없이 문서를 열고 저장하며 같은 문서를 CLI로 편집한다. Tauri, Electron, 기존 웹 실행 유지의 세 가지를 비교한다. 공통 엔진 재사용, Node 동봉 여부, 로컬 파일 권한, 실행 크기, 시작 시간과 종료 처리 기준으로 선택한다. 설치형에서만 파일 열기, 최근 항목과 OS 단축키를 연결한다. 기존 웹 경로를 유지한다.
 
 **합격 조건** 오프라인 첫 실행, 파일 선택, 저장, 완전 종료와 재열기, 외부 CLI 편집, 충돌 알림과 백업을 확인한다. 허용한 폴더 밖에 문서를 쓰지 않는다. 앱을 종료한 뒤 서버가 계속 실행 중인지, 파일 잠금이 남았는지 확인한다. 개발 서버 실행만으로 설치형 검증을 통과 처리하지 않는다.

@@ -144,17 +144,28 @@ node cli.ts library-sync link 원본.json [--component ID] --revision 대상값 
 node cli.ts library-sync pull --connection 연결ID --revision 대상값
 node cli.ts library-sync unlink --connection 연결ID --revision 대상값`
 
+function instructions(text: string) {
+  return process.versions.electron
+    ? text
+        .replaceAll('node cli.ts', 'forma')
+        .replace(
+          'FORMA_FILE에 문서 경로를 지정하세요.',
+          'forma current로 열린 문서의 선택 값을 확인하세요. Forma → AI 도구 연결에서 스킬을 연결할 수 있습니다.',
+        )
+    : text
+}
+
 function usage(cmd: string) {
   const examples = help
     .split('\n')
     .filter((line) => line.startsWith('node cli.ts ') && line.split(' ')[2] === cmd)
-  return Error([cmd + ' 명령의 인자와 옵션을 확인하세요.', ...examples].join('\n'))
+  return Error([cmd + ' 명령의 인자와 옵션을 확인하세요.', ...examples.map(instructions)].join('\n'))
 }
 
 async function main() {
   const [cmd, ...args] = process.argv.slice(2)
   if (!cmd || ['-h', '--help', 'help'].includes(cmd)) {
-    console.log(help)
+    console.log(instructions(help))
     return
   }
   let file = defaultFile

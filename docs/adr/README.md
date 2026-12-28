@@ -22,7 +22,7 @@
 | 테마와 인스턴스 | Forma 자체 프로젝트의 정의는 편집기 테마에 적용한다. 일반 프로젝트의 토큰과 모드는 해당 시안에만 적용한다. 인스턴스에는 참조 ID와 실제 레이어를 함께 둔다. | [0008 참조](0008-references.md), [0012 편집기](0012-editor-library.md), [0013 일반 프로젝트](0013-project-library.md), [0039 공유 스타일](0039-shared-styles.md) |
 | 원본과 프로젝트 연결 | 레이어 트리를 등록하면 같은 문서의 원본 변경을 기본으로 반영한다. 프로젝트 간 병합은 한 번만 복사한다. 이후 변경을 받으려면 별도 연결을 만든다. | [0014 등록과 병합](0014-library-interactions.md), [0015 자동 반영과 동기화](0015-live-library.md) |
 | 작업 공간 | 문서의 ID를 유지하고 소속 프로젝트를 변경한다. | [0035 파일 관리](0035-workspace.md) |
-| macOS 설치 | 앱과 CLI가 사용자 문서를 공유한다. | [0034 설치와 배포](0034-desktop.md), [0036 앱 업데이트](0036-updates.md) |
+| macOS 설치 | 앱과 CLI가 사용자 문서를 공유한다. | [0034 설치와 배포](0034-desktop.md), [0045 AI 스킬](0045-ai-skills.md), [0036 앱 업데이트](0036-updates.md) |
 | 기능 검증 | 구현 전에 PDD에 입력과 판정 기준을 쓴다. 계산 검사와 실제 사용 결과, 미검증 범위를 구분한다. | [0002 검증 증거](0002-feature-proof.md) |
 
 ## 결정 목록
@@ -75,6 +75,7 @@
 | 0042 | [배율별 일괄 출력과 PDF](0042-batch-export.md) | 채택 | [0003 공통 출력](0003-layout.md), [0025 효과](0025-layer-paints.md), [0037 글꼴](0037-local-fonts.md) | [F28](../pdd/delivery.md#f28) |
 | 0043 | [디자인 검사와 수정안 확인](0043-design-audit.md) | 채택 | [0018 계획](0018-change-plan.md), [0005 글자 측정](0005-text.md) | [F15](../pdd/automation.md#f15) |
 | 0044 | [Figma 파일 교환](0044-figma.md) | 채택 | [0039 공유 스타일](0039-shared-styles.md) | [F38](../pdd/delivery.md#f38), [F39](../pdd/delivery.md#f39), [F40](../pdd/delivery.md#f40) |
+| 0045 | [설치 앱의 AI 스킬 연결](0045-ai-skills.md) | 채택 | [0034 설치와 배포](0034-desktop.md) | [F31](../pdd/platform.md#f31) |
 
 ## 남은 결정
 

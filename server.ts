@@ -6,6 +6,8 @@ import { pack, unpack } from './application/bundle.ts'
 import { maxBundleBytes } from './src/api/projects.ts'
 import { syncLibrary, syncStatus, projects, pollLibrary, linkedCopies } from './application/sync.ts'
 import { themeCSS } from './src/library.ts'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { createServer } from 'node:http'
 import { readFileSync, existsSync, watch } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -159,7 +161,21 @@ const server = createServer(async (req, res) => {
           copy: copy ?? (project === null ? process.env.FORMA_COPY : undefined),
         })
     } else if (key === 'api/cli-access' && req.method === 'GET') {
-      send(access(target))
+      const settings = access(target)
+      if (!desktopKey) send(settings)
+      else {
+        const executable = join(import.meta.dirname, '../forma')
+        const env = { ...process.env }
+        if (copy) env.FORMA_COPY = copy
+        else env.FORMA_PROJECT = project ?? 'workspace'
+        try {
+          const { stdout } = await promisify(execFile)(executable, ['tools'], { env, timeout: 5000 })
+          const ready = JSON.stringify(JSON.parse(stdout).allowed) === JSON.stringify(settings.allowed)
+          send({ ...settings, executable: ready ? executable : null })
+        } catch {
+          send({ ...settings, executable: null })
+        }
+      }
     } else if (key === 'api/library/sync' && req.method === 'GET') {
       const status = syncStatus(target)
       if (status.connection) watched.add(target)

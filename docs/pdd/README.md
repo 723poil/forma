@@ -40,7 +40,7 @@
 | F28 | [배율별 일괄 내보내기와 PDF](delivery.md#f28) | [목록](evidence/batch/choices.png), [PDF](evidence/batch/screens.pdf), [검사](../../tests/batch.mjs) |
 | F29 | [React, CSS와 Tailwind 코드 생성](platform.md#f29) | [보류](../roadmap-archive.md#보류한-작업) |
 | F30 | [SwiftUI 코드 생성](platform.md#f30) | — |
-| F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | [기본 창](evidence/desktop/editor-1440.png), [좁은 창](evidence/desktop/editor-760.png) |
+| F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | [기본 창](evidence/desktop/editor-1440.png), [좁은 창](evidence/desktop/editor-760.png), [AI 안내 복사](evidence/desktop/ai-guide.png) |
 | F32 | [오프라인 설치, 앱에서 업데이트와 이전 버전 복구](platform.md#f32) | [업데이트 내역](evidence/desktop/update-sections.png), [설치 검사](../../desktop/check-tap.sh) |
 | F33 | [Forma 디자인 프로젝트, 공통 기능 API와 CLI 공개 설정](forma.md#f33) | — |
 | F34 | [편집기 토큰과 공통 컴포넌트 관리, API와 CLI](forma.md#f34) | [토큰](evidence/library/tokens.png), [컴포넌트](evidence/library/components.png), [좁은 화면](evidence/library/mobile.png) |

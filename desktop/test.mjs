@@ -24,6 +24,32 @@ for (const round of [1, 2]) {
     page.setDefaultTimeout(8500)
     page.on('pageerror', console.error)
     await page.locator('.dialog.projects').waitFor()
+    assert.deepEqual(cli('current'), {})
+    for (const [name, tool] of [
+      ['Codex', '.agents'],
+      ['Claude Code', '.claude'],
+    ]) {
+      const skill = join(profile, tool, 'skills/forma-local/SKILL.md')
+      const checked = await app.evaluate(({ Menu }, name) => {
+        const item = Menu.getApplicationMenu()
+          .items[0].submenu.items.find((i) => i.label === 'AI 도구 연결')
+          .submenu.items.find((i) => i.label === name)
+        item.click()
+        return item.checked
+      }, name)
+      assert.equal(checked, round === 1)
+      if (round === 1) {
+        const guide = readFileSync(skill, 'utf8')
+        const script = guide.split('```sh')[1].split('```')[0].replace('.agents', tool)
+        const output = execFileSync('/bin/sh', ['-ec', script], {
+          env: { ...env, HOME: profile, PATH: '/usr/bin:/bin' },
+          cwd: profile,
+          encoding: 'utf8',
+        })
+        assert.match(output, /Forma CLI/)
+        assert.match(output.trim(), /\{\}$/)
+      } else assert.throws(() => readFileSync(skill), { code: 'ENOENT' })
+    }
     const ready = app.waitForEvent('window')
     await app.evaluate(({ Menu }) =>
       Menu.getApplicationMenu()
@@ -121,6 +147,7 @@ for (const round of [1, 2]) {
     await page.locator('.file-line').filter({ hasText: '안내 화면' }).getByText(/제품/).waitFor()
     await page.locator('[data-project="workspace"]').first().click()
     await page.locator('.project .trigger').waitFor()
+    assert.deepEqual(cli('current'), { FORMA_PROJECT: 'workspace' })
     const url = new URL(page.url()).origin
     assert.equal((await fetch(url + '/api/document')).status, 403)
     assert.equal(await page.evaluate(() => typeof window.require), 'undefined')
@@ -202,10 +229,34 @@ for (const round of [1, 2]) {
       assert.equal((await saved).status(), 200)
       assert.equal(cli('get').name, '데스크톱 확인')
       await page.getByTitle('CLI 공개 설정', { exact: true }).first().click()
+      await page.getByText('CLI 실행 확인 완료').waitFor()
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = async (text) => {
+          window.guide = text
+        }
+      })
+      const guide = page.getByRole('button', { name: 'AI 안내 복사' })
+      await guide.click()
+      await page.getByText('AI 안내 복사 완료').waitFor()
+      const lines = (await page.evaluate(() => window.guide)).split('\n')
+      for (const arg of ['tools', '--help', 'list']) {
+        const path = join(contents, 'Resources/runtime/forma')
+        const line = lines.find((line) => line.endsWith(' ' + arg))
+        assert.equal(line, "FORMA_PROJECT=workspace '" + path.replaceAll("'", "'\\''") + "' " + arg)
+        const result = execFileSync('/bin/sh', ['-c', line], {
+          env: { ...env, PATH: '/usr/bin:/bin' },
+          cwd: profile,
+          encoding: 'utf8',
+        })
+        if (arg === '--help') assert.doesNotMatch(result, /node cli.ts|FORMA_FILE/)
+        else assert.deepEqual(JSON.parse(result), cli(arg))
+      }
+      await page.screenshot({ path: join(profile, 'ai-guide.png'), scale: 'css' })
       await page.getByRole('switch', { name: '프로젝트 관리' }).click()
+      assert(await guide.isDisabled())
       await page.getByRole('button', { name: '설정 저장' }).click()
       await page
-        .getByText(/forma project list/)
+        .getByText(/forma' project list/)
         .first()
         .waitFor()
       await page.keyboard.press('Escape')
@@ -236,10 +287,41 @@ for (const round of [1, 2]) {
         .setInputFiles(join(profile, 'copy.forma.json'))
       await page.getByText('새 프로젝트로 열기', { exact: true }).click()
       await page.waitForURL(/project=[a-f0-9-]{36}/)
+      const project = new URL(page.url()).searchParams.get('project')
+      assert.deepEqual(cli('current'), { FORMA_PROJECT: project })
+      const openCLI = page.getByTitle('CLI 공개 설정', { exact: true }).first()
+      await openCLI.click()
+      await page.getByText('CLI 실행 확인 완료').waitFor()
+      const tools = page.locator('.command code').first()
+      assert.equal(
+        await tools.textContent(),
+        'FORMA_PROJECT=' +
+          project +
+          " '" +
+          join(contents, 'Resources/runtime/forma').replaceAll("'", "'\\''") +
+          "' tools",
+      )
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = async () => {
+          throw Error('blocked')
+        }
+      })
+      await page.getByRole('button', { name: 'AI 안내 복사' }).click()
+      await page.getByText(/AI 안내를 복사하지 못했습니다/).waitFor()
+      await page.keyboard.press('Escape')
+      await page.route('**/api/cli-access*', (route) =>
+        route.fulfill({ json: { allowed: [], revision: 'initial', executable: null } }),
+      )
+      await openCLI.click()
+      await page.getByText(/CLI 실행을 확인하지 못했습니다/).waitFor()
+      assert.equal(await page.getByRole('button', { name: 'AI 안내 복사' }).count(), 0)
+      assert.equal(await tools.count(), 0)
+      await page.keyboard.press('Escape')
     }
   } finally {
     await app.close()
   }
+  assert.deepEqual(cli('current'), {})
   await assert.rejects(fetch(origin + '/api/document'))
   assert(!readdirSync(join(profile, 'designs')).some((n) => n.endsWith('.lock.tmp')))
   if (round === 1) {
