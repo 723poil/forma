@@ -1,3 +1,4 @@
+import { componentImpact } from './componentImpact.ts'
 import { LibrarySync } from './LibrarySync.tsx'
 import { LibraryTools } from './LibraryTools.tsx'
 import { IconFields } from './InteractionFields.tsx'
@@ -316,6 +317,10 @@ export function LibraryPanel({
     !project &&
     (tab ? Object.hasOwn(controls, id) : Object.hasOwn(defaults, id) || swatches.includes(id))
   const refs = (tab ? instances : uses)[id] ?? []
+  const impact = useMemo(
+    () => (project && tab && !isNew && refs.length ? componentImpact(doc, id) : []),
+    [doc, project, tab, id, isNew, refs.length],
+  )
   const matches = (
     tab || project || !doc.library
       ? Object.keys(list)
@@ -489,17 +494,6 @@ export function LibraryPanel({
               <Plus />
               {tab ? '컴포넌트 추가' : '토큰 추가'}
             </Button>
-            {project && (
-              <Select
-                aria-label="시안 모드"
-                disabled={busy || !!draft}
-                value={mode}
-                onChange={(e) => run({ op: 'mode', id: e.target.value as 'light' | 'dark' })}
-              >
-                <option value="light">라이트</option>
-                <option value="dark">다크</option>
-              </Select>
-            )}
           </div>
           <div className="library-results" aria-label="항목">
             {matches.map((key) => (
@@ -559,6 +553,38 @@ export function LibraryPanel({
                 )}
               </div>
               {!isNew && item.name && <code>{id}</code>}
+              {!!impact.length && (
+                <details className="component-impact">
+                  <summary>삭제 영향 확인 ({impact.length}개)</summary>
+                  {impact.map((row) => (
+                    <p key={row.id}>
+                      {row.page} / {row.name} ({row.id}) {row.locked && '잠김'}
+                      <br />
+                      {row.values.join(', ') || '개별 값 없음'}
+                    </p>
+                  ))}
+                  {parents[id]?.length ? (
+                    <p>먼저 상위 컴포넌트에서 연결을 해제하세요.</p>
+                  ) : impact.some((row) => row.locked) ? (
+                    <p>잠긴 프레임을 먼저 해제하세요.</p>
+                  ) : (
+                    <>
+                      <p>현재 모양과 문구를 남기고 모든 인스턴스의 연결과 정의를 삭제합니다.</p>
+                      <Button
+                        disabled={busy || !!draft}
+                        onClick={() =>
+                          run(
+                            { op: 'detachAndDelete', id },
+                            Object.keys(list).find((k) => k !== id) ?? '',
+                          )
+                        }
+                      >
+                        모두 분리하고 정의 삭제
+                      </Button>
+                    </>
+                  )}
+                </details>
+              )}
               {!isNew && tab === 1 && doc.library.sources?.[id] && (
                 <div className="library-actions">
                   <Badge>자동 반영</Badge>

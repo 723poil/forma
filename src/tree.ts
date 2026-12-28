@@ -28,6 +28,7 @@ function copyForest(doc: Doc, layers: Layer[]) {
     ),
   )
   for (const node of nodes) {
+    delete node.flowStart
     node.id = ids.get(node.id)!
     if (node.maskId) node.maskId = ids.get(node.maskId)!
     if (node.sourceNode && !definitions.has(node.sourceNode))

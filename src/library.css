@@ -318,9 +318,6 @@
   padding: 0 var(--space-16) var(--space-8);
   color: var(--accent);
 }
-.library-create select {
-  width: auto;
-}
 .library-create button {
   flex-shrink: 0;
 }
@@ -465,4 +462,15 @@
   display: flex;
   justify-content: space-between;
   margin-block: var(--space-10);
+}
+
+.component-impact {
+  overflow-wrap: anywhere;
+  font-size: var(--text-small);
+  line-height: 1.5;
+}
+.component-impact summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: var(--space-8);
 }

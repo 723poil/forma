@@ -1,3 +1,4 @@
+import { validInteraction, type Interaction } from './prototype.ts'
 import { isLocalFont } from './fontNames.ts'
 import { validParagraphs, type ParagraphAlign, validStyles, type TextStyle } from './textStyles.ts'
 import { type Transform, type Matrix, compose, local, identity, extentOf } from './transform.ts'
@@ -61,6 +62,9 @@ export type Layer = LayoutProps &
     iconSlot?: IconSlot
     part?: string
     variant?: string
+    overlapReason?: string
+    interaction?: Interaction | null
+    flowStart?: boolean
     frameMode?: 'light' | 'dark'
     sharedStyle?: string
     bindings?: Bindings
@@ -217,6 +221,7 @@ export function maskShape(layer: Layer) {
 export function cloneLayer(layer: Layer): Layer {
   const result = structuredClone(layer)
   function renew(l: Layer) {
+    delete l.flowStart
     l.id = uid()
     const mask = l.maskId && l.children?.find((c) => c.id === l.maskId)
     l.children?.forEach(renew)
@@ -244,6 +249,7 @@ export function validate(doc: Doc) {
 }
 
 function validateDocument(doc: Doc, images?: Map<Layer, string>) {
+  let start = false
   const ids = new Set<string>()
   function check(ok: unknown, field: string, code = 'invalid') {
     if (!ok) throw new FileIssue(code, '잘못된 디자인 속성, ' + field)
@@ -266,6 +272,10 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
     check(Array.isArray(children), 'children')
     for (const l of children) {
       identity(l)
+      if (l.flowStart) {
+        check(!start, '시작 화면은 하나만 지정하세요.')
+        start = true
+      }
       check(types.includes(l.type), '레이어 유형')
       const defaults = defaultKeys.get(l.type)!
       for (const key of Object.keys(l))
@@ -292,6 +302,12 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
               !!parent?.component &&
               l.type === 'rect' &&
               (l.iconSlot === 'start' || l.iconSlot === 'end')) ||
+            (key === 'flowStart' && l.type === 'frame' && typeof l.flowStart === 'boolean') ||
+            (key === 'overlapReason' &&
+              typeof l.overlapReason === 'string' &&
+              !!l.overlapReason.trim() &&
+              l.overlapReason.length <= 200) ||
+            (key === 'interaction' && validInteraction(l.interaction)) ||
             (key === 'frameMode' &&
               doc.library?.scope === 'project' &&
               l.type === 'frame' &&

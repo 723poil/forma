@@ -208,6 +208,58 @@ try {
   await save(() => mode('라이트').click())
   await save(() => mode('다크').click())
   await snap('mobile')
+  await page.keyboard.press('Escape')
+  const designMode = field('시안 모드')
+  for (const width of [360, 390, 651, 901, 1101, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const control of [designMode, page.locator('.project .trigger')]) {
+      assert(
+        await control.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          return (
+            r.width > 20 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          )
+        }),
+        String(width),
+      )
+    }
+  }
+  const original = raw()
+  await page.locator('.project .trigger').click()
+  await button('환경 설정').click()
+  await field('앱 테마').selectOption('dark')
+  await snap('preferences')
+  await page.reload()
+  assert.equal(await designMode.inputValue(), 'light')
+  const scheme = () => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)
+  assert.equal(await scheme(), 'dark')
+  assert.equal(raw(), original)
+  await snap('dark-editor')
+  await button('라이브러리').click()
+  await page.locator('.library-create').waitFor()
+  assert.equal(await page.locator('.dialog.library select[aria-label="시안 모드"]').count(), 0)
+  await page.keyboard.press('Escape')
+  await save(() => designMode.selectOption('dark'))
+  assert.equal(JSON.parse(raw()).library.mode, 'dark')
+  assert.equal(await layer('day-title').locator('text').getAttribute('fill'), '#fffefe')
+  await save(() => designMode.selectOption('light'))
+  assert.equal(await scheme(), 'dark')
+  assert.equal(await layer('night-title').locator('text').getAttribute('fill'), '#fffefe')
+  await page.locator('.project .trigger').click()
+  await button('환경 설정').click()
+  await field('앱 테마').selectOption('light')
+  assert.equal(await scheme(), 'light')
+  await field('앱 테마').selectOption('system')
+  assert.equal(await scheme(), 'light dark')
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('storage unavailable')
+    }
+  })
+  await field('앱 테마').selectOption('dark')
+  await page.getByText('앱 테마를 저장할 수 없습니다.').waitFor()
+  assert.equal(await field('앱 테마').inputValue(), 'system')
+  assert.equal(await scheme(), 'light dark')
   assert.deepEqual(errors, [])
   console.log('F22 passed')
 } finally {

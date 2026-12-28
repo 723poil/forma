@@ -330,10 +330,13 @@ export function inheritedVariant(doc: Doc, layer?: Layer) {
     return doc.library?.components[parent.component].parts?.find((p) => p.id === layer.part)?.variant
 }
 
-export function layerTheme(doc: Doc, id: string, definitions = getLibrary(doc)) {
+export function layerTheme(
+  doc: Doc,
+  id: string,
+  definitions = getLibrary(doc),
+  byId = new Map(doc.pages.flatMap(entries).map((e) => [e.layer.id, e])),
+) {
   const { tokens, components } = definitions
-  const all = doc.pages.flatMap(entries)
-  const byId = new Map(all.map((e) => [e.layer.id, e]))
   const entry = byId.get(id)
   if (!entry) throw Error('레이어 ID를 확인하세요.')
   const layer = entry.layer
@@ -666,6 +669,7 @@ export type LibraryOp =
   | { op: 'token'; id: string; token: TokenDefinition }
   | { op: 'component'; id: string; component: Component }
   | { op: 'deleteToken' | 'deleteComponent'; id: string }
+  | { op: 'detachAndDelete'; id: string }
   | { op: 'detach'; id: string }
   | { op: 'variant'; id: string; variant: string | null }
   | { op: 'bind'; id: string; slot: Slot; token: string | null }
@@ -808,12 +812,21 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
         )
         delete lib.tokens[id]
         break
+      case 'detachAndDelete':
       case 'deleteComponent':
         record(item, ['op', 'id'])
         check(
           Object.hasOwn(lib.components, id) && (project || !Object.hasOwn(controls, id)),
           '삭제할 수 없는 컴포넌트 ' + id,
         )
+        if (item.op === 'detachAndDelete') {
+          check(project, '프로젝트 컴포넌트만 분리할 수 있습니다.')
+          const refs = next.pages.flatMap(entries).filter((e) => e.layer.component === id)
+          for (const { layer, locked } of refs) {
+            check(!locked && !treeLayers(layer).some((node) => node.locked), '잠긴 프레임 ' + layer.id)
+            detach(layer)
+          }
+        }
         delete lib.sources?.[id]
         delete lib.components[id]
         break

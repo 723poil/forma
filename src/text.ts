@@ -175,3 +175,25 @@ export function textRange(text: string, start: number, end: number): [number, nu
   const right = last && last.index < end ? last.index + last.segment.length : end
   return [start === end ? right : (first?.index ?? start), right]
 }
+
+// Manual text is not forced to a textLength in the SVG. Its width is an estimate.
+export function manualWidth(layer: Layer) {
+  let widest = 0
+  const meters = new Map<string, ReturnType<typeof advances>>()
+  for (const line of textLayout(layer).lines) {
+    let width = 0,
+      i = 0
+    const runs = line.runs ?? []
+    for (const { segment, index } of graphemes.segment(line.text)) {
+      while (i < runs.length && runs[i].end <= index) i++
+      const run = runs[i]?.start <= index ? runs[i] : undefined
+      const face = wrapFont(run?.font ?? layer.font!),
+        weight = run?.weight ?? layer.weight!
+      const key = face + '-' + weight
+      if (!meters.has(key)) meters.set(key, advances(layer, face, weight))
+      width += meters.get(key)!(segment)
+    }
+    widest = Math.max(widest, width)
+  }
+  return widest
+}

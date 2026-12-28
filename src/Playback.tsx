@@ -68,19 +68,56 @@ function Hotspot({ doc, entry, set }: { doc: Doc; entry: Entry; set: Dispatch<Se
   )
 }
 
-export function Playback({ base, targets, box }: { base: Doc; targets: Layer[]; box: Box }) {
+type Follow = (layer: Layer) => void
+function LinkHit({ entry, follow }: { entry: Entry; follow: Follow }) {
+  const { layer, world: m } = entry
+  return (
+    <rect
+      className="preview-hit"
+      data-link={layer.id}
+      role="button"
+      tabIndex={0}
+      aria-label={layer.name}
+      width={layer.w}
+      height={layer.h}
+      fill="transparent"
+      transform={`matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.x} ${m.y})`}
+      onClick={() => follow(layer)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          if (!e.repeat) follow(layer)
+        }
+      }}
+    />
+  )
+}
+export function Playback({
+  base,
+  targets,
+  box,
+  follow,
+  prefix = 'preview-',
+}: {
+  base: Doc
+  targets: Layer[]
+  box: Box
+  follow?: Follow
+  prefix?: string
+}) {
   const [doc, set] = useState(base)
   const [restart, reset] = useState(0)
   const all = new Map(doc.pages.flatMap(entries).map((e) => [e.layer.id, e]))
   const layers = targets.map((t) => forExport(all.get(t.id)!))
-  const actions = entries({ id: 'preview', name: '미리보기', children: layers }).filter(
+  const nodes = entries({ id: 'preview', name: '미리보기', children: layers })
+  const actions = nodes.filter(
     (e) =>
       !e.hidden && e.layer.component && doc.library?.components[e.layer.component].transitions?.length,
   )
   const view = layers.length === 1 ? extentOf(layers[0]) : box
   return (
     <>
-      {!!actions.length && (
+      {!follow && !!actions.length && (
         <div className="preview-playback">
           <span>상태 전환 레이어 {actions.length}개</span>
           <Button
@@ -93,15 +130,25 @@ export function Playback({ base, targets, box }: { base: Doc; targets: Layer[]; 
           </Button>
         </div>
       )}
-      <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}>
+      <svg
+        width={follow ? view.w : undefined}
+        height={follow ? view.h : undefined}
+        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+      >
         <g
           dangerouslySetInnerHTML={{
-            __html: layers.map((l) => draw(l, false, 'knot.png', 'preview-')).join(''),
+            __html: layers.map((l) => draw(l, false, 'knot.png', prefix)).join(''),
           }}
         />
-        {actions.map((entry) => (
-          <Hotspot key={restart + entry.layer.id} entry={entry} doc={doc} set={set} />
-        ))}
+        {actions
+          .filter((e) => !follow || !e.layer.interaction)
+          .map((entry) => (
+            <Hotspot key={restart + entry.layer.id} entry={entry} doc={doc} set={set} />
+          ))}
+        {follow &&
+          nodes
+            .filter((e) => !e.hidden && e.layer.interaction)
+            .map((entry) => <LinkHit key={entry.layer.id} entry={entry} follow={follow} />)}
       </svg>
     </>
   )

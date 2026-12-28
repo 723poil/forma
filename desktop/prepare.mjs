@@ -1,6 +1,6 @@
 import { parseFeed } from './updater/feed.mjs'
 import { build } from 'esbuild'
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { cpSync, copyFileSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -37,7 +37,19 @@ writeFileSync(
   'runtime/dist/app.css',
   readFileSync('../dist/app.css', 'utf8') + '\n' + readFileSync('header.css', 'utf8'),
 )
+cpSync('../node_modules/playwright-core', 'runtime/node_modules/playwright-core', { recursive: true })
 const notices = [
+  ...[
+    'pdf-lib/LICENSE.md',
+    'fflate/LICENSE',
+    '@pdf-lib/upng/LICENSE',
+    '@pdf-lib/standard-fonts/LICENSE.md',
+    'pako/LICENSE',
+    'tslib/LICENSE.txt',
+    'playwright-core/LICENSE',
+    'playwright-core/NOTICE',
+    'playwright-core/ThirdPartyNotices.txt',
+  ].map((n) => '../node_modules/' + n),
   '../LICENSE',
   '../THIRD_PARTY_NOTICES.md',
   'licenses/SOURCES.md',
@@ -58,6 +70,7 @@ await build({
   bundle: true,
   format: 'esm',
   platform: 'node',
+  external: ['playwright-core'],
   target: 'node24',
   outdir: 'runtime/application',
   outExtension: { '.js': '.mjs' },

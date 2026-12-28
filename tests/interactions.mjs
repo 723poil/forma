@@ -59,7 +59,7 @@ try {
     )
     await button(name).click()
     assert.equal((await response).status(), 200)
-    await page.locator('.saved').getByText('로컬 저장됨').waitFor()
+    await page.locator('.saved').getByText('로컬 저장됨').waitFor({ state: 'attached' })
   }
   await page.goto(origin)
   await button('라이브러리').waitFor()
@@ -208,6 +208,18 @@ try {
   await front(button('취소'))
   await snap('mobile')
   await page.keyboard.press('Escape')
+  await button('라이브러리').click()
+  await button('병합').click()
+  await button('화면 키트 불러오기').click()
+  assert.equal(await field('병합 범위').inputValue(), 'login')
+  await field('병합 범위').selectOption('settings')
+  await front(button('병합 적용'))
+  await snap('kit-mobile')
+  await apply('병합 적용')
+  await apply('페이지에 삽입')
+  const settings = run(['components', 'settings'])
+  assert.equal(settings.instances.length, 1)
+  assert(!run(['components']).components.dashboard)
   assert.deepEqual(errors, [])
   console.log(
     'F36 · trees, icons, runtime, preview API/CLI, merge planning, collision handling, cancellation and reuse passed',

@@ -97,7 +97,7 @@ const footer = group('footer', 'Slider controls', 66, 785, 1148, 50, [
   txt('number', 'Current slide', '01', 0, 15, 36, 20, 600),
   make('line', { id: 'track', name: 'Track', x: 49, y: 25, w: 117, stroke: '#D7D8DC', strokeWidth: 3 }),
   make('line', { id: 'progress', name: 'Progress', x: 49, y: 25, w: 39, stroke: ink, strokeWidth: 3 }),
-  txt('total', 'Total slides', '03', 185, 15, 40, 20, 500, 0, '#7C8088'),
+  txt('total', 'Total slides', '03', 185, 15, 40, 20, 500, 0, '#696E77'),
   ...[0, 1].map((i) =>
     group('btn' + i, i ? 'Next' : 'Previous', 1035 + i * 65, 0, 49, 49, [
       make('ellipse', {

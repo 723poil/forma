@@ -1,3 +1,4 @@
+import { componentImpact, removedCopies } from '../src/componentImpact.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync } from 'node:fs'
@@ -180,4 +181,99 @@ test('F36 · 선택 병합은 트리, 별칭, 변형, 부분 참조를 다시 �
   )
   assert(all.doc.library!.components.badge)
   assert.equal(all.doc.pages[0].children.length, 0)
+})
+
+test('F23 원본 삭제 영향과 분리 후 삭제, 잠금과 상위 정의 보호', () => {
+  const doc = change(initial(), [register, insert('a', 'poster'), insert('b', 'poster')])
+  const child = get(doc, 'a').children![0].id
+  const edited = apply(doc, [{ op: 'set', id: child, props: { text: '내 문구' } }]).doc
+  const removed = apply(edited, [{ op: 'remove', id: 'heading' }]).doc
+  const rows = removedCopies(edited, removed)
+  assert.deepEqual(
+    rows.map((row) => row.kept),
+    [true, false],
+  )
+  assert(rows[0].values.includes('문구 내 문구'))
+  const impact = componentImpact(edited, 'poster')
+  assert.deepEqual(
+    impact.map((row) => row.id),
+    describeLibrary(edited).instances.poster,
+  )
+  assert(impact[0].values.includes('문구 내 문구'))
+  const op: LibraryOp = { op: 'detachAndDelete', id: 'poster' }
+  const locked = apply(edited, [{ op: 'set', id: 'b', props: { locked: true } }]).doc
+  assert.throws(() => change(locked, [op]), /잠긴 프레임/)
+  assert.equal(get(locked, 'a').component, 'poster')
+  assert.throws(() => change(edited, [{ ...op, id: 'primary' }]))
+  const out = change(edited, [op])
+  assert.equal(get(out, child).text, '내 문구')
+  assert.equal(get(out, 'b').component, undefined)
+  assert(!out.library!.components.poster)
+  assert.deepEqual(parseDocument(Buffer.from(serialize(out))), out)
+})
+
+test('F24 화면 키트의 삽입, 상태와 아이콘, 공통 버튼 편집, 충돌 병합', () => {
+  const kit = parseDocument(readFileSync('examples/screen-kit.json'))
+  const page = 'screens'
+  const doc = change(
+    kit,
+    ['one', 'two'].map((id) => ({ ...insert(id, 'login'), page })),
+  )
+  const layers = doc.pages.flatMap(entries).map((e) => e.layer)
+  assert.equal(new Set(layers.map((l) => l.id)).size, layers.length)
+  const refs = describeLibrary(doc).instances.primary
+  assert.equal(refs.length, 5)
+  const actions = refs.slice(0, 2)
+  const labels = actions.map((id) => get(doc, id).children!.find((l) => l.type === 'text')!.id)
+  const edited = apply(
+    doc,
+    labels.map((id, i) => ({ op: 'set', id, props: { text: i ? '설정 완료' : '시작하기' } })),
+  ).doc
+  const changed = change(edited, [
+    {
+      op: 'component',
+      id: 'primary',
+      component: {
+        ...kit.library!.components.primary,
+        props: { ...kit.library!.components.primary.props, padding: 'large' },
+      },
+    },
+    { op: 'icon', id: actions[0], slot: 'end', icon: 'heart' },
+  ])
+  for (const id of actions) assert.equal(get(changed, id).paddingLeft, 20)
+  const local = change(changed, [
+    { op: 'bind', id: actions[0], slot: 'padding', token: 'small' },
+    { op: 'bind', id: actions[0], slot: 'radius', token: 'pill' },
+  ])
+  const summary = componentImpact(local, 'primary')[0]
+  assert(summary.values.includes('padding small'))
+  assert(summary.values.includes('문구 시작하기'))
+  const reset = change(local, [{ op: 'bind', id: actions[0], slot: 'padding', token: null }])
+  assert.equal(get(reset, actions[0]).paddingLeft, 20)
+  assert.equal(get(reset, actions[0]).bindings?.radius, 'pill')
+  const separate = change(reset, [
+    { op: 'detach', id: actions[0] },
+    { op: 'token', id: 'regular', token: { type: 'size', value: 48 } },
+  ])
+  assert.equal(get(separate, actions[0]).h, 40)
+  assert.equal(get(separate, actions[1]).h, 48)
+  for (const variant of ['pressed', 'disabled', 'loading', 'default']) {
+    const state = change(changed, [{ op: 'variant', id: actions[0], variant }])
+    assert.equal(get(state, actions[0]).children!.at(-1)!.glyph, 'heart')
+    assert.deepEqual(
+      labels.map((id) => get(state, id).text),
+      ['시작하기', '설정 완료'],
+    )
+  }
+  assert.throws(
+    () => change(changed, [{ op: 'variant', id: actions[0], variant: 'unknown' }]),
+    /pressed/,
+  )
+  const target = initial()
+  const merged = mergeLibrary(target, kit, ['login'])
+  assert.deepEqual(merged.doc.library!.components.primary, target.library!.components.primary)
+  assert(merged.doc.library!.components['primary-2'])
+  const result = change(merged.doc, [insert('screen', 'login')])
+  assert.equal(describeLibrary(result).instances['primary-2'].length, 1)
+  assert(!result.library!.components.dashboard)
 })

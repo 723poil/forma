@@ -23,7 +23,10 @@ export function capture(layer: Layer) {
   delete root.iconSlot
   if (root.widthMode === 'fill') delete root.widthMode
   if (root.heightMode === 'fill') delete root.heightMode
-  for (const node of treeLayers(root)) delete node.sourceNode
+  for (const node of treeLayers(root)) {
+    delete node.sourceNode
+    delete node.flowStart
+  }
   if (root.type === 'frame' && !root.component) return root
   return make('frame', { name: root.name, w: root.w, h: root.h, fill: 'none', children: [root] })
 }
@@ -33,6 +36,7 @@ export function copyTree(root: Layer): Layer {
   const nodes = treeLayers(copy)
   const ids = new Map(nodes.map((node) => [node.id, uid()]))
   for (const node of nodes) {
+    delete node.flowStart
     node.sourceNode = node.id
     node.id = ids.get(node.id)!
     if (node.maskId) node.maskId = ids.get(node.maskId)!

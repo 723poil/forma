@@ -1,10 +1,23 @@
 // Only commands listed here can be offered by the local CLI.
 export const features = {
-  read: { label: '문서 조회', commands: ['list', 'get', 'preview', 'validate', 'tokens', 'components'] },
+  read: {
+    label: '문서 조회',
+    commands: [
+      'list',
+      'get',
+      'preview',
+      'validate',
+      'tokens',
+      'components',
+      'links',
+      'inspect',
+      'audit',
+    ],
+  },
   create: { label: '페이지와 레이어 추가', commands: ['page', 'add'] },
   edit: { label: '속성과 배치 변경', commands: ['set', 'layout'] },
   remove: { label: '레이어 삭제', commands: ['remove'] },
-  export: { label: 'SVG 내보내기', commands: ['export'] },
+  export: { label: '파일 내보내기', commands: ['export', 'export-batch'] },
   library: { label: '라이브러리 변경', commands: ['library-apply', 'library-merge', 'library-sync'] },
   projects: { label: '프로젝트 관리', commands: ['project'] },
   history: { label: '버전 기록', commands: ['history'] },

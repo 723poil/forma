@@ -2,6 +2,14 @@ import { build } from 'esbuild'
 import { copyFileSync, readFileSync } from 'node:fs'
 // Keep the notices with the minified code even when app.js is copied on its own.
 const notices = [
+  ...[
+    'pdf-lib/LICENSE.md',
+    'fflate/LICENSE',
+    '@pdf-lib/upng/LICENSE',
+    '@pdf-lib/standard-fonts/LICENSE.md',
+    'pako/LICENSE',
+    'tslib/LICENSE.txt',
+  ].map((n) => readFileSync('node_modules/' + n, 'utf8')),
   readFileSync('assets/clipper-LICENSE.txt', 'utf8'),
   'JSBN in clipper-lib\nCopyright (c) 2005  Tom Wu\nCopyright (c) 2005-2009  Tom Wu',
   readFileSync('assets/jsbn-LICENSE.txt', 'utf8'),

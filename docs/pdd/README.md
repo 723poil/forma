@@ -24,7 +24,7 @@
 | F12 | [큰 문서의 저장과 렌더링 성능](workspace.md#f12) | [개선 전](evidence/performance/before.json), [개선 후](evidence/performance/after.json), [긴 목록](evidence/performance/layers.png), [라이브러리와 일괄 편집](workspace.md#f12-라이브러리-열기와-컴포넌트-전환) |
 | F13 | [편집기와 CLI의 작업 단위 통일](automation.md#f13) | [잠금 거부 화면](evidence/operations/locked.png) |
 | F14 | [CLI 조회, 변경 미리보기, 차이와 일괄 적용](automation.md#f14) | [명령 예시](evidence/plan/plan.png), [좁은 창](evidence/plan/plan-small.png) |
-| F15 | [레이아웃과 접근성 검사, 수정안 생성](automation.md#f15) | — |
+| F15 | [레이아웃과 접근성 검사, 수정안 생성](automation.md#f15) | [검사](evidence/audit/report.png), [수정안](evidence/audit/plan.png), [편집 흐름](../usability-review.md) |
 | F16 | [선택형 로컬 MCP 어댑터](automation.md#f16) | — |
 | F17 | [다중 채우기, 그라디언트, 선, 반경과 효과](graphics.md#f17) | [그라디언트](evidence/paints/gradient.png), [선택 크기](evidence/paints/crop.png), [효과 포함](evidence/paints/effects.png) |
 | F18 | [이미지 자르기, 마스크, 안전한 SVG 가져오기](graphics.md#f18) | [이미지 검증](graphics.md#2026-12-27-이미지-구도와-이동-검증), [아바타와 배너](evidence/image/crop.png)<br>[마스크 검증](graphics.md#2026-12-27-마스크-그룹-검증), [마스크 그룹](evidence/image/mask.png), [좁은 창](evidence/image/mask-mobile.png)<br>[SVG 검증](graphics.md#2026-12-27-로컬-svg-검증과-f18-판정), [레이어 변환](evidence/svg-import/imported.png), [외부 이미지 거부](evidence/svg-import/rejected.png) |
@@ -32,13 +32,13 @@
 | F20 | [문자 범위 스타일, 인라인 편집, 로컬 글꼴](graphics.md#f20) | [문자 선택](evidence/inline/edit.png), [좁은 창](evidence/inline/mobile.png), [굵게](evidence/inline/bold-mobile.png), [서식 복원](evidence/inline/bold.png), [로컬 글꼴 대체](evidence/inline/font-fallback.png) |
 | F21 | [디자인 토큰과 별칭](library.md#f21) | [사용처](evidence/project-library/token-uses.png), [저장 결과 비교](library.md#f21-검증-결과) |
 | F22 | [공유 스타일, 테마와 모드](library.md#f22) | [카드 비교](evidence/themes/cards.png), [좁은 창](evidence/themes/mobile.png), [출력 검사](../../tests/themes.mjs) |
-| F23 | [컴포넌트, 인스턴스와 개별 속성](library.md#f23) | — |
-| F24 | [상태별 변형, 슬롯, UI 키트와 템플릿](library.md#f24) | — |
-| F25 | [프레임 연결과 인터랙티브 미리보기](delivery.md#f25) | — |
-| F26 | [오버레이, 스크롤과 전환](delivery.md#f26) | — |
-| F27 | [개발자 검사, 치수, 스타일과 자산 명세](delivery.md#f27) | — |
-| F28 | [배율별 일괄 내보내기와 PDF](delivery.md#f28) | — |
-| F29 | [React, CSS와 Tailwind 코드 생성](platform.md#f29) | — |
+| F23 | [컴포넌트, 인스턴스와 개별 속성](library.md#f23) | [삭제 영향](evidence/kit/impact.png), [원본 자식](evidence/kit/remove.png) |
+| F24 | [상태별 변형, 슬롯, UI 키트와 템플릿](library.md#f24) | [세 화면](evidence/kit/screens.png), [키트](../../examples/screen-kit.json) |
+| F25 | [프레임 연결과 인터랙티브 미리보기](delivery.md#f25) | [화면](evidence/delivery/connections.png), [브라우저 검사](../../tests/delivery.mjs) |
+| F26 | [오버레이, 스크롤과 전환](delivery.md#f26) | [화면](evidence/delivery/overlays.png), [브라우저 검사](../../tests/delivery.mjs) |
+| F27 | [개발자 검사, 치수, 스타일과 자산 명세](delivery.md#f27) | [화면](evidence/delivery/inspect.png), [브라우저 검사](../../tests/delivery.mjs) |
+| F28 | [배율별 일괄 내보내기와 PDF](delivery.md#f28) | [목록](evidence/batch/choices.png), [PDF](evidence/batch/screens.pdf), [검사](../../tests/batch.mjs) |
+| F29 | [React, CSS와 Tailwind 코드 생성](platform.md#f29) | [보류](../roadmap-archive.md#보류한-작업) |
 | F30 | [SwiftUI 코드 생성](platform.md#f30) | — |
 | F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | [기본 창](evidence/desktop/editor-1440.png), [좁은 창](evidence/desktop/editor-760.png) |
 | F32 | [오프라인 설치, 앱에서 업데이트와 이전 버전 복구](platform.md#f32) | [업데이트 내역](evidence/desktop/update-sections.png), [설치 검사](../../desktop/check-tap.sh) |
@@ -47,6 +47,9 @@
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](library.md#f35) | [카드](evidence/project-library/card.png), [모바일](evidence/project-library/mobile.png) |
 | F36 | [자동 전환, 아이콘 슬롯, 트리 등록과 병합](library.md#f36) | [정렬](evidence/interactions/centered.png), [아이콘](evidence/interactions/icons.png), [병합](evidence/interactions/merge.png) |
 | F37 | [원본 자동 반영과 프로젝트 동기화](library.md#f37) | [트리 등록](evidence/sync/auto.png), [연결](evidence/sync/connected.png), [모바일](evidence/sync/mobile.png) |
+| F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | — |
+| F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | — |
+| F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | — |
 
 ## 같은 기록을 이어 쓰는 방법
 

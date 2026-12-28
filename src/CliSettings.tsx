@@ -61,7 +61,7 @@ export function CliSettings({
     if (commands(saved.allowed).includes('plan')) {
       examples.push('plan 작업.json', 'apply 작업.json --revision 기준값 --plan 계획ID')
     }
-    examples.push('tokens', 'components')
+    examples.push('tokens', 'components', 'audit')
     if (layer) examples.push('get ' + layer.id)
     if (preview) examples.push('preview ' + preview.id + ' --w 430')
   }
@@ -94,7 +94,10 @@ export function CliSettings({
       ),
     )
   if (saved?.allowed.includes('export') && preview)
-    examples.push('export preview.svg --id ' + preview.id)
+    examples.push(
+      'export preview.svg --id ' + preview.id,
+      'export-batch output --ids ' + preview.id + ' --formats png,pdf --scales 1,2',
+    )
   return (
     <>
       <p className="scope">{initial.filename}</p>

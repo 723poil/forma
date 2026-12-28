@@ -1,3 +1,5 @@
+import type { Operation } from '../ops.ts'
+import type { report } from '../../application/plan.ts'
 import type { Versions, HistoryAction, Difference, ConflictPair } from './history.ts'
 import type { ProjectRow, ProjectAction, BundleInfo, Catalog, Organize } from './projects.ts'
 import type { SyncAction, SyncStatus, SyncPlan } from './sync.ts'
@@ -84,6 +86,12 @@ export const historyFiles = {
 }
 export const documents = {
   open: () => request('document'),
+  plan: (ops: Operation[], revision: string) =>
+    request('plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ops, revision }),
+    }).then(json<ReturnType<typeof report>>),
   subscribe(onChange: () => void) {
     const events = new EventSource(endpoint('changes'))
     events.onmessage = onChange

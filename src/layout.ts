@@ -95,6 +95,9 @@ export function patchLayer(l: Layer, patch: Partial<Layer>, parent?: Layer | Pag
     delete l.paragraphAlign
   }
   Object.assign(l, patch)
+  if (l.overlapReason === '') delete l.overlapReason
+  if (l.interaction === null) delete l.interaction
+  if (l.flowStart === false) delete l.flowStart
   if (l.type === 'text' && Array.isArray(l.paragraphAlign) && !l.paragraphAlign.length)
     delete l.paragraphAlign
   if (l.type === 'text' && Array.isArray(l.textStyles) && !l.textStyles.length) {

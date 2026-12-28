@@ -42,17 +42,11 @@ async function bundledCSS(font: string) {
   embedded.set(font, css)
   return css
 }
-export async function exportImage(
-  layers: Layer[],
-  name: string,
-  format: string,
-  scale: number,
-  extent: Extent = 'crop',
-) {
+export async function imageSource(layers: Layer[], extent: Extent, raster: boolean) {
   const families = ['Inter', 'Space Grotesk']
   if (needsPretendard(layers)) families.push('Pretendard')
   const css = await Promise.all(families.map(bundledCSS))
-  if (format === 'PNG') {
+  if (raster) {
     const names = new Set<LocalFont>()
     function visit(layer: Layer) {
       if (layer.hidden) return
@@ -65,12 +59,16 @@ export async function exportImage(
       if (file) css.push(`@font-face{font-family:${fontAlias(name)};src:url(${await dataURL(file)})}`)
     }
   }
-  const source = svg(
-    layers,
-    needsKnot(layers) ? await local('knot.png') : 'knot.png',
-    css.join(''),
-    extent,
-  )
+  return svg(layers, needsKnot(layers) ? await local('knot.png') : 'knot.png', css.join(''), extent)
+}
+export async function exportImage(
+  layers: Layer[],
+  name: string,
+  format: string,
+  scale: number,
+  extent: Extent = 'crop',
+) {
+  const source = await imageSource(layers, extent, format === 'PNG')
   const vector = new Blob([source], { type: 'image/svg+xml;charset=utf-8' })
   if (format === 'SVG') {
     download(vector, name + '.svg')

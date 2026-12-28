@@ -20,12 +20,19 @@
 | F12 | [큰 문서의 저장과 렌더링 성능](pdd/workspace.md#f12) | F10 | 완료 |
 | F13 | [편집기와 CLI의 작업 단위 통일](pdd/automation.md#f13) | F09 | 완료 |
 | F14 | [CLI 조회, 변경 미리보기, 차이와 일괄 적용](pdd/automation.md#f14) | F13 | 완료 |
+| F15 | [레이아웃과 접근성 검사, 수정안 생성](pdd/automation.md#f15) | F01, F02, F14 | 완료 |
 | F17 | [다중 채우기, 그라디언트, 선, 반경과 효과](pdd/graphics.md#f17) | F09 | 완료 |
 | F18 | [이미지 자르기, 마스크, 안전한 SVG 가져오기](pdd/graphics.md#f18) | F10, F17 | 완료 |
 | F19 | [회전, 벡터 경로와 도형 연산](pdd/graphics.md#f19) | F05, F17 | 완료 |
 | F20 | [문자 범위 스타일, 인라인 편집, 로컬 글꼴](pdd/graphics.md#f20) | F01, F09 | 완료 |
 | F21 | [디자인 토큰과 별칭](pdd/library.md#f21) | F09, F13 | 완료 |
 | F22 | [공유 스타일, 테마와 모드](pdd/library.md#f22) | F17, F20, F21 | 완료 |
+| F23 | [컴포넌트, 인스턴스와 개별 속성](pdd/library.md#f23) | F06, F21 | 완료 |
+| F24 | [상태별 변형, 슬롯, UI 키트와 템플릿](pdd/library.md#f24) | F22, F23 | 완료 |
+| F25 | [프레임 연결과 인터랙티브 미리보기](pdd/delivery.md#f25) | F09 | 완료 |
+| F26 | [오버레이, 스크롤과 전환](pdd/delivery.md#f26) | F25 | 완료 |
+| F27 | [개발자 검사, 치수, 스타일과 자산 명세](pdd/delivery.md#f27) | F22, F23 | 완료 |
+| F28 | [배율별 일괄 내보내기와 PDF](pdd/delivery.md#f28) | F18, F20 | 완료 |
 | F33 | [Forma 디자인 프로젝트, 공통 기능 API와 CLI 공개 설정](pdd/forma.md#f33) | F09 | 완료 |
 | F34 | [편집기 토큰과 공통 컴포넌트 관리, API와 CLI](pdd/forma.md#f34) | F33 | 완료 |
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](pdd/library.md#f35) | F34 | 완료 |
@@ -37,4 +44,5 @@
 | ID | 기능과 설계 | 선행 | 상태 |
 | --- | --- | --- | --- |
 | F16 | [선택형 로컬 MCP 어댑터](pdd/automation.md#f16) | F14 | 보류 |
+| F29 | [React, CSS와 Tailwind 코드 생성](pdd/platform.md#f29) | F03, F27 | 보류 |
 | F30 | [SwiftUI 코드 생성](pdd/platform.md#f30) | F03, F27 | 보류 |

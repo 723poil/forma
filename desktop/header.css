@@ -7,7 +7,7 @@
 .app > header .header-start {
   padding-left: 78px;
 }
-.app > header :is(button, a, input, .menu, .saved, .error),
+.app > header :is(button, a, input, select, .menu, .saved, .error),
 .app > header[inert] {
   app-region: no-drag;
 }

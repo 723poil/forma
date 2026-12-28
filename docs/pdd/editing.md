@@ -109,6 +109,14 @@
 
 좁은 창에서도 키보드만으로 레이어를 고르고 속성을 바꾼 뒤 보던 위치로 돌아올 수 있어야 한다.
 
+### F08 편집 흐름 점검
+
+2026-12-28, Chrome 159. 수정 전 1440 × 900에서 레이어 ID `action-cta`와 [문구 검색](evidence/audit/search-before.png) 결과는 각각 0건이었다. 속성 패널을 스크롤한 뒤 탭 상단은 [데스크톱](evidence/audit/scroll-before.png)에서 -180px, [390 × 760](evidence/audit/mobile-before.png)에서 -263px이었다.
+
+이름과 ID, 문구를 입력하고 방향키와 Enter로 선택한다. Esc는 선택을 유지하고 검색만 닫는다. 속성을 아래로 스크롤한 뒤에도 탭 중앙을 누를 수 있어야 한다. 검색과 탭 이동은 파일을 바꾸지 않는다.
+
+2026-12-28, `node tests/audit.mjs`에서 [검색](evidence/audit/search.png) 두 경우 모두 한 건이었다. [데스크톱](evidence/audit/scroll.png)과 [좁은 창](evidence/audit/mobile.png)의 탭 상단은 각각 60px, 45px에 남았고 중앙 클릭이 통과했다. Esc 이후 선택과 파일을 유지했다. [사용성 점검](../usability-review.md)
+
 ### F08 입력과 판정 기준
 
 1. 390, 802, 1280, 1440px에서 문서 메뉴, 레이어, 속성, 캔버스로 이동한다. Tab, Shift+Tab, 방향키, Enter와 Space로 페이지와 레이어를 고르고 F6으로 캔버스에 돌아온다. 다른 요소가 버튼 중앙을 가리지 않아야 한다.

@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import { inspectLayers } from './src/inspection.ts'
+import { audit } from './src/audit.ts'
+import { connections } from './src/prototype.ts'
 import { layerTheme } from './src/library.ts'
 import { historyAction, listHistory } from './application/history.ts'
 import { createProject, currentProject, listProjects, startProject } from './application/projects.ts'
@@ -68,7 +71,12 @@ node cli.ts set card --corners '[20,8,20,8]' --strokeAlign inside --dash '[6,3]'
   --fills와 --effects에는 JSON 배열을 넣으세요.
 
 미리보기와 SVG 내보내기
+node cli.ts audit [--page ID]            디자인 검사와 수정안
+node cli.ts links                         시작 화면과 클릭 연결 검사
+node cli.ts inspect 레이어ID [...]         개발 명세 조회
 node cli.ts preview phone --w 430 [--h 800] [--mode light|dark]
+node cli.ts export-batch 폴더 --ids phone,home [--formats png,svg,pdf] [--scales 1,2,3]
+  [--suffix _final] [--extent crop|effects] [--mode light|dark] [--fallback true]
 node cli.ts export dark.svg --id phone --mode dark
 node cli.ts preview 프레임ID --events '[{"id":"button-1","on":"click"}]'
 node cli.ts export trial.svg --id phone --w 430
@@ -143,7 +151,7 @@ function usage(cmd: string) {
   return Error([cmd + ' 명령의 인자와 옵션을 확인하세요.', ...examples].join('\n'))
 }
 
-function main() {
+async function main() {
   const [cmd, ...args] = process.argv.slice(2)
   if (!cmd || ['-h', '--help', 'help'].includes(cmd)) {
     console.log(help)
@@ -178,7 +186,20 @@ function main() {
     return cmd === 'projects' ? data.folders : inFolder(data, opts.project)
   }
   if (opts.file !== undefined) {
-    if (!['get', 'list', 'tokens', 'components', 'preview', 'export', 'validate'].includes(cmd))
+    if (
+      ![
+        'get',
+        'list',
+        'tokens',
+        'components',
+        'links',
+        'inspect',
+        'audit',
+        'preview',
+        'export',
+        'validate',
+      ].includes(cmd)
+    )
       throw usage(cmd)
     const matches = inFolder(catalog(true), opts.project).filter(
       (row) => row.id === opts.file || row.name === opts.file,
@@ -195,6 +216,30 @@ function main() {
   }
   requireCommand(file, cmd)
   const api = design(file, (before, after, library) => protectLibrary(file, before, after, library))
+  if (cmd === 'export-batch') {
+    if (pos.length !== 1) throw usage(cmd)
+    const { doc, revision } = api.read()
+    const { exportBatch } = await import('./application/batchExport.ts')
+    const result = await exportBatch(doc, pos[0], opts)
+    if (result.retry.length) process.exitCode = 1
+    return { revision, directory: pos[0], ...result }
+  }
+  if (cmd === 'audit') {
+    if (pos.length || Object.keys(opts).some((k) => k !== 'page')) throw usage(cmd)
+    const { doc, revision } = api.read()
+    return { revision, findings: audit(doc, opts.page) }
+  }
+  if (cmd === 'inspect') {
+    if (!pos.length || Object.keys(opts).length) throw usage(cmd)
+    const { doc, revision } = api.read()
+    return { revision, ...inspectLayers(doc, pos) }
+  }
+  if (cmd === 'links') {
+    if (pos.length || Object.keys(opts).length) throw usage(cmd)
+    const { doc, revision } = api.read()
+    const { start, brokenStart, links } = connections(doc)
+    return { revision, start, brokenStart, links }
+  }
   if (cmd === 'history') {
     requireCommand(file, 'get')
     const [action, value, to] = pos
@@ -258,7 +303,7 @@ function main() {
   }
   if (cmd === 'tokens' || cmd === 'components') {
     if (pos.length > 1 || Object.keys(opts).length) throw usage(cmd)
-    const library = api.read().library()
+    const library = api.read().library(cmd === 'components' ? pos[0] : undefined)
     const refs = cmd === 'tokens' ? 'uses' : 'instances'
     const id = pos[0]
     const meta = {
@@ -285,7 +330,7 @@ function main() {
       id,
       ...library[cmd][id],
       [refs]: library[refs][id],
-      ...(cmd === 'components' ? { parents: library.parents[id] } : {}),
+      ...(cmd === 'components' ? { parents: library.parents[id], impact: library.impact } : {}),
     }
   }
   if (cmd === 'library-sync') {
@@ -457,6 +502,9 @@ function main() {
     'glyph',
     'iconSlot',
     'sourceNode',
+    'interaction',
+    'flowStart',
+    'overlapReason',
   ]
   const options: Record<string, string[]> = {
     list: ['page', 'parent', 'name', 'type'],
@@ -569,6 +617,8 @@ function main() {
     Object.entries(values).map(([k, v]) => {
       if (
         [
+          'interaction',
+          'flowStart',
           'textStyles',
           'paragraphAlign',
           'nodes',
@@ -624,7 +674,7 @@ function main() {
   return api.changes.apply(ops, expected ?? api.revision())
 }
 try {
-  const result = main()
+  const result = await main()
   if (result) console.log(JSON.stringify(result, null, 2))
 } catch (e) {
   if (['validate', 'import', 'restore', 'plan', 'apply', 'history'].includes(process.argv[2])) {

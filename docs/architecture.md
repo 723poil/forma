@@ -71,6 +71,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 | GET /api/preview?id=editor-screen&w=1100 | 리비전과 시험한 프레임을 준다. 너비 `w`와 높이 `h` 중 하나 이상을 지정한다. |
 | GET /api/export.svg?page=system | 페이지 또는 `id`로 레이어를 선택한다. 프레임 ID와 시험 크기를 함께 줄 수 있다. 기본 `extent=crop`은 선택 크기로 자른다. `extent=effects`는 바깥 선과 효과를 포함한다. [CLI와 같은 SVG](../application/export.ts)를 내려받는다. |
 | POST /api/operations | `revision`과 `ops`를 받아 사본에 적용한다. 결과는 `changed` ID 목록과 새 `revision`이다. 작업 실패 시 전체를 폐기한다. |
+| POST /api/plan | 현재 리비전과 작업 배열로 [수정안](adr/0043-design-audit.md)을 계산한다. 문서와 이력은 변경하지 않는다. |
 | GET, POST /api/library | [라이브러리 API](#라이브러리-api)로 토큰, 컴포넌트, 연결과 사용처를 읽고 변경한다. |
 | POST /api/library/merge | [프로젝트 병합](#트리와-상태-전환-병합-api)의 계획 또는 적용 결과를 반환한다. |
 | GET, POST /api/library/sync | [프로젝트 연결](#라이브러리-동기화-api)의 계획, 상태, 연결과 해제, 즉시 갱신을 처리한다. |
@@ -114,6 +115,8 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 ### 프로젝트 라이브러리 작업
 
+[사용처 계산](../src/componentImpact.ts)은 컴포넌트 상세와 CLI의 `components ID`가 공유한다. 원본 자식 삭제는 작업 사본에 삭제를 적용하고 원본 ID를 기준으로 복사본의 유지 여부를 확인한다. [화면 키트](../examples/screen-kit.json)는 빌드에 포함한 v1 문서다. 일반 JSON 병합과 같은 검증과 의존성 계산을 거친다.
+
 [결정 0013](adr/0013-project-library.md)에 따라 일반 문서의 `library`에는 `scope: "project"`, `mode`를 추가한다. [초기 구성](../src/projectLibrary.ts)을 문서마다 새로 만든다. 범위 생략은 기존 Forma 자체 시안 규칙을 따른다. 별칭, 중첩과 변형은 두 범위에서 사용할 수 있다. 편집기의 실제 React 컨트롤은 정의의 기본 속성을 사용하고 변형과 중첩은 시안에 적용한다. 편집기 색상 견본 8쌍에는 직접 값을 유지한다.
 
 `GET /api/library?project=workspace`는 `initialized`, `scope`, `mode`, `revision`, `tokens`, `components`, `uses`, `instances`, `parents`, `styles`, `styleUses`를 반환한다. 사본은 `?copy=UUID`로 지정한다. 별칭은 원본 ID인 `alias`와 라이트, 다크 값을 함께 읽는다. 쓰기에는 `alias` 또는 직접 값 중 하나만 지정한다. `uses`의 `alias:ID`는 다른 토큰, `layer:ID.속성`은 개별 연결, `ID.변형.속성`은 변형의 사용처다. `parents`는 상위 정의와 부분 ID를 연결한다.
@@ -122,6 +125,7 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 
 | 작업 | 입력과 결과 |
 | --- | --- |
+| `detachAndDelete` | 프로젝트 컴포넌트 `id`의 인스턴스를 분리하고 정의를 삭제한다. 잠긴 사용처나 남은 상위 참조가 있으면 저장하지 않는다. |
 | `init` | ID 없이 한 번 실행한다. 문서의 기존 페이지와 레이어를 유지한다. |
 | `mode` | `id`는 `light` 또는 `dark`다. 일반 프로젝트에만 저장한다. |
 | `frameMode` | 프레임 `id`와 `mode`를 지정한다. `light`, `dark`, 상속을 뜻하는 null을 받는다. |
@@ -290,3 +294,23 @@ HTTP 작업 배열 → server.ts → application/design.ts → ops.ts
 ## 변경할 때 같이 확인할 곳
 
 속성을 추가할 때는 타입과 기본값, 허용 목록, 범위 검증, CLI 문자열 변환, 패널, 드래그, 출력과 예제를 점검한다. 새 속성이 없는 문서에서는 기존 좌표가 유지되는지 확인한다. 저장 형식이 달라지면 [파일 형식 결정](adr/0006-format.md)을 확인한다.
+
+## 화면 재생과 개발 명세
+
+[ADR 0040](adr/0040-prototype.md)에 따라 v1 프레임 한 곳에 `flowStart: true`를 저장한다. [연결 검사](../src/prototype.ts)는 클릭할 레이어의 `interaction`에서 `trigger: "click"`, `action`을 읽는다. 화면 이동은 `navigate`, 패널 열기는 `overlay`이며 `target`에 프레임 ID를 지정한다. `back`, `close`에는 목적지를 지정하지 않는다. `set`에서 `interaction: null`로 연결을 지운다. 시작 표시를 옮기려면 기존 표시를 먼저 해제한다.
+
+전환은 `instant`, `fade`, `slide`이고 시간은 `duration`에 0~5000ms 정수로 저장한다. 패널 위치는 `position`에 `center`, `right`, `bottom`을 쓴다. [재생](../src/FlowPreview.tsx)은 현재 화면부터 맨 위 패널까지 렌더링한다. 시작 화면을 포함한 기록은 100개, 동시에 여는 패널은 7개까지다. 같은 레이어에 컴포넌트 상태와 클릭 연결이 있으면 재생 중 화면 연결이 우선한다. [캔버스의 전환 안내](usage.md#화면-연결)는 편집 중 탐색용이다.
+
+[ADR 0041](adr/0041-inspection.md)의 [명세 계산](../src/inspection.ts)은 같은 문서의 여러 ID를 받아 부모 기준 상자, 변환 후 문서 경계, 자산과 스타일을 반환한다. 문서 단위로 계산하며 뷰포트 행렬은 사용하지 않는다. CLI `inspect`와 `links`는 문서 조회 권한을 확인한다. 설정 변경은 기존 `set`, `plan`, `apply`와 리비전 검사를 거친다.
+
+## 일괄 출력
+
+[공통 작업](../src/batch.ts)은 문서와 프레임 ID 목록을 받아 출력 순서, 모드, 크기, 이름 충돌, 글꼴과 한도를 검사한다. [출력 결정](adr/0042-batch-export.md)에 따라 각 프레임의 SVG를 만들고 PNG와 PDF는 같은 배율의 픽셀을 재사용한다. PDF는 pdf-lib로 페이지 크기를 지정한다. 오류가 난 항목은 건너뛰고 성공 목록과 다시 시도할 ID를 돌려준다. [편집기](../src/BatchExport.tsx)는 한 파일을 바로 내려받거나 fflate로 ZIP을 만든다.
+
+[CLI](../application/batchExport.ts)는 PNG 또는 PDF가 필요할 때만 Playwright로 설치된 Chrome을 열고 오프라인 페이지에서 캔버스를 그린다. 브라우저를 실행하지 못해도 SVG는 출력할 수 있다. 일괄 저장 경로에는 배타적 생성 모드를 사용한다. 설치 앱의 CLI에도 Playwright 실행 모듈과 고지를 포함한다. Chrome 자체는 포함하지 않는다.
+
+## 디자인 검사
+
+[ADR 0043](adr/0043-design-audit.md)에 따라 [검사 엔진](../src/audit.ts)은 배치가 끝난 문서를 읽는다. CLI의 `audit`은 문서 조회 권한으로 실행한다. [검사 화면](../src/AuditPanel.tsx)은 문서와 저장 리비전이 일치할 때 제안한 작업을 `POST /api/plan`으로 보낸다. [변경 계획](../application/plan.ts)은 파일에 쓰지 않고 변경 전후와 경고를 반환한다. 적용 직전에 같은 요청으로 계획 ID와 기준 리비전을 다시 확인하고 기존 편집 이력, 자동 저장 경로로 적용한다.
+
+`overlapReason`은 위 레이어의 의도한 겹침에 붙이는 최대 200자 사유다. `set`으로 빈 문자열을 보내면 필드를 제거한다. 검사 결과, 선택한 필터와 변경 계획은 문서에 넣지 않는다.

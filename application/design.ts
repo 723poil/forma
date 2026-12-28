@@ -1,3 +1,4 @@
+import { componentImpact } from '../src/componentImpact.ts'
 import { localReferences, fontName } from '../src/fontNames.ts'
 import { forExport } from '../src/transform.ts'
 import { batch, report } from './plan.ts'
@@ -91,7 +92,12 @@ type ExportSelection = {
   h?: number
 }
 export interface DesignQueries {
-  library(): ReturnType<typeof describeLibrary> & { revision: string }
+  library(
+    component?: string,
+  ): ReturnType<typeof describeLibrary> & {
+    revision: string
+    impact?: ReturnType<typeof componentImpact>
+  }
   exportSVG(selection: ExportSelection): string
   list(filter?: Filter): ReturnType<typeof outline>
   get(id: string): Layer
@@ -113,7 +119,11 @@ export interface DesignCommands {
 export function design(path: string, guard?: (before: Doc, after: Doc, library?: boolean) => void) {
   function queries(doc: Doc, revision: string): DesignQueries {
     return {
-      library: () => ({ revision, ...describeLibrary(doc) }),
+      library: (component?: string) => ({
+        revision,
+        ...describeLibrary(doc),
+        ...(component ? { impact: componentImpact(doc, component) } : {}),
+      }),
       list: (filter) => outline({ doc, revision }, filter),
       get(id) {
         const found = doc.pages.flatMap(entries).find((e) => e.layer.id === id)

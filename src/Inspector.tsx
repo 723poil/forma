@@ -439,6 +439,8 @@ function AlignButtons({ disabled, action }: { disabled: boolean; action: (i: num
 }
 export function Inspector({
   themeFields,
+  connections,
+  inspection,
   combine,
   editPath,
   enableLayout,
@@ -457,6 +459,8 @@ export function Inspector({
   replace,
   kind,
 }: {
+  inspection: ReactNode
+  connections: ReactNode
   themeFields?: ReactNode
   combine: (mode: BooleanMode) => void
   editPath: () => void
@@ -480,7 +484,8 @@ export function Inspector({
   const masks = selected.filter(maskShape)
   const mask = masks.find((m) => m.id === chosenMask) ?? masks.at(-1)
   const [linked, link] = useState(false)
-  const [code, setCode] = useState(false)
+  const [tab, setTab] = useState(0)
+  const code = tab === 1
   const l = entry?.layer
   const wrapped = l?.textWrap === 'word' ? textLayout(l) : null
   const Heading = l ? icons[l.type] : SquareDashed
@@ -657,11 +662,18 @@ export function Inspector({
     <Sidebar className="right">
       <Tabs
         label="속성 보기"
-        items={['디자인', '코드']}
-        selected={code ? 1 : 0}
-        onSelect={(i) => setCode(i === 1)}
+        items={['디자인', '코드', '연결', '검사']}
+        selected={tab}
+        onSelect={(i) => {
+          setTab(i)
+          document.querySelector('.right')?.scrollTo(0, 0)
+        }}
       />
-      {code ? (
+      {tab === 3 ? (
+        inspection
+      ) : tab === 2 ? (
+        connections
+      ) : code ? (
         <section>
           {l ? (
             <>

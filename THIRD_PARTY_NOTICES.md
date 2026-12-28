@@ -26,6 +26,9 @@
 | saxes 6.0.0 | ISC |
 | svg-pathdata 8.0.0, xmlchars 2.2.0 | MIT |
 | esbuild 0.28.2와 플랫폼별 실행 파일 | MIT |
+| pdf-lib 1.17.1, @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, fflate 0.8.2 | MIT |
+| pako 1.0.11 | MIT, Zlib |
+| tslib 1.14.1 | 0BSD |
 | TypeScript 5.9.3, playwright-core 1.66.1 | Apache-2.0 |
 | Prettier, @types 패키지, csstype, undici-types | MIT |
 

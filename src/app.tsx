@@ -1,3 +1,9 @@
+import { AuditPanel } from './AuditPanel.tsx'
+import { BatchExport } from './BatchExport.tsx'
+import { connections } from './prototype.ts'
+import { Inspection } from './InspectionPanel.tsx'
+import { Connections } from './Connections.tsx'
+import { removedCopies } from './componentImpact.ts'
 import { ThemeFields } from './ThemeFields.tsx'
 import { restoreFonts } from './localFonts.ts'
 import { forExport, delta, identity } from './transform.ts'
@@ -46,7 +52,7 @@ import {
   Undo2,
 } from 'lucide-react'
 import { exportBounds, type Extent } from './paint.ts'
-import { entries, make, type Layer, type Page } from './model.ts'
+import { absolute, entries, make, type Doc, type Layer, type Page } from './model.ts'
 import { textLayout } from './text.ts'
 import { Preview } from './Preview.tsx'
 import { HistoryDialog } from './HistoryDialog.tsx'
@@ -61,7 +67,7 @@ import { CliSettings } from './CliSettings.tsx'
 import { icons, Inspector } from './Inspector.tsx'
 import { InlineText } from './InlineText.tsx'
 import { Canvas, type Tool } from './Canvas.tsx'
-import { selectionView } from './navigation.ts'
+import { frameView, selectionView } from './navigation.ts'
 import { useViewport } from './useViewport.ts'
 import {
   Panel,
@@ -76,10 +82,10 @@ import {
 } from './NavigationControls.tsx'
 import { dataURL, exportImage, json } from './files.ts'
 import { active, clearPins, enableLayout } from './layout.ts'
-import { wrapSelection, copyForPage, previewFrame, type Operation } from './ops.ts'
+import { apply, wrapSelection, copyForPage, previewFrame, type Operation } from './ops.ts'
 import './style.css'
 import { LibraryPanel } from './LibraryPanel.tsx'
-import { describeLibrary, themeCSS } from './library.ts'
+import { changeLibrary, describeLibrary, themeCSS } from './library.ts'
 
 const tools = {
   select: [MousePointer2, '선택', 'V'],
@@ -97,15 +103,19 @@ type Modal =
   | 'history'
   | 'projects'
   | 'import'
+  | 'audit'
+  | 'preferences'
   | 'cli'
   | 'library'
   | 'help'
   | 'export'
+  | 'batch'
   | 'preview'
   | 'text'
   | 'name'
   | 'layer'
   | 'page'
+  | 'sourceRemoval'
   | 'deletePage'
   | ''
 function App({ initial }: { initial: State }) {
@@ -225,6 +235,7 @@ function App({ initial }: { initial: State }) {
       }
     }
   }, [initial, modal])
+  const [pdfOnly, setPdfOnly] = useState(false)
   const [exportMode, setExportMode] = useState('')
   const [extent, setExtent] = useState<Extent>('crop')
   const [format, setFormat] = useState('PNG'),
@@ -246,6 +257,7 @@ function App({ initial }: { initial: State }) {
     replacing = useRef(false)
   const copied = useRef<Layer | null>(null)
   const visible = useMemo(() => page.children.filter((a) => !a.hidden), [page])
+  const flow = useMemo(() => (modal === 'preview' ? connections(doc) : undefined), [doc, modal])
   const first = visible.find((a) => a.type === 'frame')
   let ancestor = sel
   while (ancestor && ancestor.layer.type !== 'frame') {
@@ -385,9 +397,31 @@ function App({ initial }: { initial: State }) {
       )
     }
   }
+  const [removal, setRemoval] = useState<{
+    doc: Doc
+    operation: Operation
+    rows: ReturnType<typeof removedCopies>
+  }>()
+  useEffect(() => {
+    if (modal !== 'sourceRemoval') setRemoval(undefined)
+  }, [modal])
   function remove() {
     if (!sel || sel.locked) return
-    if (edit(multi ? { op: 'remove', ids } : { op: 'remove', id })) select('')
+    const operation: Operation = multi ? { op: 'remove', ids } : { op: 'remove', id }
+    if (doc.library?.sources) {
+      try {
+        const rows = removedCopies(doc, apply(doc, [{ ...operation, page: page.id }]).doc)
+        if (rows.length) {
+          setRemoval({ doc, operation, rows })
+          open('sourceRemoval')
+          return
+        }
+      } catch (error) {
+        notify((error as Error).message)
+        return
+      }
+    }
+    if (edit(operation)) select('')
     setMenu('')
   }
   function reorder(delta: number) {
@@ -476,6 +510,27 @@ function App({ initial }: { initial: State }) {
     choose('select')
     setMenu('')
     search('')
+  }
+  function locate(target: Page, key: string) {
+    const list = entries(target)
+    const found = list.find((e) => e.layer.id === key)
+    if (!found) return
+    if (target.id !== page.id) setPage(target.id)
+    setModal('')
+    setMenu('')
+    search('')
+    choose('select')
+    select(key)
+    reveal(key, list)
+    const el = main.current!
+    if (!found.hidden)
+      setView(frameView(absolute(found), el.clientWidth, el.clientHeight, Math.max(1.5, view.z)))
+    document.querySelector('.right')?.scrollTo(0, 0)
+    if (drawer) closeDrawer(true)
+    requestAnimationFrame(() => {
+      document.querySelector('.layers .selected')?.scrollIntoView({ block: 'nearest' })
+      focusCanvas()
+    })
   }
   function transfer(operation: Operation) {
     setMenu('')
@@ -612,6 +667,7 @@ function App({ initial }: { initial: State }) {
     { name: '실행 취소', key: '⌘ / Ctrl + Z', disabled: !canUndo, run: () => undo() },
     { name: '다시 실행', key: '⌘ / Ctrl + Shift + Z', disabled: !canRedo, run: () => undo(true) },
     { name: '미리보기', disabled: !visible.length, run: () => open('preview') },
+    { name: '디자인 검사', run: () => open('audit') },
     { name: '내보내기', disabled: !visible.length || sel?.hidden, run: () => open('export') },
     ...keys.map((t) => ({ name: tools[t][1] + ' 도구', key: tools[t][2], run: () => choose(t) })),
   ]
@@ -782,18 +838,24 @@ function App({ initial }: { initial: State }) {
       window.removeEventListener('blur', up)
     }
   })
+  const [matchIndex, setMatch] = useState(0)
   const rows = useMemo(() => {
     const result: LayerRow[] = []
-    const filter = query.toLowerCase()
+    const filter = query.trim().toLowerCase()
     function tree(children: Layer[], depth = 0) {
       for (const layer of children) {
-        if (!filter || layer.name.toLowerCase().includes(filter)) result.push({ layer, depth })
+        if (!filter || [layer.name, layer.id, layer.text].some((v) => v?.toLowerCase().includes(filter)))
+          result.push({ layer, depth })
         if (layer.children && (!collapsed.has(layer.id) || filter)) tree(layer.children, depth + 1)
       }
     }
     tree(page.children)
     return result
   }, [page, query, collapsed])
+  const match = query.trim() ? rows[matchIndex % rows.length]?.layer : undefined
+  useLayoutEffect(() => {
+    if (match) document.querySelector('.layers .search-match')?.scrollIntoView({ block: 'nearest' })
+  }, [match])
   function renderRow({ layer: a, depth }: LayerRow) {
     const Icon = icons[a.type],
       fold = collapsed.has(a.id)
@@ -803,6 +865,7 @@ function App({ initial }: { initial: State }) {
         {...drag.events(a)}
         className={
           (id === a.id || members.has(a.id) ? 'selected ' : '') +
+          (match === a ? 'search-match ' : '') +
           (a.hidden ? 'muted ' : '') +
           (a.type === 'frame' ? 'bold' : '')
         }
@@ -874,14 +937,18 @@ function App({ initial }: { initial: State }) {
   const titles = {
     commands: '명령 검색',
     import: 'JSON 가져오기',
+    audit: '디자인 검사',
+    preferences: '환경 설정',
     cli: 'CLI 공개 설정',
     library: '라이브러리',
     help: '키보드 단축키',
     export: '내보내기',
+    batch: '일괄 내보내기',
     preview: '미리보기',
     name: '문서 이름 변경',
     layer: '레이어 이름 변경',
     page: '페이지 이름 변경',
+    sourceRemoval: '원본 자식 삭제',
     deletePage: '페이지 삭제',
     '': '',
   }
@@ -1048,10 +1115,34 @@ function App({ initial }: { initial: State }) {
               >
                 JSON 백업 다운로드
               </Button>
+              <Button onClick={() => open('audit')}>디자인 검사</Button>
+              <Button onClick={() => open('preferences')}>환경 설정</Button>
             </Menu>
           )}
         </div>
         <div className="header-end">
+          {projectIndex && (
+            <label className="design-mode" title="시안 모드">
+              <span>시안</span>
+              <Select
+                aria-label="시안 모드"
+                value={projectIndex.mode}
+                disabled={saving || !!error}
+                onChange={(e) => {
+                  try {
+                    commitLibrary(
+                      changeLibrary(doc, [{ op: 'mode', id: e.target.value as 'light' | 'dark' }]),
+                    )
+                  } catch (err) {
+                    notify(String(err))
+                  }
+                }}
+              >
+                <option value="light">라이트</option>
+                <option value="dark">다크</option>
+              </Select>
+            </label>
+          )}
           <Button
             className="library-trigger"
             disabled={saving || !!error}
@@ -1164,8 +1255,23 @@ function App({ initial }: { initial: State }) {
                     placeholder="레이어 검색"
                     autoFocus
                     value={query}
-                    onChange={(e) => search(e.target.value)}
+                    aria-label="레이어 검색"
+                    onChange={(e) => {
+                      search(e.target.value)
+                      setMatch(0)
+                    }}
                     onKeyDown={(e) => {
+                      if (e.nativeEvent.isComposing) return
+                      if (match && ['ArrowUp', 'ArrowDown', 'Enter'].includes(e.key)) {
+                        e.stopPropagation()
+                        e.preventDefault()
+                        if (e.key === 'Enter') locate(page, match.id)
+                        else
+                          setMatch(
+                            (matchIndex + rows.length + (e.key === 'ArrowDown' ? 1 : -1)) % rows.length,
+                          )
+                        return
+                      }
                       if (e.key === 'Escape') {
                         search('')
                         setMenu('')
@@ -1174,6 +1280,13 @@ function App({ initial }: { initial: State }) {
                       }
                     }}
                   />
+                )}
+                {match && (
+                  <div className="search-status" role="status">
+                    {(matchIndex % rows.length) + 1} / {rows.length}　↑ ↓ 선택　Enter 이동
+                    <br />
+                    {match.id}
+                  </div>
                 )}
                 {menu === 'layer' && l && (
                   <Menu anchor={menuAnchor.current}>
@@ -1230,7 +1343,7 @@ function App({ initial }: { initial: State }) {
                   </Menu>
                 )}
                 {rows.length > 120 ? (
-                  <LayerList rows={rows} selected={id} renderRow={renderRow} />
+                  <LayerList rows={rows} selected={match?.id ?? id} renderRow={renderRow} />
                 ) : rows.length ? (
                   rows.map(renderRow)
                 ) : (
@@ -1340,6 +1453,15 @@ function App({ initial }: { initial: State }) {
         </main>
         <Panel side="right" collapsed={!right} drawer={drawer} close={() => closeDrawer()}>
           <Inspector
+            inspection={
+              <>
+                <section className="audit-open">
+                  <Button onClick={() => open('audit')}>디자인 검사</Button>
+                </section>
+                <Inspection key={ids.join()} doc={doc} selected={selected.map((e) => e.layer)} />
+              </>
+            }
+            connections={<Connections doc={doc} entry={multi ? undefined : sel} execute={execute} />}
             themeFields={
               l &&
               projectIndex && (
@@ -1410,7 +1532,11 @@ function App({ initial }: { initial: State }) {
       ) : (
         modal && (
           <Dialog
-            title={modal === 'preview' ? preview?.name || page.name : titles[modal]}
+            title={
+              modal === 'preview' && !flow?.start && !flow?.links.length
+                ? preview?.name || page.name
+                : titles[modal]
+            }
             label={titles[modal]}
             className={modal}
             close={() => setModal('')}
@@ -1419,6 +1545,7 @@ function App({ initial }: { initial: State }) {
               <CommandSearch commands={commands} execute={runCommand} />
             ) : modal === 'preview' ? (
               <Preview
+                flow={flow!}
                 doc={doc}
                 frame={preview}
                 visible={visible}
@@ -1455,6 +1582,46 @@ function App({ initial }: { initial: State }) {
                   }
                 }}
               />
+            ) : modal === 'sourceRemoval' && removal ? (
+              <>
+                <div className="component-impact">
+                  {removal.rows.map((row) => (
+                    <p key={row.id}>
+                      {row.page} / {row.name} ({row.id}){' '}
+                      <strong>{row.kept ? '수정한 값 유지' : '삭제'}</strong>
+                      <br />
+                      {row.values.join(', ')}
+                    </p>
+                  ))}
+                </div>
+                {removal.doc !== doc && <p>문서가 변경되었습니다. 다시 선택하세요.</p>}
+                <Button onClick={() => setModal('')}>취소</Button>
+                <Button
+                  disabled={removal.doc !== doc}
+                  onClick={() => {
+                    if (edit(removal.operation)) select('')
+                    setModal('')
+                  }}
+                >
+                  삭제
+                </Button>
+              </>
+            ) : modal === 'audit' ? (
+              <AuditPanel
+                doc={committedDoc}
+                page={page.id}
+                execute={execute}
+                revision={revision}
+                blocked={saving || !!error}
+                jump={(item) =>
+                  locate(
+                    doc.pages.find((p) => p.id === item.page)!,
+                    item.id,
+                  )
+                }
+              />
+            ) : modal === 'preferences' ? (
+              <Preferences />
             ) : modal === 'cli' ? (
               <CliSettings initial={initial} layer={l} preview={preview} />
             ) : modal === 'help' ? (
@@ -1486,16 +1653,50 @@ function App({ initial }: { initial: State }) {
                   </div>
                 ))}
               </>
+            ) : modal === 'batch' ? (
+              <BatchExport
+                doc={doc}
+                initial={{
+                  ids: selected
+                    .filter((e) => !e.hidden && e.layer.type === 'frame')
+                    .map((e) => e.layer.id)
+                    .concat(
+                      !selected.some((e) => e.layer.type === 'frame') && preview ? [preview.id] : [],
+                    ),
+                  formats: [pdfOnly ? 'pdf' : format === 'SVG' ? 'svg' : 'png'],
+                  scales: [scale],
+                  extent,
+                  mode: (exportMode || undefined) as 'light' | 'dark' | undefined,
+                  suffix: '',
+                  fallback: false,
+                }}
+                back={() => setModal('export')}
+              />
             ) : modal === 'export' ? (
               <>
-                <p>{format === 'JSON' ? doc.name + ', 전체 문서' : outputName + ', ' + outputSize}</p>
+                <div className="batch-actions">
+                  <p>{format === 'JSON' ? doc.name + ', 전체 문서' : outputName + ', ' + outputSize}</p>
+                  <Button
+                    onClick={() => {
+                      setPdfOnly(false)
+                      setModal('batch')
+                    }}
+                  >
+                    일괄 내보내기
+                  </Button>
+                </div>
                 <div className="grid export-options">
                   <Select
                     aria-label="파일 형식"
                     value={format}
-                    onChange={(e) => setFormat(e.target.value)}
+                    onChange={(e) => {
+                      if (e.target.value === 'PDF') {
+                        setPdfOnly(true)
+                        setModal('batch')
+                      } else setFormat(e.target.value)
+                    }}
                   >
-                    {['PNG', 'SVG', 'JSON'].map((f) => (
+                    {['PNG', 'SVG', 'JSON', 'PDF'].map((f) => (
                       <option key={f}>{f}</option>
                     ))}
                   </Select>
@@ -1593,6 +1794,60 @@ function App({ initial }: { initial: State }) {
     </div>
   )
 }
+const themeKey = 'forma.appTheme'
+function readTheme(): string {
+  try {
+    const theme = localStorage.getItem(themeKey)
+    if (theme === 'light' || theme === 'dark') return theme
+  } catch {
+    // Storage may be unavailable in a restricted browser.
+  }
+  return 'system'
+}
+function applyTheme(theme: string) {
+  document.documentElement.style.colorScheme = theme === 'system' ? '' : theme
+}
+function Preferences() {
+  const [appTheme, setAppTheme] = useState(readTheme)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const sync = () => setAppTheme(readTheme())
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+  return (
+    <>
+      <label className="app-theme">
+        앱 테마
+        <Select
+          aria-label="앱 테마"
+          value={appTheme}
+          onChange={(e) => {
+            const theme = e.target.value
+            try {
+              localStorage.setItem(themeKey, theme)
+              applyTheme(theme)
+              setAppTheme(theme)
+              setFailed(false)
+            } catch {
+              setFailed(true)
+            }
+          }}
+        >
+          <option value="system">시스템 설정 따르기</option>
+          <option value="light">라이트</option>
+          <option value="dark">다크</option>
+        </Select>
+      </label>
+
+      {failed && <p role="alert">앱 테마를 저장할 수 없습니다.</p>}
+    </>
+  )
+}
+applyTheme(readTheme())
+window.addEventListener('storage', (event) => {
+  if (event.key === themeKey || event.key === null) applyTheme(readTheme())
+})
 const safeTheme = new URLSearchParams(location.search).get('theme') === 'default'
 if (!safeTheme) {
   const sheet = document.createElement('link')

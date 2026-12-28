@@ -8,6 +8,9 @@
 
 | 작업 | 현재 적용하는 규칙 | 관련 결정 |
 | --- | --- | --- |
+| 디자인 검사 | 규칙과 측정값을 공유하고 변경 계획을 대조한 뒤 적용한다. | [0043 디자인 검사](0043-design-audit.md) |
+| 일괄 내보내기 | 프레임 순서와 배율은 출력할 때만 적용한다. PDF는 프레임마다 한 페이지로 만든다. | [0042 출력](0042-batch-export.md) |
+| 화면 연결과 개발 명세 | 시작 화면과 클릭 동작만 저장한다. 검사 탭과 CLI는 문서 좌표를 사용한다. | [0040 재생](0040-prototype.md), [0041 검사](0041-inspection.md) |
 | 설치 앱 디자인 원본 | 파일 메뉴에서 선택한 원본을 다음 실행부터 사용한다. | [0038 원본 연결](0038-design-source.md) |
 | 문서 저장과 복구 | 편집기와 CLI가 같은 v1 JSON을 쓴다. 저장 직전 리비전을 확인하고 복구할 때는 교체 전 원본을 백업한다. | [0001 저장](0001-local-document.md), [0006 복구](0006-format.md), [0022 프로젝트](0022-projects.md), [0023 버전 기록](0023-version-history.md) |
 | 레이아웃과 출력 | 너비를 배분하고 고정점과 크기 제한을 반영한 뒤 텍스트 줄과 높이를 계산한다. 편집기와 내보내기는 SVG 렌더러를 공유한다. | [0003 배치](0003-layout.md), [0005 텍스트](0005-text.md), [0009 크기 제한](0009-size-limits.md), [0010 고정점](0010-responsive.md), [0021 그리드](0021-grid.md), [0024 큰 문서](0024-large-documents.md), [0032 인라인 입력](0032-inline-text.md), [0033 문자 굵기](0033-text-styles.md) |
@@ -34,7 +37,7 @@
 | 0005 | [텍스트 측정과 줄 나눔의 기준](0005-text.md) | 채택 | [0033 문자 굵기](0033-text-styles.md), [0032 인라인 입력](0032-inline-text.md), [0009 너비 재분배](0009-size-limits.md), [0010 고정점](0010-responsive.md), [0021 그리드](0021-grid.md) | [F01](../pdd/layout.md#f01), [버튼 정렬](../pdd/library.md#신청하기-버튼-정렬) |
 | 0006 | [파일 형식 변경과 복원](0006-format.md) | 채택 | [0033 문자 굵기](0033-text-styles.md), [0012 편집기 정의](0012-editor-library.md), [0013 프로젝트 정의](0013-project-library.md), [0014 트리](0014-library-interactions.md), [0015 원본 ID](0015-live-library.md), [0021 그리드](0021-grid.md), [0022 프로젝트](0022-projects.md), [0023 버전 기록](0023-version-history.md), [0025 채우기와 효과](0025-layer-paints.md), [0026 이미지 자르기](0026-image-framing.md), [0027 마스크](0027-mask-groups.md), [0028 SVG 가져오기](0028-svg-import.md), [0029 레이어 변환](0029-transforms.md) | [F09](../pdd/workspace.md#f09) |
 | 0007 | [편집 작업과 AI 도구의 공통 실행 경로](0007-operations.md) | 채택 | [0011 권한](0011-feature-api.md), [0016 다중 편집](0016-selection.md), [0017 트리](0017-layer-tree.md), [0018 계획](0018-change-plan.md), [0019 정렬](0019-guides.md), [0024 큰 문서](0024-large-documents.md), [0025 채우기와 효과](0025-layer-paints.md), [0028 SVG 가져오기](0028-svg-import.md), [0031 도형 연산](0031-boolean.md) | [F13](../pdd/automation.md#f13) |
-| 0008 | [토큰과 컴포넌트 참조](0008-references.md) | 일부 채택 | [0012 테마](0012-editor-library.md), [0013 중첩](0013-project-library.md), [0014 병합](0014-library-interactions.md), [0015 동기화](0015-live-library.md) | [채택한 범위](0008-references.md#채택한-범위), [남은 조건](#남은-결정) |
+| 0008 | [토큰과 컴포넌트 참조](0008-references.md) | 채택 | [0012 테마](0012-editor-library.md), [0013 중첩](0013-project-library.md), [0014 병합](0014-library-interactions.md), [0015 동기화](0015-live-library.md) | [채택한 범위](0008-references.md#채택한-범위), [삭제와 화면 재사용](0008-references.md#삭제와-화면-재사용) |
 | 0009 | [최소와 최대 크기, 채우기 재분배](0009-size-limits.md) | 채택 | [0010 고정점](0010-responsive.md), [0021 그리드](0021-grid.md) | [F02](../pdd/layout.md#f02) |
 | 0010 | [부모 기준 고정점과 반응형 미리보기](0010-responsive.md) | 채택 | [0016 그룹](0016-selection.md), [0017 부모 변경](0017-layer-tree.md), [0021 그리드](0021-grid.md) | [F03](../pdd/layout.md#f03) |
 | 0011 | [편집기 디자인 프로젝트와 기능 API](0011-feature-api.md) | 채택 | [0012 테마 적용](0012-editor-library.md), [0015 동기화 권한](0015-live-library.md), [0018 계획 권한](0018-change-plan.md), [0022 프로젝트](0022-projects.md), [0023 버전 기록](0023-version-history.md), [0028 SVG 가져오기](0028-svg-import.md) | [F33](../pdd/forma.md#f33) |
@@ -66,10 +69,12 @@
 | 0037 | [로컬 글꼴 등록과 대체 표시](0037-local-fonts.md) | 채택 | [0005 줄 나눔](0005-text.md), [0033 문자 서식](0033-text-styles.md) | [F20](../pdd/graphics.md#로컬-글꼴-등록과-대체-표시) |
 | 0038 | [설치 앱 디자인 원본 연결](0038-design-source.md) | 채택 | [0011 디자인](0011-feature-api.md), [0022 프로젝트](0022-projects.md) | [F33](../pdd/forma.md#디자인-원본-연결) |
 | 0039 | [프레임별 모드와 공유 스타일](0039-shared-styles.md) | 채택 | [0008 참조](0008-references.md), [0013 라이브러리](0013-project-library.md), [0025 효과](0025-layer-paints.md) | [F22](../pdd/library.md#f22) |
+| 0040 | [화면 연결과 미리보기 기록](0040-prototype.md) | 채택 | [0014 상태 전환](0014-library-interactions.md) | [F25](../pdd/delivery.md#f25), [F26](../pdd/delivery.md#f26) |
+| 0041 | [개발 명세](0041-inspection.md) | 채택 | [0039 토큰](0039-shared-styles.md) | [F27](../pdd/delivery.md#f27) |
+| 0042 | [배율별 일괄 출력과 PDF](0042-batch-export.md) | 채택 | [0003 공통 출력](0003-layout.md), [0025 효과](0025-layer-paints.md), [0037 글꼴](0037-local-fonts.md) | [F28](../pdd/delivery.md#f28) |
+| 0043 | [디자인 검사와 수정안 확인](0043-design-audit.md) | 채택 | [0018 계획](0018-change-plan.md), [0005 글자 측정](0005-text.md) | [F15](../pdd/automation.md#f15) |
 
 ## 남은 결정
-
-[0008](0008-references.md)은 정의를 ID로 참조하고 실제 레이어를 보존하는 방식까지 채택했다. [F21 토큰](../pdd/library.md#f21-검증-결과)과 [F22 공유 스타일](../pdd/library.md#f22-검증-결과)을 검증했다. [F23과 F24의 남은 검증 조건](0008-references.md#남은-판단)은 해당 결정에 정리했다.
 
 [MCP 어댑터 F16](../pdd/automation.md#f16)은 보류 중이다. AI 도구는 [로컬 CLI](0007-operations.md)로 편집한다.
 

@@ -99,7 +99,7 @@ export function CommandSearch({
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const list = commands.filter((cmd) =>
-    cmd.name.replaceAll(' ', '').includes(query.trim().replaceAll(' ', '')),
+    cmd.name.toLowerCase().replaceAll(' ', '').includes(query.trim().toLowerCase().replaceAll(' ', '')),
   )
   const results = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {

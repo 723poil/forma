@@ -142,7 +142,17 @@ try {
     await page.getByRole('status').filter({ hasText: '저장했습니다' }).waitFor()
   }
   await save()
-  assert.deepEqual(cli('tools').commands, ['list', 'get', 'preview', 'validate', 'tokens', 'components'])
+  assert.deepEqual(cli('tools').commands, [
+    'list',
+    'get',
+    'preview',
+    'validate',
+    'tokens',
+    'components',
+    'links',
+    'inspect',
+    'audit',
+  ])
   assert.throws(() => cli('remove', 'poster-title'), /허용/)
   assert.throws(() => cli('plan', opsFile), /허용/)
   assert.equal(await planExample.count(), 0)

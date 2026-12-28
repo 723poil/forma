@@ -215,6 +215,7 @@ const server = createServer(async (req, res) => {
           'api/history',
           'api/import',
           'api/restore',
+          'api/plan',
           'api/operations',
           'api/library',
           'api/library/merge',
@@ -289,18 +290,20 @@ const server = createServer(async (req, res) => {
       } else {
         const body = JSON.parse(raw.toString())
         if (
-          ['api/library', 'api/operations'].includes(key) &&
+          ['api/library', 'api/operations', 'api/plan'].includes(key) &&
           (Object.keys(body).some((k) => !['revision', 'ops'].includes(k)) ||
             [...url.searchParams.keys()].some((k) => !['copy', 'project'].includes(k)))
         )
           throw Error('작업 배열과 기준 리비전만 지정하세요.')
         if (!body.revision) throw new Conflict('문서 리비전이 필요합니다.')
         send(
-          key === 'api/library'
-            ? api.changes.library(body.ops, body.revision)
-            : key === 'api/operations'
-              ? api.changes.apply(body.ops, body.revision)
-              : api.changes.save(body.doc, body.revision),
+          key === 'api/plan'
+            ? api.plan(body.ops, body.revision)
+            : key === 'api/library'
+              ? api.changes.library(body.ops, body.revision)
+              : key === 'api/operations'
+                ? api.changes.apply(body.ops, body.revision)
+                : api.changes.save(body.doc, body.revision),
         )
       }
     } else res.writeHead(404).end()

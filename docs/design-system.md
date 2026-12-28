@@ -7,6 +7,7 @@
 [projects/forma.json](../projects/forma.json)을 [Forma에서 편집](usage.md#forma-디자인-편집)한다. 기존 화면은 해당 프레임을 수정하고 새 화면은 같은 프로젝트에 프레임을 추가한다. 공통 토큰과 컴포넌트는 라이브러리에서 관리한다. 화면 배치와 문구는 코드에도 반영한 뒤 실제 화면과 시안을 비교한다.
 
 편집기의 색과 글꼴은 Forma 테마를 따른다. [사용자 시안](pdd/library.md)은 문서에 저장한 토큰과 컴포넌트를 쓴다.
+앱 테마는 문서명 메뉴의 환경 설정에서 선택한다. 프로젝트 시안 모드는 작업판 상단에서 확인하고 바꾼다. 라이브러리에서는 색상별 라이트 값과 다크 값을 편집한다.
 
 ## 프로젝트 스타일
 
@@ -119,3 +120,15 @@
 - 창 너비 1180px 이하에서는 패널과 도구를 압축한다. 900px 이하에서 [레이어](pdd/evidence/navigation/layers.png), 650px 이하에서 [속성](pdd/evidence/navigation/properties.png)을 서랍으로 연다. 380px 이하에서는 헤더의 실행 취소와 다시 실행을 [명령 검색](pdd/evidence/navigation/search.png)에서 제공한다. [F08](pdd/editing.md#f08)에서 포커스와 실제 클릭 대상을 확인한다.
 - [브라우저 검사](../tests/proof.mjs)로 긴 문서명, 좁은 패널, 메뉴와 도구의 경계를 확인한다. 버튼 중앙에서 `elementFromPoint`를 호출했을 때 해당 버튼이나 그 자식 요소가 반환되는지 확인한다.
 - 변경한 기능은 기본, 포인터 올림, 키보드 포커스, 선택, 비활성, 오류 상태 중 해당하는 화면을 확인한다. 긴 한국어 문구, 입력 조합 중 Enter, Escape, 창 크기 변경, 확대 상태에서의 클릭과 스크롤도 검토한다. 확인하지 못한 상태는 PDD에 남긴다.
+
+## 연결과 검사
+
+속성 탭은 디자인, 코드, 연결, 검사 순서로 둔다. [연결](pdd/evidence/delivery/connections.png)은 시작 화면과 현재 레이어의 클릭 동작을 구분한다. [패널](pdd/evidence/delivery/overlays.png)은 미리보기 경계 안에 쌓고 최상단만 입력을 받는다. [검사](pdd/evidence/delivery/inspect.png)는 부모와 문서 기준 위치를 구분하고 단위와 계산값을 함께 표시한다. 원본 JSON은 코드 탭에서 확인한다.
+
+## 일괄 내보내기
+
+[선택 화면](pdd/evidence/batch/choices.png)에서 체크한 프레임을 위에 모으고 출력 순서, 이름, 페이지, ID와 크기를 표시한다. 프레임 목록은 별도로 스크롤한다. 좁은 창에서도 시작 버튼은 하단에 남긴다. [결과 화면](pdd/evidence/batch/results.png)은 파일별 성공과 실패를 구분하고 실패한 프레임만 다시 고를 수 있게 한다.
+
+## 디자인 검사와 레이어 검색
+
+오른쪽 탭은 속성 목록을 스크롤해도 패널 위에 고정한다. [레이어 검색](pdd/evidence/audit/search.png)은 결과 순서와 현재 ID, 키보드 동작을 함께 표시한다. [디자인 검사](pdd/evidence/audit/report.png)는 문제, 확인 필요, 예외를 문구로 구분한다. 레이어 이름은 이동 버튼으로 표시하고 [수정 전후](pdd/evidence/audit/plan.png)에는 함께 이동하는 자식도 포함한다.

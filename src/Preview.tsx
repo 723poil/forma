@@ -1,3 +1,5 @@
+import { FlowPreview } from './FlowPreview.tsx'
+import type { connections } from './prototype.ts'
 import { layerTheme } from './library.ts'
 import { extentOf, forExport } from './transform.ts'
 import { Button, Input, Select } from '../packages/design-system/index.ts'
@@ -8,6 +10,23 @@ import { Playback } from './Playback.tsx'
 import { draw } from './render.ts'
 
 export function Preview({
+  flow,
+  ...props
+}: Parameters<typeof SizePreview>[0] & { flow: ReturnType<typeof connections> }) {
+  const { doc, frame } = props
+  const [trial, setTrial] = useState(false)
+  const start = flow.frames.find((e) => e.layer.flowStart)?.layer ?? frame ?? flow.frames[0]?.layer
+  if (!start || (!flow.start && !flow.links.length)) return <SizePreview {...props} />
+  if (trial)
+    return (
+      <>
+        <Button onClick={() => setTrial(false)}>화면 재생</Button>
+        <SizePreview {...props} />
+      </>
+    )
+  return <FlowPreview doc={doc} start={start} frames={flow.frames} trial={() => setTrial(true)} />
+}
+function SizePreview({
   doc,
   frame,
   visible,

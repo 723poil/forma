@@ -7,7 +7,7 @@
   {"op":"add","parent":"plan-tag","id":"plan-tag-label","type":"text","props":{"name":"Badge label","text":"추천","fontSize":13,"weight":650,"fill":"#3155EC","align":"center","w":50,"h":14}},
   {"op":"add","parent":"plan","id":"plan-rate","type":"frame","props":{"name":"Price","layout":"horizontal","widthMode":"fill","heightMode":"hug","gap":10,"alignItems":"center"}},
   {"op":"add","parent":"plan-rate","id":"plan-price","type":"text","props":{"name":"Price label","text":"₩12,000","fontSize":44,"weight":680,"tracking":-2,"w":184,"h":46}},
-  {"op":"add","parent":"plan-rate","id":"plan-term","type":"text","props":{"name":"Period","text":"/ 월","fontSize":16,"weight":500,"fill":"#727B90","w":44,"h":16}},
+  {"op":"add","parent":"plan-rate","id":"plan-term","type":"text","props":{"name":"Period","text":"/ 월","fontSize":16,"weight":500,"fill":"#646D82","w":44,"h":16}},
   {"op":"add","parent":"plan","id":"plan-line","type":"rect","props":{"name":"Divider","widthMode":"fill","h":1,"fill":"#E5E8EF"}},
   {"op":"add","parent":"plan","id":"plan-benefits","type":"frame","props":{"name":"Benefits","layout":"vertical","widthMode":"fill","heightMode":"hug","gap":13}},
   {"op":"add","parent":"plan-benefits","id":"plan-feature-1","type":"text","props":{"name":"Projects","text":"✓    무제한 프로젝트","fontSize":16,"weight":500,"widthMode":"fill","h":22,"fill":"#343C4E"}},

@@ -1,3 +1,4 @@
+import screenKit from '../examples/screen-kit.json' with { type: 'json' }
 import { LibraryToolLayout } from './LibraryToolLayout.tsx'
 import { useMemo, useState, useRef } from 'react'
 import { Button, Input, Select, Badge, Toggle } from '../packages/design-system/index.ts'
@@ -39,6 +40,14 @@ export function LibraryTools({
     }
   }, [doc, source, choice])
   const reading = useRef(0)
+  const fileInput = useRef<HTMLInputElement>(null)
+  function loadKit() {
+    reading.current++
+    if (fileInput.current) fileInput.current.value = ''
+    fail('')
+    choose('login')
+    load(parseDocument(new TextEncoder().encode(JSON.stringify(screenKit))))
+  }
   async function read(file?: File) {
     const request = ++reading.current
     load(undefined)
@@ -110,12 +119,14 @@ export function LibraryTools({
           <label>
             원본 파일
             <Input
+              ref={fileInput}
               aria-label="병합 파일"
               type="file"
               accept=".json,application/json"
               onChange={(e) => read(e.target.files?.[0])}
             />
           </label>
+          <Button onClick={loadKit}>화면 키트 불러오기</Button>
           {source?.library && (
             <>
               <label>
