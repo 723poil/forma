@@ -2,6 +2,10 @@
 
 [기준 화면](pdd/evidence/library/editor.png) | [현재 스타일](../src/style.css) | [화면 우선순위 결정](adr/0004-ui-layers.md)
 
+## 앱 디자인 원본
+
+[projects/forma.json](../projects/forma.json)을 [Forma에서 편집](usage.md#forma-디자인-편집)한다. 기존 화면은 해당 프레임을 수정하고 새 화면은 같은 프로젝트에 프레임을 추가한다. 공통 토큰과 컴포넌트는 라이브러리에서 관리한다. 화면 배치와 문구는 코드에도 반영한 뒤 실제 화면과 시안을 비교한다.
+
 편집기의 색과 글꼴은 Forma 테마를 따른다. [사용자 시안](pdd/library.md)은 문서에 저장한 토큰과 컴포넌트를 쓴다.
 
 ## macOS 창

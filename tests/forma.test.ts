@@ -30,10 +30,37 @@ test('F33 · 디자인 프로젝트의 실제 견본과 배포 색상이 일치�
   const { doc } = readExisting(file)
   assert.deepEqual(
     doc.pages.map((p) => p.id),
-    ['editor', 'system', 'access'],
+    [
+      'editor',
+      'system',
+      'access',
+      'files',
+      'versions',
+      'library',
+      'tools',
+      'inspect',
+      'preview',
+      'narrow',
+      'desktop',
+      'night',
+    ],
   )
   const layers = doc.pages.flatMap(entries).map((e) => e.layer)
   for (const l of layers) if (l.type === 'text') assert.ok(textLayout(l).height <= l.h, l.id)
+  for (const page of doc.pages) {
+    for (const screen of page.children) {
+      assert.equal(screen.type, 'frame', screen.id)
+      assert.ok(screen.children?.length, screen.id)
+    }
+  }
+  for (const [id, width, height] of [
+    ['editor-screen', 1440, 900],
+    ['mobile-screen', 390, 844],
+    ['mac-screen', 1440, 900],
+  ] as const) {
+    const screen = layers.find((l) => l.id === id)
+    assert.deepEqual([screen?.w, screen?.h], [width, height], id)
+  }
   const css = readFileSync('packages/design-system/palette.css', 'utf8')
   assert.equal(palette(doc), css)
   const swatch = layers.find((l) => l.id === 'token-dark-ink')!

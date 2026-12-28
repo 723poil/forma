@@ -330,7 +330,7 @@ node cli.ts set dawn --effects '[{"type":"shadow","x":0,"y":8,"blur":6,"color":"
 ## Forma 디자인 편집
 
 1. 문서명 메뉴에서 **Forma 디자인 열기**를 누르거나 서버 실행 후 [자체 시안](http://127.0.0.1:4173/?project=forma)을 엽니다. **기본 작업 열기**로 돌아옵니다. 저장을 마친 뒤 전환할 수 있습니다. 전환하면 실행 취소 기록이 초기화됩니다.
-2. [편집기](pdd/evidence/library/editor.png), [디자인 시스템](pdd/evidence/forma/system.png), [CLI 공개 설정](pdd/evidence/forma/dark.png) 페이지의 레이어를 편집하세요. [projects/forma.json](../projects/forma.json)에 자동 저장됩니다. 최초 시안이 필요하면 수정 전에 JSON을 백업하세요.
+2. [페이지 목록](pdd/evidence/forma/design-pages.png)에서 편집기, 프로젝트, 기록과 복구, 라이브러리, CLI 공개 설정 등 원하는 화면을 고르세요. 좁은 창, macOS, 다크 모드는 별도 페이지에 있습니다. 프레임 안의 레이어를 편집하세요. [projects/forma.json](../projects/forma.json)에 자동 저장됩니다. 저장 후 `git diff -- projects/forma.json`으로 변경을 확인하세요. 앱을 구현할 때는 시안과 관련 코드를 같은 커밋에 담으세요.
 3. 상단 **라이브러리**를 열거나 **디자인 시스템**에서 위쪽 라이트, 아래쪽 다크 견본의 채우기를 바꿉니다. 견본의 ID는 유지하세요. 두 곳에서 같은 색을 편집합니다. 문구와 자유 배치 좌표는 시안별로 저장합니다.
 
 ```sh

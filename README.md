@@ -66,7 +66,9 @@ npm start
 
 다른 프로젝트에서 한 번만 가져올 때는 [병합](docs/usage.md#프로젝트-병합)을 선택하세요. 이후 변경도 받으려면 [동기화](docs/usage.md#프로젝트-간-동기화)를 연결하고 서버나 [CLI 감시](docs/usage.md#동기화-cli)를 실행합니다.
 
-[편집기 자체 시안](projects/forma.json)의 테마는 문서명 메뉴에서 **Forma 디자인 열기**를 선택한 뒤 [라이브러리](docs/usage.md#라이브러리)에서 바꿉니다. 다른 창은 새로고침해야 반영됩니다. [편집기 화면](docs/pdd/evidence/forma/editor.png)에서 [토큰](docs/pdd/evidence/library/tokens.png)과 [컴포넌트](docs/pdd/evidence/library/components.png)를 관리합니다.
+앱 디자인 원본은 코드와 함께 Git으로 관리합니다. 저장소에서 `npm start`를 실행하고 [Forma 디자인](http://127.0.0.1:4173/?project=forma)을 여세요. [시안 편집과 변경 확인](docs/usage.md#forma-디자인-편집)에서 저장 위치를 확인할 수 있습니다.
+
+[편집기 자체 시안](projects/forma.json)의 테마는 문서명 메뉴에서 **Forma 디자인 열기**를 선택한 뒤 [라이브러리](docs/usage.md#라이브러리)에서 바꿉니다. 다른 창은 새로고침해야 반영됩니다. [편집기 화면](docs/pdd/evidence/forma/design-pages.png)에서 [토큰](docs/pdd/evidence/library/tokens.png)과 [컴포넌트](docs/pdd/evidence/library/components.png)를 관리합니다.
 
 ### CLI로 예제 만들기
 
