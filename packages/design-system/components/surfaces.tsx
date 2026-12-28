@@ -5,7 +5,6 @@ import { Button, IconButton } from './controls.tsx'
 export function Dialog({
   title,
   back,
-  actions,
   label,
   className,
   close,
@@ -13,7 +12,6 @@ export function Dialog({
   children,
 }: {
   back?: ReactNode
-  actions?: ReactNode
   title: string
   label?: string
   className: string
@@ -44,7 +42,6 @@ export function Dialog({
         <h2>
           {back}
           {title}
-          {actions}
           {close && (
             <IconButton label="닫기" disabled={busy} onClick={close}>
               <X />

@@ -37,7 +37,7 @@
 | F25 | [프레임 연결과 인터랙티브 미리보기](delivery.md#f25) | [화면](evidence/delivery/connections.png), [브라우저 검사](../../tests/delivery.mjs) |
 | F26 | [오버레이, 스크롤과 전환](delivery.md#f26) | [화면](evidence/delivery/overlays.png), [브라우저 검사](../../tests/delivery.mjs) |
 | F27 | [개발자 검사, 치수, 스타일과 자산 명세](delivery.md#f27) | [화면](evidence/delivery/inspect.png), [브라우저 검사](../../tests/delivery.mjs) |
-| F28 | [배율별 일괄 내보내기와 PDF](delivery.md#f28) | [목록](evidence/batch/choices.png), [PDF](evidence/batch/screens.pdf), [검사](../../tests/batch.mjs) |
+| F28 | [배율별 일괄 내보내기와 PDF](delivery.md#f28) | [대상](evidence/batch/export-options.png), [목록](evidence/batch/choices.png), [PDF](evidence/batch/screens.pdf), [검사](../../tests/batch.mjs) |
 | F29 | [React, CSS와 Tailwind 코드 생성](platform.md#f29) | [보류](../roadmap-archive.md#보류한-작업) |
 | F30 | [SwiftUI 코드 생성](platform.md#f30) | — |
 | F31 | [macOS 설치형 앱과 로컬 파일 연동](platform.md#f31) | [기본 창](evidence/desktop/editor-1440.png), [좁은 창](evidence/desktop/editor-760.png), [AI 안내 복사](evidence/desktop/ai-guide.png) |

@@ -42,6 +42,7 @@ import {
   History,
   FileSearch,
   Figma,
+  Layers,
   FileInput,
   FolderOpen,
   House,
@@ -131,6 +132,18 @@ type Modal =
   | 'sourceRemoval'
   | 'deletePage'
   | ''
+function ExportField({ label, ...props }: React.ComponentProps<typeof Select> & { label: string }) {
+  return (
+    <label>
+      {label}
+      <span className="selectWrap">
+        <Select {...props} aria-label={label} />
+        <ChevronDown aria-hidden="true" />
+      </span>
+    </label>
+  )
+}
+
 function App({ initial }: { initial: State }) {
   const [pid, setPage] = useState(initial.doc.pages[0].id)
   const [id, selectOne] = useState(initial.doc.pages[0].children[0]?.id || '')
@@ -1588,21 +1601,6 @@ function App({ initial }: { initial: State }) {
                 </IconButton>
               ) : undefined
             }
-            actions={
-              modal === 'export' ? (
-                <span className="export-links">
-                  <Button onClick={() => setModal('figma')}>Figma</Button>
-                  <Button
-                    onClick={() => {
-                      setPdfOnly(false)
-                      setModal('batch')
-                    }}
-                  >
-                    일괄 내보내기
-                  </Button>
-                </span>
-              ) : undefined
-            }
             label={titles[modal]}
             className={modal}
             close={() => setModal('')}
@@ -1742,10 +1740,16 @@ function App({ initial }: { initial: State }) {
               />
             ) : modal === 'export' ? (
               <>
-                <p>{format === 'JSON' ? doc.name + ', 전체 문서' : outputName + ', ' + outputSize}</p>
+                <p className="export-target" role="status">
+                  <strong>
+                    {format === 'JSON' ? '문서 전체' : selected.length ? '선택 항목' : '현재 페이지'}
+                  </strong>
+                  <span>{format === 'JSON' ? doc.name : outputName}</span>
+                  <span>{format === 'JSON' ? `페이지 ${doc.pages.length}개` : outputSize + ' px'}</span>
+                </p>
                 <div className="grid export-options">
-                  <Select
-                    aria-label="파일 형식"
+                  <ExportField
+                    label="파일 형식"
                     value={format}
                     onChange={(e) => {
                       if (e.target.value === 'Figma') setModal('figma')
@@ -1758,10 +1762,10 @@ function App({ initial }: { initial: State }) {
                     {['PNG', 'SVG', 'JSON', 'PDF', 'Figma'].map((f) => (
                       <option key={f}>{f}</option>
                     ))}
-                  </Select>
+                  </ExportField>
                   {format === 'PNG' && (
-                    <Select
-                      aria-label="출력 배율"
+                    <ExportField
+                      label="출력 배율"
                       value={scale}
                       onChange={(e) => setScale(+e.target.value)}
                     >
@@ -1770,28 +1774,28 @@ function App({ initial }: { initial: State }) {
                           {s}x
                         </option>
                       ))}
-                    </Select>
+                    </ExportField>
                   )}
                   {format !== 'JSON' && (
-                    <Select
-                      aria-label="출력 범위"
+                    <ExportField
+                      label="출력 범위"
                       value={extent}
                       onChange={(e) => setExtent(e.target.value as Extent)}
                     >
                       <option value="crop">선택 크기로 자르기</option>
                       <option value="effects">효과 포함</option>
-                    </Select>
+                    </ExportField>
                   )}
                   {canThemeExport && format !== 'JSON' && (
-                    <Select
-                      aria-label="출력 모드"
+                    <ExportField
+                      label="출력 모드"
                       value={exportMode}
                       onChange={(e) => setExportMode(e.target.value)}
                     >
                       <option value="">시안 모드</option>
                       <option value="light">라이트</option>
                       <option value="dark">다크</option>
-                    </Select>
+                    </ExportField>
                   )}
                 </div>
                 <Button
@@ -1819,6 +1823,33 @@ function App({ initial }: { initial: State }) {
                 >
                   {format} 내보내기
                 </Button>
+                <div className="export-links">
+                  <Button
+                    aria-label="Figma로 내보내기"
+                    aria-description="문서 전체"
+                    onClick={() => setModal('figma')}
+                  >
+                    <span>
+                      <Figma />
+                      Figma로 내보내기
+                    </span>
+                    <small>문서 전체</small>
+                  </Button>
+                  <Button
+                    aria-label="일괄 내보내기"
+                    aria-description="프레임 선택"
+                    onClick={() => {
+                      setPdfOnly(false)
+                      setModal('batch')
+                    }}
+                  >
+                    <span>
+                      <Layers />
+                      일괄 내보내기
+                    </span>
+                    <small>프레임 선택</small>
+                  </Button>
+                </div>
               </>
             ) : (
               <form

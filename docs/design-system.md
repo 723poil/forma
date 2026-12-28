@@ -137,6 +137,10 @@
 
 제목 옆 [물음표](../src/HelpRow.tsx)를 누르면 도움말이 다른 항목 위에 뜬다. 마우스를 올리거나 키보드로 선택하면 [아이콘 안쪽](pdd/evidence/figma/icon-only.png)만 채운다. 오른쪽이 좁으면 위나 아래에 띄운다. [도구별 안내](pdd/evidence/desktop/cli-icon.png)는 제목과 구분선으로 나눈다. 창 크기와 버튼 위치는 유지한다. Esc를 누르면 도움말만 닫힌다.
 
+## 내보내기 대상
+
+[내보내기 창](pdd/evidence/batch/export-options.png)은 제목 아래에 대상, 이름, 크기 또는 페이지 수를 표시한다. 파일 형식과 출력 설정에는 이름을 붙인다. 기본 저장 버튼 아래에 Figma로 내보내기와 일괄 내보내기를 두고 각각 문서 전체와 프레임 선택을 표시한다. [좁은 창](pdd/evidence/batch/export-narrow.png)에서는 한 열로 배치한다.
+
 ## 일괄 내보내기
 
 [선택 화면](pdd/evidence/batch/choices.png)에서 체크한 프레임을 위에 모으고 출력 순서, 이름, 페이지, ID와 크기를 표시한다. 프레임 목록은 별도로 스크롤한다. 좁은 창에서도 시작 버튼은 하단에 남긴다. [결과 화면](pdd/evidence/batch/results.png)은 파일별 성공과 실패를 구분하고 실패한 프레임만 다시 고를 수 있게 한다.

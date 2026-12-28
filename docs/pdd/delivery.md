@@ -54,6 +54,8 @@
 
 ### 배율별 일괄 내보내기와 PDF
 
+내보내기 창에서 PNG와 SVG를 고르면 선택 항목 이름과 크기를 표시한다. 여러 레이어는 개수와 합친 크기를 표시한다. 선택을 해제하면 현재 페이지의 보이는 항목을 대상으로 한다. JSON으로 바꾸면 전체 문서 이름과 페이지 수를 표시한다. 하단의 Figma로 내보내기는 문서 전체, 일괄 내보내기는 프레임 선택으로 구분한다. 취소하거나 다른 형식으로 돌아와도 문서와 선택을 유지한다.
+
 선택한 프레임을 지정한 순서대로 SVG, PNG, 다중 페이지 PDF로 만든다. [출력 결정](../adr/0042-batch-export.md)에 따라 CLI와 UI가 출력 목록과 개별 성공 또는 실패 사유를 공유한다.
 
 **합격 조건** 390×844 프레임의 2배 PNG는 780×1688이다. 다른 크기의 두 프레임을 역순으로 지정하면 PDF 페이지 순서와 크기도 뒤바뀐다. 중복 이름과 금지 문자를 처리하고 기존 파일을 확인 없이 덮어쓰지 않는다. 크기 한도 초과와 글꼴 누락을 구분한다. 일부 실패 시 생성된 결과 목록과 재시도 대상을 표시한다.
@@ -61,6 +63,12 @@
 ### 일괄 출력 시나리오
 
 같은 이름의 모바일과 데스크톱 프레임을 체크하고 순서를 바꾼다. 접미사를 입력하고 PNG와 SVG의 1배, 2배를 선택한다. 묶음 안의 이름은 서로 달라야 하고 내보내기 전후 JSON은 같아야 한다. PDF는 성공한 프레임을 선택 순서대로 한 파일에 넣는다. 누락된 글꼴은 대체 동의 전까지 실패로 표시한다. 큰 프레임만 실패한 경우 성공한 항목은 유지하고 실패한 프레임을 다시 선택한다. CLI에서 같은 폴더로 재실행해도 이전 결과를 보존한다.
+
+### 내보내기 대상 표시 검증
+
+2026-12-28, macOS arm64, Node.js 24.24.0, Chrome 159, Electron 45.8.1. `npm run build`, `npm test` 186개, `npm run test:ui`, `npm run test:proof` 통과. `node tests/editor.mjs`에서 [선택 항목](evidence/batch/export-options.png)은 프레임 이름으로 PNG를 저장했다. 선택 해제 후 현재 페이지 표시와 SVG 파일명을 확인했다. 두 페이지 문서에서 [문서 전체](evidence/batch/export-document.png)로 저장한 일반 JSON과 Figma용 JSON은 CLI로 읽은 원본과 일치했다. 하단 두 버튼 중앙이 클릭 가능했고 [320 × 390 창](evidence/batch/export-narrow.png)에서 가로 넘침 없이 세로로 스크롤해 Figma 화면을 열었다.
+
+`tests/selection.mjs`에서 레이어 두 개를 선택하면 PNG와 SVG가 200 × 80으로 저장됐다. `tests/themes.mjs`로 [출력 모드](evidence/batch/export-mode.png)와 출력 범위의 세로 위치가 같은 것을 확인했다. desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never --config.directories.output="$out"`, `node test.mjs "$out/mac-arm64/Forma.app"`을 실행했다. out은 임시 빌드 폴더다. Figma 버튼으로 등록 화면을 열고 내보낸 JSON을 다시 검사했다. 실제 Figma 데스크톱에서 파일을 여는 과정은 확인하지 않았다.
 
 ### F28 검증 결과
 

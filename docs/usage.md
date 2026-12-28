@@ -329,6 +329,18 @@ echo '[{"op":"ungroup","id":"portrait"}]' | node cli.ts apply -
 
 여러 레이어를 선택해 단색이나 공통 반경을 입력하면 기존 채우기 목록이나 모서리별 설정을 그 값으로 교체합니다. 개별 정지점과 효과는 한 레이어씩 편집하세요.
 
+### 내보내기 대상
+
+상단 **내보내기**를 열고 제목 아래에서 대상과 크기를 확인하세요.
+
+| 형식 | 저장 대상 |
+| --- | --- |
+| PNG, SVG | [선택 항목](pdd/evidence/batch/export-options.png)을 이미지 한 장으로 저장합니다. 빈 캔버스를 눌러 선택을 해제하면 현재 페이지의 보이는 항목을 저장합니다. |
+| JSON, Figma로 내보내기 | [문서 전체](pdd/evidence/batch/export-document.png)를 저장합니다. 현재 문서의 모든 페이지를 포함하며 같은 프로젝트의 다른 파일은 포함하지 않습니다. |
+| 일괄 내보내기, PDF | 현재 문서의 여러 페이지에서 저장할 프레임을 고릅니다. |
+
+**출력 범위**는 이미지 바깥의 효과를 포함할지 정합니다. **출력 모드**는 프로젝트 스타일이 있는 프레임 하나를 선택할 때 표시됩니다.
+
 ### 그림자까지 내보내기
 
 프레임 이름을 선택하고 **내보내기**에서 PNG 또는 SVG를 고르세요. [선택 크기로 자르기](pdd/evidence/paints/crop.png)는 카드 바깥을 자릅니다. [효과 포함](pdd/evidence/paints/effects.png)은 바깥 선과 그림자, 흐림에 필요한 여백을 더합니다. 프레임 밖으로 나간 자식은 두 경우 모두 잘립니다. [PNG 배율](pdd/evidence/paints/export.png)을 바꾸면 저장할 픽셀 크기도 바뀝니다.
@@ -1111,7 +1123,7 @@ node cli.ts restore backup.json --revision 대상리비전 --source-revision 원
 
 ### 처음 한 번 등록하기
 
-상단 **문서명 → Figma에서 가져오기** 또는 **내보내기 → Figma**를 여세요. 창 아래의 [Figma 플러그인 등록](pdd/evidence/figma/registration.png)을 펼치세요. Esc를 누르면 안내만 접힙니다.
+상단 **문서명 → Figma에서 가져오기** 또는 **내보내기 → Figma로 내보내기**를 여세요. 창 아래의 [Figma 플러그인 등록](pdd/evidence/figma/registration.png)을 펼치세요. Esc를 누르면 안내만 접힙니다.
 
 1. **설치 경로 복사**를 누르세요.
 2. Figma에서 **플러그인 → 개발 → 매니페스트에서 플러그인 가져오기**를 선택하세요.
@@ -1121,7 +1133,7 @@ node cli.ts restore backup.json --revision 대상리비전 --source-revision 원
 
 ### 프레임 옮기기
 
-- **Forma에서 Figma로** 내보내기 → Figma → **Figma용 JSON 저장**을 누르세요. `문서명.figma.json`에는 모든 페이지가 포함됩니다. Figma의 **플러그인 → 개발 → Forma JSON**에서 파일을 열고 최상위 프레임을 선택하세요. **선택한 프레임 확인**에서 경고를 읽고 **가져오기**를 누르세요.
+- **Forma에서 Figma로** 내보내기 → Figma로 내보내기 → **Figma용 JSON 저장**을 누르세요. `문서명.figma.json`에는 모든 페이지가 포함됩니다. Figma의 **플러그인 → 개발 → Forma JSON**에서 파일을 열고 최상위 프레임을 선택하세요. **선택한 프레임 확인**에서 경고를 읽고 **가져오기**를 누르세요.
 - **Figma에서 Forma로** 프레임을 선택한 뒤 플러그인에서 **Forma JSON으로 내보내기 → JSON 저장**을 누르세요. Forma 상단 [문서 메뉴](pdd/evidence/figma/document-menu.png)에서 **Figma에서 가져오기 → JSON 파일 선택**을 누르세요. 검사 결과에서 문서명과 페이지 수를 확인한 뒤 **새 파일로 열기**를 선택하세요. 현재 문서는 유지됩니다. Figma의 .fig 파일은 직접 열 수 없습니다.
 - **왕복 검사** 플러그인 창을 열어 둔 채 출발점에 따라 **Forma 사본 검사** 또는 **Figma 선택 검사**를 누르세요. 다른 원본을 비교하려면 **기준 지우기**를 누르세요.
 

@@ -251,7 +251,7 @@ for (const round of [1, 2]) {
         if (width === 760) {
           const btn = (name) => page.getByRole('button', { name, exact: true })
           await page.screenshot({ path: join(profile, 'export-options.png'), scale: 'css' })
-          await btn('Figma').click()
+          await btn('Figma로 내보내기').click()
           const help = btn('Figma 플러그인 등록')
           assert.equal(await help.getAttribute('aria-expanded'), 'false')
           const saveBox = await btn('Figma용 JSON 저장').boundingBox()

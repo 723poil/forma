@@ -313,6 +313,7 @@ try {
   await pair()
   for (const format of ['PNG', 'SVG']) {
     await btn('선택 내보내기').click()
+    assert.match(await page.locator('.export-target').innerText(), /선택 항목[\s\S]*레이어 2개/)
     await page.locator('.dialog select').first().selectOption(format)
     const [download] = await Promise.all([
       page.waitForEvent('download'),

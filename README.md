@@ -14,7 +14,7 @@ brew trust --cask 723poil/tap/forma
 brew install --cask 723poil/tap/forma
 ```
 
-응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.7.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.7.1)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
 0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 상단 속성 버튼으로 오른쪽 패널을 접고 다시 여세요. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
 
@@ -51,6 +51,7 @@ npm start
 | 카드 꾸미기 | [채우기와 효과](docs/usage.md#채우기와-효과)에서 그라디언트에 단색을 겹치고, 모서리마다 반경을 정하거나 점선과 그림자를 추가합니다. |
 | 크기 제한하기 | 오른쪽 [크기 제한](docs/usage.md#크기-제한)에서 최소와 최대 너비, 높이를 정합니다. 한 항목이 최대에 도달하면 다른 채우기 항목이 남는 공간을 씁니다. |
 | [화면 연결과 패널](docs/usage.md#화면-연결과-패널) | 연결 탭에서 시작 화면과 클릭할 레이어를 정합니다. 미리보기에서 화면 이동, 뒤로 가기, 중첩 패널과 전환을 시험합니다. |
+| [내보내기 대상](docs/usage.md#내보내기-대상) | PNG와 SVG는 선택 항목 또는 현재 페이지를, JSON과 Figma는 열린 문서의 모든 페이지를 저장합니다. |
 | [일괄 내보내기와 PDF](docs/usage.md#일괄-내보내기와-pdf) | 프레임 순서를 정하고 PNG, SVG의 1배, 2배, 3배 파일과 여러 페이지 PDF를 함께 저장합니다. |
 | [디자인 검사](docs/usage.md#디자인-검사) | 현재 페이지나 전체 문서에서 넘침, 문구 잘림, 겹침, 대비, 클릭 영역과 화면 연결을 확인합니다. 수정 전 변경 범위를 살펴볼 수 있습니다. |
 | [개발 명세](docs/usage.md#개발-명세) | 검사 탭과 CLI에서 좌표, 간격, 제약, 색상, 글꼴, 토큰과 자산을 확인합니다. |
@@ -146,4 +147,4 @@ Forma의 소스 코드는 [MIT 라이선스](LICENSE)를 따릅니다. 글꼴, �
 
 ## Figma 파일 교환
 
-**문서명 → Figma에서 가져오기**로 플러그인이 저장한 JSON을 새 파일로 여세요. 반대로 **내보내기 → Figma → Figma용 JSON 저장**으로 전체 문서를 옮길 수 있습니다. 두 창 아래에서 **Figma 플러그인 등록**을 펼치면 처음 한 번 필요한 절차가 나옵니다. [플러그인 등록과 사용법](docs/usage.md#figma-파일-교환)
+**문서명 → Figma에서 가져오기**로 플러그인이 저장한 JSON을 새 파일로 여세요. 반대로 **내보내기 → Figma로 내보내기 → Figma용 JSON 저장**으로 전체 문서를 옮길 수 있습니다. 두 창 아래에서 **Figma 플러그인 등록**을 펼치면 처음 한 번 필요한 절차가 나옵니다. [플러그인 등록과 사용법](docs/usage.md#figma-파일-교환)
