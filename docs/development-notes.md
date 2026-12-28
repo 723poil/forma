@@ -2,6 +2,10 @@
 
 [설계 결정](adr/README.md) | [재현 조건과 검증 기록](pdd/README.md)
 
+## 설치 앱 빌드에서 npm ci가 EUSAGE로 멈출 때
+
+기존 의존성으로 빌드가 되더라도 `npm ci --prefix desktop --dry-run --ignore-scripts --no-audit`로 잠금 파일을 확인한다. 0.5.0 준비 중 [macOS 검사](https://github.com/723poil/forma/actions/runs/52209677052)에서 @electron/windows-sign 등 5개 항목이 누락됐다. `npm install --prefix desktop --package-lock-only --ignore-scripts --no-audit`로 빠진 항목을 기록한 뒤 버전 변경이 없는지 확인하고 설치 검사를 다시 실행했다.
+
 ## 컴포넌트 선택과 검색이 모두 느릴 때
 
 [라이브러리 성능 검사](../tests/library-performance.mjs)를 `node tests/library-performance.mjs`로 실행한다. 기본값은 임시 문서다. 기존 JSON 경로를 인자로 주면 사본에서만 검사한다. 문서 확인 요청이 304로 끝나는데 검색할 때마다 멈춘다면 미리보기의 참조 범위와 검증용 사본부터 확인한다. 트리 하나를 검사하면서 전체 라이브러리를 복제하면 컴포넌트 수가 늘수록 같은 정의를 반복해서 복제한다.
