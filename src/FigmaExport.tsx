@@ -48,23 +48,31 @@ export function FigmaExport({ doc, manifest, back }: { doc: Doc; manifest?: stri
   return (
     <>
       <HelpRow title="Figma 플러그인">
-        <ol>
-          <li>Figma 데스크톱에서 디자인 파일 열기</li>
-          <li>
-            플러그인 → 개발 → <strong>매니페스트에서 플러그인 가져오기</strong>
-          </li>
-          <li>
-            {manifest ? (
-              <>
-                <kbd>⇧⌘G</kbd> 누르고 설치 경로 붙여넣기
-              </>
-            ) : (
-              <>
-                ZIP을 풀고 <strong>manifest.json</strong> 선택
-              </>
-            )}
-          </li>
-        </ol>
+        {manifest ? (
+          <ol>
+            <li>
+              <strong>설치 경로 복사</strong>를 누르세요.
+            </li>
+            <li>
+              Figma에서 <strong>플러그인 → 개발 → 매니페스트에서 플러그인 가져오기</strong>를 선택하세요.
+            </li>
+            <li>
+              <kbd>⇧⌘G</kbd>를 누르고 경로를 붙여 넣으세요.
+            </li>
+          </ol>
+        ) : (
+          <ol>
+            <li>
+              <strong>플러그인 ZIP 받기</strong>를 누르고 압축을 푸세요.
+            </li>
+            <li>
+              Figma에서 <strong>플러그인 → 개발 → 매니페스트에서 플러그인 가져오기</strong>를 선택하세요.
+            </li>
+            <li>
+              압축을 푼 폴더에서 <strong>manifest.json</strong>을 선택하세요.
+            </li>
+          </ol>
+        )}
       </HelpRow>
       <div className="batch-actions">
         <Button onClick={install}>{manifest ? '설치 경로 복사' : '플러그인 ZIP 받기'}</Button>

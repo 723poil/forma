@@ -209,6 +209,13 @@ for (const round of [1, 2]) {
           const saveBox = await btn('Figma용 JSON 저장').boundingBox()
           await help.press('Enter')
           await page.getByText(/매니페스트에서 플러그인 가져오기/).waitFor()
+          const steps = page.locator('.dialog.figma .help-note li')
+          assert.deepEqual(await steps.allTextContents(), [
+            '설치 경로 복사를 누르세요.',
+            'Figma에서 플러그인 → 개발 → 매니페스트에서 플러그인 가져오기를 선택하세요.',
+            '⇧⌘G를 누르고 경로를 붙여 넣으세요.',
+          ])
+          assert.doesNotMatch(await page.locator('.dialog.figma').innerText(), /ZIP|압축/i)
           assert.deepEqual(await btn('Figma용 JSON 저장').boundingBox(), saveBox)
           await page.screenshot({ path: join(profile, 'figma-floating.png'), scale: 'css' })
           await page.keyboard.press('Escape')

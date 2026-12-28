@@ -127,7 +127,7 @@
 
 ## Figma와 CLI 도움말
 
-제목 옆 [물음표](../src/HelpRow.tsx)를 누르면 도움말이 다른 항목 위에 뜬다. 오른쪽이 좁으면 위나 아래에 띄운다. [설치 순서](pdd/evidence/desktop/figma-floating.png)는 번호로, [도구별 안내](pdd/evidence/desktop/cli-floating.png)는 제목과 구분선으로 나눈다. 창 크기와 버튼 위치는 유지한다. Esc를 누르면 도움말만 닫힌다.
+제목 옆 [물음표](../src/HelpRow.tsx)를 누르면 도움말이 다른 항목 위에 뜬다. 마우스를 올리거나 키보드로 선택하면 [아이콘 안쪽](pdd/evidence/figma/icon-only.png)만 채운다. 오른쪽이 좁으면 위나 아래에 띄운다. [설치 순서](pdd/evidence/desktop/figma-icon.png)는 번호로, [도구별 안내](pdd/evidence/desktop/cli-icon.png)는 제목과 구분선으로 나눈다. 창 크기와 버튼 위치는 유지한다. Esc를 누르면 도움말만 닫힌다.
 
 ## 일괄 내보내기
 

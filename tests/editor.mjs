@@ -77,9 +77,25 @@ try {
       ...Array.from(el.querySelectorAll('button'), (b) => b.getBoundingClientRect().toJSON()),
     ])
   await help.focus()
+  const iconOnly = async () => {
+    assert(
+      await help.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return (
+          style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+          style.outlineStyle === 'none' &&
+          getComputedStyle(el.querySelector('circle')).fill === style.color
+        )
+      }),
+    )
+  }
+  await help.hover()
+  await iconOnly()
+  await page.mouse.move(1, 1)
   const before = await geometry()
   await help.press('Enter')
   await page.getByText(/manifest.json/).waitFor()
+  await iconOnly()
   assert.deepEqual(await geometry(), before)
   const note = dialog.locator('.help-note')
   assert(

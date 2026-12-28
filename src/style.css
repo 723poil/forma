@@ -2286,10 +2286,16 @@ fieldset .batch-list {
   color: var(--muted);
   padding: var(--space-4);
 }
-.help-row button[aria-expanded='true'] {
-  border-radius: var(--radius-pill);
-  background: var(--highlight-fill);
+.help-row button[aria-expanded]:is(:hover, :focus-visible, [aria-expanded='true']) {
+  background: transparent;
+  outline: none;
   color: var(--accent);
+}
+.help-row button:is(:hover, :focus-visible, [aria-expanded='true']) svg circle {
+  fill: currentColor;
+}
+.help-row button:is(:hover, :focus-visible, [aria-expanded='true']) svg path {
+  stroke: var(--panel);
 }
 .help-row button:not([aria-expanded]) {
   color: var(--accent);
