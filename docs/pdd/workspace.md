@@ -433,3 +433,14 @@ macOS arm64 패키지에서 `node tests/overview-startup.mjs "$문서" "$타일�
 열린 문서를 다시 열면 상단 탭이 회색 막대로 바뀌었다. 문서 응답을 보류해도 기존 탭의 순서, 제목과 선택 표시를 유지하고 본문에만 대기 표시를 둔다. 열기에 실패해도 저장된 탭 목록과 파일은 바뀌지 않아야 한다.
 
 2026-12-29, macOS, Node.js 24.24.0, Chrome 159. `node tests/projects.mjs`에서 여름 시안 탭을 클릭하고 문서 응답을 보류했다. [문서를 여는 화면](evidence/workspace/opening-tabs.png)에서 탭 순서와 선택한 제목을 확인했다. `node tests/loading.mjs`에서 대기 중 세션의 탭 목록이 바뀌지 않았고 키보드 전환과 동작 줄이기 검사를 통과했다. 설치 앱과 요청 실패 직후의 탭 표시는 확인하지 않았다.
+
+### 문서 전환 중 탭 위치 유지
+
+문서 탭을 누르면 굵어진 제목이 차지하는 폭과 가로 스크롤 위치가 달라져 다른 탭이 움직인다는 보고가 있었다. 탭을 가로로 스크롤한 뒤 화면 안의 다른 문서를 연다. 응답 대기 중과 전환 후에도 탭의 왼쪽 좌표와 폭, 순서를 유지한다. 화면 밖 탭은 보이는 데 필요한 만큼만 이동한다. 저장소 쓰기에 실패해도 문서는 열려야 한다.
+
+2026-12-29, macOS arm64, Node.js 24.24.0, Chrome 159, Electron 45.8.1. 수정 전 420px 창에서 가로로 스크롤한 뒤 여름 시안을 클릭하면 첫 탭의 X가 19px에서 34px로 바뀌었다. 두 번째 탭 폭도 125.17px에서 124.95px로 줄었다.
+
+- [프로젝트 검사](../../tests/projects.mjs)에서 [클릭 전](evidence/workspace/tabs-before.png), [응답 대기](evidence/workspace/tabs-loading.png), [문서 열림](evidence/workspace/tabs-after.png)의 탭 네 개가 각각 같은 X와 폭을 유지했다. 닫기 버튼으로 키보드 초점을 이동하고 실제 클릭으로 전환했다.
+- desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never`로 로컬 앱을 만들었다. 저장소 루트의 `npm run test:desktop`에서 임시 프로필로 [기본 문서](evidence/workspace/tabs-switch.png)와 [사본](evidence/workspace/tabs-return.png)을 왕복했다. 두 탭의 좌표와 폭이 일치했다. 설치된 앱은 교체하지 않았다.
+
+같은 환경에서 `npm run build`, `npm test` 198개, `npm run test:ui`, `npm run test:proof`를 통과했다.

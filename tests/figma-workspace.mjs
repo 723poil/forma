@@ -1,3 +1,4 @@
+import { writeFig } from '../src/figFile.ts'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -98,11 +99,14 @@ try {
       { id: 'mobile', name: '모바일', children: items.slice(2) },
     ],
   }
-  await dialog.locator('.drop-zone').evaluate((el, json) => {
+  const fig = await writeFig(source)
+  await dialog.locator('.drop-zone').evaluate((el, data) => {
     const dataTransfer = new DataTransfer()
-    dataTransfer.items.add(new File([json], 'Dionz Admin.figma.json', { type: 'application/json' }))
+    dataTransfer.items.add(
+      new File([new Uint8Array(data)], 'Dionz Admin.fig', { type: 'application/octet-stream' }),
+    )
     el.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer }))
-  }, JSON.stringify(source))
+  }, Array.from(fig))
   await dialog.getByRole('checkbox').last().uncheck()
   assert.equal(await dialog.locator('select option:checked').innerText(), '디온즈')
   await dialog.locator('.item-thumb img').last().waitFor()
@@ -115,19 +119,23 @@ try {
   await page.waitForURL(/project=/)
   const id = new URL(page.url()).searchParams.get('project')
   const saved = JSON.parse(readFileSync(join(dir, 'forma-project-' + id + '.json')))
-  assert.deepEqual(saved.pages, [source.pages[0]])
+  assert.equal(saved.pages.length, 1)
+  assert.equal(saved.pages[0].name, source.pages[0].name)
+  assert.deepEqual(
+    saved.pages[0].children.map((l) => [l.name, l.w, l.h]),
+    source.pages[0].children.map((l) => [l.name, l.w, l.h]),
+  )
   const { files, folders } = await (await page.request.get(origin + '/api/projects/catalog')).json()
   assert.equal(files.find((f) => f.id === id).folder, folders.find((f) => f.name === '디온즈').id)
   await page.setViewportSize({ width: 1160, height: 752 })
   await page.locator('.project .trigger').click()
   await page.getByRole('button', { name: 'Figma에서 가져오기', exact: true }).click()
-  await dialog
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'Dionz Admin.figma.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(source)),
-    })
+  await button('플러그인용 JSON').click()
+  await dialog.locator('input[type=file]').setInputFiles({
+    name: 'Dionz Admin.figma.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(source)),
+  })
   await dialog.getByRole('checkbox').last().uncheck()
   await dialog.locator('.item-thumb img').last().waitFor()
   await snap('editor-pick', dialog)

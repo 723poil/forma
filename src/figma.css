@@ -338,3 +338,25 @@
     width: 68%;
   }
 }
+.fig-formats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.fig-formats button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.fig-formats button[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: 700;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--highlight-fill) 32%, var(--panel));
+}
+.figma .fig-hint {
+  margin: 10px 0 22px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}

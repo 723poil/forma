@@ -3,6 +3,23 @@ import { copyFileSync, readFileSync } from 'node:fs'
 // Keep the notices with the minified code even when app.js is copied on its own.
 const notices = [
   ...[
+    ...['fig', 'kiwi', 'scene-graph', 'std'].map((name) => '@open-pencil/' + name + '/LICENSE'),
+    '@open-pencil/kiwi/NOTICE',
+    '@hpcc-js/wasm-zstd/LICENSE',
+    '@hpcc-js/wasm-zstd/THIRD-PARTY-NOTICES.txt',
+    '@noble/hashes/LICENSE',
+    'bidi-js/LICENSE.txt',
+    'culori/LICENSE',
+    'es-toolkit/LICENSE',
+    'es-toolkit/NOTICE',
+    'image-size/LICENSE',
+    'js-base64/LICENSE.md',
+    'nanoevents/LICENSE',
+    'postcss-value-parser/LICENSE',
+    'require-from-string/license',
+    'svgpath/LICENSE',
+    'ufo/LICENSE',
+    'valibot/LICENSE.md',
     'pdf-lib/LICENSE.md',
     'fflate/LICENSE',
     '@pdf-lib/upng/LICENSE',
@@ -16,7 +33,7 @@ const notices = [
 ].join('\n')
 await build({
   footer: { js: notices.replace(/^/gm, '// ') },
-  entryPoints: ['src/app.tsx', 'src/tileWorker.ts'],
+  entryPoints: ['src/app.tsx', 'src/tileWorker.ts', 'src/figWorker.ts'],
   outdir: 'dist',
   bundle: true,
   external: ['/*.woff2'],

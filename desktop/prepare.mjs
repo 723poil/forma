@@ -29,6 +29,7 @@ for (const file of [
   'index.html',
   'app.js',
   'tileWorker.js',
+  'figWorker.js',
   'inter.woff2',
   'space-grotesk.woff2',
   'pretendard.woff2',

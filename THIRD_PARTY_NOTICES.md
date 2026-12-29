@@ -26,7 +26,11 @@
 | saxes 6.0.0 | ISC |
 | svg-pathdata 8.0.0, xmlchars 2.2.0 | MIT |
 | esbuild 0.28.2와 플랫폼별 실행 파일 | MIT |
-| pdf-lib 1.17.1, @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, fflate 0.8.2 | MIT |
+| pdf-lib 1.17.1, @pdf-lib/standard-fonts 1.0.0, @pdf-lib/upng 1.0.1, fflate 0.8.4 | MIT |
+| @open-pencil/fig, kiwi, scene-graph, std 0.19.0 | MIT, Kiwi 고지 포함 |
+| @hpcc-js/wasm-zstd | Apache-2.0, 내장 zstd와 관련 고지 포함 |
+| js-base64 | BSD-3-Clause |
+| @noble/hashes, bidi-js, culori, es-toolkit, image-size, nanoevents, postcss-value-parser, require-from-string, svgpath, ufo, valibot | MIT |
 | pako 1.0.11 | MIT, Zlib |
 | tslib 1.14.1 | 0BSD |
 | TypeScript 5.9.3, playwright-core 1.66.1 | Apache-2.0 |

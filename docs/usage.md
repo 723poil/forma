@@ -1145,9 +1145,17 @@ node cli.ts restore backup.json --revision 대상리비전 --source-revision 원
 
 ## Figma 파일 교환
 
+### 플러그인 없이 .fig 옮기기
+
+- **Forma에서 Figma로** 편집기에서 **내보내기 → Figma로 내보내기**를 열고 [Figma 파일 (.fig)](pdd/evidence/exchange/direct-out.png)을 선택하세요. 선택 항목, 현재 페이지, 전체 문서 중 범위를 고르고 **Figma 파일 저장 (.fig)**을 누르세요. Figma 초안에서 **더 보기 → 가져오기 → 컴퓨터에서 가져오기**로 파일을 선택하세요.
+- **Figma에서 Forma로** Figma의 **파일 → 로컬 복사본 저장**을 누르세요. 프로젝트 홈이나 편집기의 문서명 메뉴에서 **Figma에서 가져오기**를 열고 [.fig 파일](pdd/evidence/exchange/direct-in.png)을 놓거나 선택하세요. [가져올 항목](pdd/evidence/exchange/direct-pick.png)을 골라 새 문서를 만들거나 편집기에서 현재 페이지, 새 페이지에 추가할 수 있습니다.
+- 변환은 이 컴퓨터에서 실행합니다. 파일과 변환한 문서는 각각 최대 128 MiB입니다. 페이지, 프레임, 텍스트, 기본 도형, 이미지, 벡터를 옮깁니다. 자동 배치는 계산한 좌표로 옮기고 컴포넌트, 변수, 스타일과 화면 연결은 유지하지 않습니다. 글꼴과 굵기, 혼합 서식, 효과, 마스크, 이미지 자르기, 복잡한 벡터가 달라질 수 있습니다. 원본을 보관하세요.
+
+아래 절차는 **플러그인용 JSON**을 선택할 때만 필요합니다. JSON 파일은 Figma 기본 가져오기에서 열리지 않습니다.
+
 ### 처음 한 번 등록하기
 
-상단 **문서명 → Figma에서 가져오기** 또는 **내보내기 → Figma로 내보내기**를 여세요. 창 아래의 [Figma 플러그인 등록](pdd/evidence/figma/registration.png)을 펼치세요. Esc를 누르면 안내만 접힙니다.
+상단 **문서명 → Figma에서 가져오기** 또는 **내보내기 → Figma로 내보내기**를 여세요. **플러그인용 JSON**을 고르고 창 아래의 [Figma 플러그인 등록](pdd/evidence/figma/registration.png)을 펼치세요. Esc를 누르면 안내만 접힙니다.
 
 1. **설치 경로 복사**를 누르세요.
 2. Figma에서 **플러그인 → 개발 → 매니페스트에서 플러그인 가져오기**를 선택하세요.
@@ -1157,8 +1165,8 @@ node cli.ts restore backup.json --revision 대상리비전 --source-revision 원
 
 ### 프레임 옮기기
 
-- **Forma에서 Figma로** [내보낼 범위](pdd/evidence/exchange/figma-export.png)를 고르고 **Figma용 JSON 저장**을 누르세요. 선택한 레이어가 있으면 선택 항목이, 없으면 전체 문서가 기본입니다. 부분 저장에는 하위 레이어와 연결된 컴포넌트, 스타일, 토큰이 포함됩니다. 범위 밖 화면으로 가는 연결은 제외합니다. Figma에서 **플러그인 → 개발 → Forma JSON**을 열고 저장한 파일을 선택하세요. 항목을 고르고 **선택한 항목 확인**에서 경고를 읽은 뒤 **가져오기**를 누르세요.
-- **Figma에서 Forma로** Figma에서 프레임이나 레이어를 선택하고 플러그인의 **Forma JSON으로 내보내기 → JSON 저장**을 누르세요. Forma에서 **Figma에서 가져오기**를 열고 [파일 선택](pdd/evidence/exchange/choose.png)을 누르거나 파일을 끌어 놓으세요. Figma의 .fig 파일은 직접 열 수 없습니다.
+- **Forma에서 Figma로** [내보낼 범위](pdd/evidence/exchange/figma-export.png)를 고르고 **플러그인용 JSON 저장**을 누르세요. 선택한 레이어가 있으면 선택 항목이, 없으면 전체 문서가 기본입니다. 부분 저장에는 하위 레이어와 연결된 컴포넌트, 스타일, 토큰이 포함됩니다. 범위 밖 화면으로 가는 연결은 제외합니다. Figma에서 **플러그인 → 개발 → Forma JSON**을 열고 저장한 파일을 선택하세요. 항목을 고르고 **선택한 항목 확인**에서 경고를 읽은 뒤 **가져오기**를 누르세요.
+- **Figma에서 Forma로** Figma에서 프레임이나 레이어를 선택하고 플러그인의 **Forma JSON으로 내보내기 → JSON 저장**을 누르세요. Forma에서 **Figma에서 가져오기**를 열고 [파일 선택](pdd/evidence/exchange/choose.png)을 누르거나 파일을 끌어 놓으세요. 파일 선택 전 **플러그인용 JSON**을 고르세요.
 - **프로젝트 홈**에서 가져오면 [문서 이름과 프로젝트](pdd/evidence/exchange/pick.png)를 정할 수 있습니다. 미리보기에서 필요한 항목만 체크한 뒤 **새 문서 만들기**를 누르세요. 현재 문서는 그대로 남습니다.
 - **편집기**에서는 문서명 메뉴에서 [가져올 위치](pdd/evidence/exchange/editor-pick.png)를 고르세요. **현재 페이지**는 기존 작업 오른쪽에, **새 페이지**는 원본 페이지별로 문서 끝에 추가합니다. 두 작업 모두 한 번에 실행 취소할 수 있습니다. **새 문서**는 별도 사본을 엽니다.
 - **왕복 검사** 플러그인 창을 열어 둔 채 출발점에 따라 **Forma 사본 검사** 또는 **Figma 선택 검사**를 누르세요. 다른 원본을 비교하려면 **기준 지우기**를 누르세요.

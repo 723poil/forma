@@ -166,3 +166,35 @@ macOS, Node.js 24.24.0, Chrome 159.0.8154.113에서 `npm run build`, `npm test` 
 `npm run test:ui`는 boolean까지 통과한 뒤 4432 포트 충돌로 중단됐다. 포트가 비었을 때 `node tests/inline-text.mjs && node tests/local-fonts.mjs && node tests/delivery.mjs && node tests/batch.mjs && node tests/audit.mjs`를 실행해 나머지 5개가 통과했다.
 
 실제 Figma 파일은 보기 전용이라 개발 메뉴가 비활성화됐다. 팀 프로젝트에 테스트 파일을 만들지 않았다. 개발 플러그인 등록, 실제 글꼴과 버튼 너비, 이미지와 벡터의 시각적 일치, 컴포넌트와 변수 편집 전파, 양방향 실파일 비교는 미검증이다. 다음에는 편집 가능한 테스트 파일에 개발 매니페스트를 등록하고 [예제](../../examples/figma.json)의 Save를 Save changes로 바꿔 버튼 너비와 좌우 여백 12px를 확인한다.
+
+## F41
+
+Figma 기본 가져오기에 Forma의 `.figma.json`을 넣으면 형식을 인식하지 못한다. [내보내기 창](../../projects/forma.json)의 상단에서 파일을 여는 방법에 따라 형식을 고른다.
+
+- 처음에는 **Figma 파일 (.fig)**을 선택한다. 저장한 파일을 Figma 파일 목록에 끌어 놓으면 플러그인 없이 열려야 한다. 프레임 계층, 편집 가능한 문구, 이미지와 배치를 원본과 대조한다.
+- **플러그인용 JSON**으로 바꾸면 [F38](#f38)의 플러그인 등록 안내와 JSON 저장 버튼을 표시한다. 두 형식을 오가도 선택 항목, 현재 페이지, 전체 문서 중 고른 범위를 유지한다.
+- 변환에 실패하면 파일을 만들지 않는다. 원본과 선택 범위를 유지하고 오류를 보여 준다. JSON 저장은 사용자가 직접 선택한다.
+
+### 시안 확인
+
+2026-12-29, macOS, Node.js 24.24.0. Forma CLI에서 `FORMA_PROJECT=forma`로 도구와 메뉴 페이지를 열고 `plan`, `apply`로 두 상태를 저장했다. `node cli.ts validate projects/forma.json`에서 valid가 true였다. `node cli.ts export`로 figma-export와 figma-export-json을 각각 SVG로 저장해 [두 시안](evidence/exchange/figma-formats.png)의 안내 문구, 저장 버튼, 등록 영역을 확인했다.
+
+시안 단계에서는 파일 변환과 실제 편집을 검사하지 않았다.
+
+### Figma 로컬 사본 가져오기
+
+Figma에서 로컬 사본으로 저장한 .fig를 프로젝트 홈이나 편집기의 Figma에서 가져오기에 놓는다. 페이지와 항목을 확인하고 고른 항목만 새 문서나 페이지로 옮긴다. 손상된 파일은 변환을 중단하고 현재 문서와 원본 파일을 유지한다. 기존 플러그인 JSON도 같은 창에서 연다.
+
+2026-12-29, macOS, Node.js 24.24.0. Forma CLI에서 프로젝트 페이지의 [두 형식](evidence/exchange/import-formats.png)과 [파일 선택 후 화면](evidence/exchange/import-pick.png)을 갱신했다. `FORMA_PROJECT=forma node cli.ts validate projects/forma.json`을 통과했다. 각 프레임을 SVG로 내보내고 PNG로 렌더링해 파일명, 항목 수, 저장 위치와 버튼을 대조했다. 여기까지는 시안 검사다.
+
+### 2026-12-29 양방향 검사
+
+macOS arm64, Node.js 24.24.0, Chrome 159, Electron 45.8.1, Figma 데스크톱, Forma 0.10.0. [결정과 제약](../adr/0044-figma.md), [변환 검사](../../tests/figFile.test.ts), [사용법](../usage.md#figma-파일-교환)
+
+1. [예제](../../examples/figma.json)의 상세 페이지를 writeFig로 저장했다. Figma 초안의 더 보기, 가져오기, 컴퓨터에서 가져오기로 열었다. 상세 320 × 200, 버튼 86 × 44, 색상 #275BCE와 별도 아이콘, 문구를 확인했다. 텍스트 레이어의 Save를 Done으로 바꾸고 파일 메뉴에서 로컬 복사본 저장을 눌렀다.
+2. `FORMA_FIG_TEST=/private/tmp/Forma-F41-return.fig node tests/editor.mjs`에서 35,702바이트 복사본을 [가져오기](evidence/exchange/direct-in.png)로 열고 [현재 페이지에 추가](evidence/exchange/direct-return.png)했다. CLI에서 Done을 확인하고 한 번에 실행 취소해 원본과 대조했다. 손상된 .fig와 JSON은 오류를 표시했다. 기존 플러그인용 JSON의 세 범위와 ZIP도 검사했다.
+3. `node tests/figma-workspace.mjs`에서 프로젝트 홈에 두 페이지의 .fig를 놓고 [세 항목 중 두 개](evidence/exchange/direct-pick.png)만 새 문서로 만들었다. 이후 편집기에서 JSON 가져오기를 취소해 저장 파일이 그대로인 것을 확인했다.
+4. `npm run desktop`, `npm run test:desktop`에서 임시 프로필의 [내보내기](evidence/exchange/direct-out.png)를 통해 예제 Studio를 저장했다. 첫 검사에서 Figma가 Arial ExtraBold를 찾지 못했다. 일반과 굵게만 있는 기본 글꼴의 굵기를 보정한 뒤 최종 앱에서 다시 저장했다. Figma 초안에서 1,563,822바이트 파일을 열자 누락 경고가 사라졌다. Figma에서 1,641,373바이트로 저장한 사본을 readFig로 읽었다. 프레임 1280 × 874, 레이어 32개의 이름, 유형, 문구가 같고 Knot 3D 이미지가 예제 PNG와 바이트 단위로 일치했다.
+5. `npm run build`, `npm test` 202개, `npm run test:ui`, `npm run test:proof`가 통과했다. 전체 UI와 배치 검사는 글꼴 보정 전 실행했다. 보정 뒤 단위 검사, 프로젝트 가져오기, 실제 복사본 편집기 검사와 설치 앱 검사를 다시 실행했다. 디자인 원본 사본은 로컬 왕복에서 12페이지와 레이어 3,029개를 읽었다.
+
+테스트용 초안과 로컬 복사본에는 예제만 사용했다. 실제 사용자 디자인 시스템, 모든 글꼴, 복잡한 효과와 컴포넌트 연결의 시각적 일치, F38 플러그인의 실제 Figma 등록은 이번 검사에 포함하지 않았다.

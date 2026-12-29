@@ -4,6 +4,7 @@ import { CheckCircle2, FileJson } from 'lucide-react'
 import { needsKnot, svg } from './render.ts'
 import { FigmaTransfer, FigmaMark } from './FigmaExport.tsx'
 import { dataURL } from './files.ts'
+import { convertFig } from './figTransfer.ts'
 import { portion } from './figmaScope.ts'
 import type { Doc, Layer } from './model.ts'
 import type { Folder } from './api/projects.ts'
@@ -96,7 +97,10 @@ export function ImportDialog({
     try {
       checkSize(file.size)
       const bytes = await file.arrayBuffer()
-      const doc = parseDocument(new Uint8Array(bytes))
+      const doc =
+        figma && /\.fig$/i.test(file.name)
+          ? await convertFig({ bytes, filename: file.name })
+          : parseDocument(new Uint8Array(bytes))
       setName(doc.name)
       setSelected(new Set(doc.pages.flatMap((p) => p.children.map((l) => l.id))))
       setCandidate({ doc, source: file, bytes, info: summary(doc) })
@@ -176,8 +180,8 @@ export function ImportDialog({
         hidden
         ref={input}
         type="file"
-        accept=".json,application/json"
-        aria-label="JSON 파일"
+        accept={figma ? '.fig,.json' : '.json,application/json'}
+        aria-label={figma ? 'Figma 또는 JSON 파일' : 'JSON 파일'}
         onChange={(e) => {
           const f = e.target.files?.[0]
           e.target.value = ''
@@ -194,13 +198,30 @@ export function ImportDialog({
             if (file && !busy) void check(file)
           }}
         >
-          <FigmaTransfer manifest={manifest} busy={busy} choose={() => input.current?.click()} />
+          <FigmaTransfer
+            manifest={manifest}
+            busy={busy}
+            choose={(json) => {
+              if (input.current) {
+                input.current.accept = json ? '.json,application/json' : '.fig'
+                input.current.click()
+              }
+            }}
+          />
         </div>
       ) : figma && candidate ? (
         <div className="checked-file">
           <CheckCircle2 aria-label="검사 통과" />
           <strong>{candidate.source.name}</strong>
-          <Button disabled={busy} onClick={() => input.current?.click()}>
+          <Button
+            disabled={busy}
+            onClick={() => {
+              if (input.current) {
+                input.current.accept = '.fig,.json'
+                input.current.click()
+              }
+            }}
+          >
             파일 변경
           </Button>
         </div>

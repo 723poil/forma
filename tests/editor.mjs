@@ -10,7 +10,13 @@ console.log(dir)
 const env = { ...process.env, PORT: '4397', FORMA_FILE: join(dir, 'test.json') }
 const server = spawn(process.execPath, ['server.ts'], { env, stdio: ['ignore', 'pipe', 'inherit'] })
 const cli = (...args) =>
-  JSON.parse(execFileSync(process.execPath, ['cli.ts', ...args], { env, encoding: 'utf8' }))
+  JSON.parse(
+    execFileSync(process.execPath, ['cli.ts', ...args], {
+      env,
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+    }),
+  )
 let browser
 try {
   await new Promise((resolve, reject) => {
@@ -83,6 +89,15 @@ try {
   const help = button('Figma 플러그인 등록')
   const dialog = page.locator('.dialog.figma')
   await dialog.screenshot({ path: join(dir, 'figma-export.png') })
+  assert.equal(await help.count(), 0)
+  const figPending = page.waitForEvent('download')
+  await button('Figma 파일 저장 (.fig)').click()
+  const fig = await figPending
+  assert.match(fig.suggestedFilename(), /\.fig$/)
+  const figPath = join(dir, 'export.fig')
+  await fig.saveAs(figPath)
+  assert(unzipSync(readFileSync(figPath))['canvas.fig'])
+  await button('플러그인용 JSON').click()
   assert.equal(await help.getAttribute('aria-expanded'), 'false')
   assert.match(await dialog.innerText(), /전체 문서/)
   await page.setViewportSize({ width: 360, height: 350 })
@@ -110,12 +125,12 @@ try {
     assert.deepEqual(Buffer.from(files[name]), readFileSync('dist/figma/' + name))
   await dialog.getByRole('radio', { name: '전체 문서' }).check()
   const design = page.waitForEvent('download')
-  await button('Figma용 JSON 저장').press('Enter')
+  await button('플러그인용 JSON 저장').press('Enter')
   const output = await design
   for (const value of ['선택 항목', '현재 페이지']) {
     await dialog.getByRole('radio', { name: value }).check()
     const pending = page.waitForEvent('download')
-    await button('Figma용 JSON 저장').click()
+    await button('플러그인용 JSON 저장').click()
     const subset = JSON.parse(readFileSync(await (await pending).path(), 'utf8'))
     assert.equal(subset.pages.length, 1)
     if (value === '선택 항목')
@@ -155,10 +170,34 @@ try {
   await page.locator('.document-menu').screenshot({ path: join(dir, 'document-menu.png') })
   await button('Figma에서 가져오기').click()
   await dialog.screenshot({ path: join(dir, 'figma-import.png') })
+  const figInput = page.getByLabel('Figma 또는 JSON 파일')
+  await figInput.setInputFiles({
+    name: 'broken.fig',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from('bad'),
+  })
+  await dialog.getByRole('alert').waitFor()
+  await figInput.setInputFiles(process.env.FORMA_FIG_TEST || figPath)
+  await dialog.getByLabel('검사 통과').waitFor()
+  await dialog.getByRole('button', { name: '현재 페이지', exact: true }).click()
+  await dialog.getByRole('button', { name: /개 추가$/ }).click()
+  await dialog.waitFor({ state: 'hidden' })
+  await save()
+  const importedFig = cli('get')
+  assert(importedFig.pages[0].children.length > original.pages[0].children.length)
+  if (process.env.FORMA_FIG_TEST) assert.match(JSON.stringify(importedFig), /"text":"Done"/)
+  await page.screenshot({ path: join(dir, 'fig-return.png') })
+  await page.keyboard.press('Control+z')
+  await save()
+  assert.deepEqual(cli('get'), original)
+  await trigger.click()
+  await button('Figma에서 가져오기').click()
+  await button('플러그인용 JSON').click()
   await help.click()
   await zip.waitFor()
   await page.keyboard.press('Escape')
   const pick = async (file) => {
+    await button('플러그인용 JSON').click()
     const picker = page.waitForEvent('filechooser')
     await button('JSON 파일 선택').click()
     await (await picker).setFiles(file)
@@ -226,8 +265,9 @@ try {
   await button('Figma로 내보내기').click()
   assert.match(await dialog.innerText(), /페이지 2개/)
   await dialog.getByRole('radio', { name: '전체 문서' }).check()
+  await button('플러그인용 JSON').click()
   const allPages = page.waitForEvent('download')
-  await button('Figma용 JSON 저장').click()
+  await button('플러그인용 JSON 저장').click()
   assert.deepEqual(JSON.parse(readFileSync(await (await allPages).path(), 'utf8')), data)
   await button('다른 형식 선택').click()
   await page.getByLabel('파일 형식').selectOption('JSON')

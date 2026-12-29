@@ -38,6 +38,7 @@ const assets: Record<string, string> = {
   'forma-figma.zip': 'application/zip',
   'index.html': 'text/html',
   'app.js': 'text/javascript',
+  'figWorker.js': 'text/javascript',
   'tileWorker.js': 'text/javascript',
   'app.css': 'text/css',
   'knot.png': 'image/png',
@@ -99,6 +100,11 @@ const server = createServer(async (req, res) => {
     )
       throw Error('프로젝트 ID만 지정하세요.')
     if (req.method === 'GET' && Object.hasOwn(assets, key)) {
+      if (key === 'figWorker.js')
+        res.setHeader(
+          'Content-Security-Policy',
+          "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'",
+        )
       res.setHeader('Content-Type', assets[key])
       res.end(readFileSync(join(publicDir, key)))
     } else if (key === 'api/changes' && req.method === 'GET') {

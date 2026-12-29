@@ -1,10 +1,11 @@
 import { Button } from '../packages/design-system/index.ts'
 import { House, Plus, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { navigate } from './ProjectDialog.tsx'
 
 type Tab = { id: string; name: string }
 const key = 'forma.openDocuments'
+const scrollKey = key + '.scrollLeft'
 function readTabs(): Tab[] {
   try {
     const data = JSON.parse(sessionStorage.getItem(key) || '[]')
@@ -44,9 +45,23 @@ export function DocumentBar({
     return opening || list.some((t) => t.id === id) ? list : [...list, { id, name }]
   })
   const active = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
+  const strip = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = strip.current!
+    try {
+      list.scrollLeft = Number(sessionStorage.getItem(scrollKey)) || 0
+    } catch {}
+    const remember = () => {
+      try {
+        sessionStorage.setItem(scrollKey, String(list.scrollLeft))
+      } catch {}
+    }
+    window.addEventListener('pagehide', remember)
+    return () => window.removeEventListener('pagehide', remember)
+  }, [])
+  useLayoutEffect(() => {
     if (!opening) saveTabs(tabs.map((t) => (t.id === id ? { id, name } : t)))
-    active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    active.current?.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [tabs, id, name, opening])
   function close(index: number) {
     const next = tabs.filter((_, i) => i !== index)
@@ -60,7 +75,7 @@ export function DocumentBar({
       <Button title="홈" onClick={home}>
         <House size={16} />
       </Button>
-      <div className="document-list">
+      <div className="document-list" ref={strip}>
         {tabs.map((tab, i) => {
           const current = tab.id === id
           const title = current ? name : tab.name
@@ -94,7 +109,9 @@ export function DocumentBar({
                     strokeLinecap="round"
                   />
                 </svg>
-                <span>{title}</span>
+                <span data-title={title}>
+                  <em>{title}</em>
+                </span>
               </Button>
               <Button aria-label={title + ' 탭 닫기'} onClick={() => close(i)}>
                 <X size={14} />

@@ -258,9 +258,30 @@ for (const round of [1, 2]) {
           const btn = (name) => page.getByRole('button', { name, exact: true })
           await page.screenshot({ path: join(profile, 'export-options.png'), scale: 'css' })
           await btn('Figma로 내보내기').click()
+          const downloadAs = async (button, path) => {
+            await app.evaluate(({ session }, path) => {
+              globalThis.exportState = ''
+              session.defaultSession.once('will-download', (_, item) => {
+                item.setSavePath(path)
+                item.once('done', (_, state) => {
+                  globalThis.exportState = state
+                })
+              })
+            }, path)
+            await btn(button).click()
+            for (let i = 0; i < 100 && !(await app.evaluate(() => globalThis.exportState)); i++)
+              await new Promise((resolve) => setTimeout(resolve, 100))
+            assert.equal(
+              await app.evaluate(() => globalThis.exportState),
+              'completed',
+              await page.locator('.dialog.figma').innerText(),
+            )
+          }
+          await downloadAs('Figma 파일 저장 (.fig)', join(profile, 'export.fig'))
+          await btn('플러그인용 JSON').click()
           const help = btn('Figma 플러그인 등록')
           assert.equal(await help.getAttribute('aria-expanded'), 'false')
-          const saveBox = await btn('Figma용 JSON 저장').boundingBox()
+          const saveBox = await btn('플러그인용 JSON 저장').boundingBox()
           await help.press('Enter')
           await page.getByText(/매니페스트에서 플러그인 가져오기/).waitFor()
           const steps = page.locator('.dialog.figma .registration li')
@@ -270,7 +291,7 @@ for (const round of [1, 2]) {
             '⇧⌘G를 누르고 경로를 붙여 넣으세요.',
           ])
           assert.doesNotMatch(await page.locator('.dialog.figma').innerText(), /ZIP|압축/i)
-          const expandedBox = await btn('Figma용 JSON 저장').boundingBox()
+          const expandedBox = await btn('플러그인용 JSON 저장').boundingBox()
           assert.equal(expandedBox.width, saveBox.width)
           assert(expandedBox.y + expandedBox.height < (await help.boundingBox()).y)
           await page.screenshot({ path: join(profile, 'figma-floating.png'), scale: 'css' })
@@ -302,19 +323,8 @@ for (const round of [1, 2]) {
           assert.equal(await app.evaluate(() => globalThis.shownManifest), manifest)
           await page.screenshot({ path: join(profile, 'figma-export.png'), scale: 'css' })
           const path = join(profile, 'export.figma.json')
-          await app.evaluate(({ session }, path) => {
-            session.defaultSession.once('will-download', (_, item) => {
-              item.setSavePath(path)
-              item.once('done', (_, state) => {
-                globalThis.exportState = state
-              })
-            })
-          }, path)
           await page.getByRole('radio', { name: '전체 문서' }).check()
-          await btn('Figma용 JSON 저장').click()
-          for (let i = 0; i < 80 && !(await app.evaluate(() => globalThis.exportState)); i++)
-            await new Promise((resolve) => setTimeout(resolve, 100))
-          assert.equal(await app.evaluate(() => globalThis.exportState), 'completed')
+          await downloadAs('플러그인용 JSON 저장', path)
           assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), cli('get'))
           await page.evaluate(() => {
             navigator.clipboard.writeText = async () => {
@@ -327,6 +337,12 @@ for (const round of [1, 2]) {
           await page.keyboard.press('Escape')
           await page.locator('.project .trigger').click()
           await btn('Figma에서 가져오기').click()
+          await page.getByLabel('Figma 또는 JSON 파일').setInputFiles(join(profile, 'export.fig'))
+          await page.getByLabel('검사 통과').waitFor()
+          await page.keyboard.press('Escape')
+          await page.locator('.project .trigger').click()
+          await btn('Figma에서 가져오기').click()
+          await btn('플러그인용 JSON').click()
           await help.click()
           await btn('Finder에서 보기').waitFor()
           await page
@@ -472,6 +488,26 @@ for (const round of [1, 2]) {
       assert.equal(await page.getByRole('button', { name: 'AI 안내 복사' }).count(), 0)
       assert.equal(await tools.count(), 0)
       await page.keyboard.press('Escape')
+      const tabBounds = () =>
+        page.locator('.document-tab').evaluateAll((tabs) =>
+          tabs.map((tab) => {
+            const { x, width } = tab.getBoundingClientRect()
+            return [x, width]
+          }),
+        )
+      const before = await tabBounds()
+      assert.equal(before.length, 2)
+      for (const id of ['workspace', project]) {
+        await page.locator('.document-tab[data-current=false] button:first-child').click()
+        await page.waitForURL((url) => url.searchParams.get('project') === id)
+        await page.locator('.project .trigger').waitFor()
+        await page.evaluate(() => document.fonts.ready.then(() => true))
+        assert.deepEqual(await tabBounds(), before)
+        await page.locator('.documents').screenshot({
+          path: join(profile, id === project ? 'tabs-return.png' : 'tabs-switch.png'),
+          scale: 'css',
+        })
+      }
     }
   } finally {
     await app.close()

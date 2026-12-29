@@ -2788,7 +2788,26 @@ fieldset .batch-list {
 .document-tab [aria-current] svg {
   color: var(--accent);
 }
+/* Reserve both title widths so selecting a tab cannot move its neighbours. */
 .document-tab span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  white-space: nowrap;
+}
+.document-tab span::before,
+.document-tab span::after {
+  content: attr(data-title);
+  grid-area: 1 / 1;
+  visibility: hidden;
+  font-weight: var(--weight-regular);
+}
+.document-tab span::after {
+  font-weight: var(--weight-bold);
+}
+.document-tab em {
+  grid-area: 1 / 1;
+  font-style: normal;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

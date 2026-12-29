@@ -344,6 +344,18 @@ try {
   assert.equal(await opacity(), '1')
   const titles = page.locator('.document-tab span')
   const order = await titles.allTextContents()
+  const tabPositions = () => page.locator('.document-tab').evaluateAll((tabs) =>
+    tabs.map((tab) => {
+      const { x, width } = tab.getBoundingClientRect()
+      return [x, width]
+    }),
+  )
+  await page.setViewportSize({ width: 420, height: 740 })
+  await other.evaluate((el) => el.parentElement.scrollIntoView({ inline: 'center' }))
+  const positions = await tabPositions()
+  assert(await page.locator('.document-list').evaluate((el) => el.scrollLeft > 0))
+  const stripShot = (name) => page.locator('.documents').screenshot({ path: join(dir, name + '.png') })
+  await stripShot('tabs-before')
   const pending = Promise.withResolvers()
   await page.route(
     '**/api/document*',
@@ -359,10 +371,15 @@ try {
     assert.deepEqual(await titles.allTextContents(), order)
     assert.equal(await page.locator('.document-tab[data-current=true]').innerText(), '여름 시안')
     await snap('opening-tabs')
+    await stripShot('tabs-loading')
+    assert.deepEqual(await tabPositions(), positions)
   } finally {
     pending.resolve()
   }
   assert.equal(await switched, a)
+  await stripShot('tabs-after')
+  assert.deepEqual(await tabPositions(), positions)
+  await page.setViewportSize({ width: 1440, height: 900 })
   assert.equal(await change(() => other.click()), b)
   await page.locator('.documents [title="새 문서 만들기"]').click()
   await field('문서 이름').fill('탭 확인')
@@ -387,7 +404,8 @@ try {
   await front(button('Figma에서 가져오기'))
   await snap('figma-home')
   await button('Figma에서 가져오기').click()
-  await field('JSON 파일').setInputFiles({
+  await button('플러그인용 JSON').click()
+  await field('Figma 또는 JSON 파일').setInputFiles({
     name: '여행.json',
     mimeType: 'application/json',
     buffer: Buffer.from(

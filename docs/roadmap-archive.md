@@ -38,6 +38,7 @@
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](pdd/library.md#f35) | F34 | 완료 |
 | F36 | [자동 전환, 아이콘 슬롯, 트리 등록과 병합](pdd/library.md#f36) | F35 | 완료 |
 | F37 | [원본 자동 반영과 프로젝트 동기화](pdd/library.md#f37) | F36 | 완료 |
+| F41 | [Figma 파일 가져오기와 내보내기](pdd/delivery.md#f41) | F20, F22, F23 | 완료 |
 
 ## 보류한 작업
 
