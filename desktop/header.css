@@ -16,7 +16,7 @@
 .app > .documents .document-list,
 .app > .documents button,
 .projects.home > h2 button,
-.app > header button {
+.app header button {
   app-region: no-drag;
 }
 

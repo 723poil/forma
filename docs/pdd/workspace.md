@@ -476,3 +476,5 @@ macOS에서 창 버튼을 피하려고 로고 왼쪽에 80px을 더해 Forma의 
 2026-12-29, macOS, Node.js 24.24.0, Chrome 159. `node tests/projects.mjs`에서 폭 420px로 탭 목록을 스크롤한 뒤 다른 문서를 클릭했다. 대기 중과 응답 후에 같은 탭 바 요소를 확인했고 탭별 왼쪽 좌표와 폭이 유지됐다. [대기 중](evidence/workspace/tabs-kept-loading.png)과 [완료 후](evidence/workspace/tabs-kept-ready.png) 캡처가 바이트 단위로 같았다. 전환 후 사각형 너비를 197로 저장해 다른 파일의 레이어가 그대로인지 확인했다. 문서 조회에 500 응답을 주고 이전 탭으로 돌아온 뒤 다시 전환했다. 설치 앱에서는 재검증하지 않았다.
 
 `npm run build`, `npm test` 204개, `npm run test:ui`, `npm run test:proof` 통과.
+
+설치 앱 검사에서 폭 760px일 때 상단 버튼 6개에 창 드래그 제외 규칙이 적용되지 않았다. 편집기 분리 후에도 폭 760px, 1061px, 1440px에서 버튼 중심을 클릭할 수 있어야 하고 빈 탭 영역은 창 드래그에 사용한다.
