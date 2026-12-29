@@ -1,3 +1,4 @@
+import { projectURL } from './ProjectDialog.tsx'
 import { AuditPanel } from './AuditPanel.tsx'
 import { appendDesign } from './figmaScope.ts'
 import { FigmaTransfer, FigmaMark } from './FigmaExport.tsx'
@@ -72,7 +73,7 @@ import { absolute, entries, make, type Doc, type Layer, type Page } from './mode
 import { textLayout } from './text.ts'
 import { Preview } from './Preview.tsx'
 import { HistoryDialog } from './HistoryDialog.tsx'
-import { DocumentBar, OpeningTabs, PageDivider, PanelGrip } from './DocumentBar.tsx'
+import { DocumentBar, openingTab, PageDivider, PanelGrip } from './DocumentBar.tsx'
 import { ProjectDialog, rememberProject } from './ProjectDialog.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { arrange } from './guides.ts'
@@ -149,7 +150,8 @@ function ExportField({ label, ...props }: React.ComponentProps<typeof Select> & 
   )
 }
 
-function App({ initial }: { initial: State }) {
+type Controls = { name: string; disabled: boolean; home: () => void; create: () => void }
+function Editor({ initial, publish }: { initial: State; publish: (value: Controls) => void }) {
   const [pid, setPage] = useState(initial.doc.pages[0].id)
   const [id, selectOne] = useState(initial.doc.pages[0].children[0]?.id || '')
   const [extra, setExtra] = useState<string[]>([])
@@ -1068,9 +1070,18 @@ function App({ initial }: { initial: State }) {
     : sel?.hidden
       ? page.name
       : l?.name || page.name
+  const disabled = !!modal || popup || !!drawer || saving || !!error
+  useLayoutEffect(() => {
+    publish({
+      name: doc.name,
+      disabled,
+      home: () => open('projects'),
+      create: () => open('projects', 'new'),
+    })
+  }, [doc.name, disabled, publish])
   return (
     <div
-      className="app"
+      style={{ display: 'contents' }}
       onKeyDownCapture={(e) => {
         if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) {
           // A composing Enter must not also insert a newline or submit a form.
@@ -1084,13 +1095,6 @@ function App({ initial }: { initial: State }) {
     >
       {theme && <style>{theme}</style>}
       {popup && <div className="menu-shield" onClick={() => setMenu('')} />}
-      <DocumentBar
-        id={initial.copy ? 'copy:' + initial.copy : initial.project}
-        name={doc.name}
-        disabled={!!modal || popup || !!drawer || saving || !!error}
-        home={() => open('projects')}
-        create={() => open('projects', 'new')}
-      />
       <header className={left ? 'split-header' : undefined} inert={!!modal || popup || !!drawer}>
         <div className="brand">
           <svg viewBox="192 202 646 646" width="30" height="30" fill="currentColor">
@@ -2057,57 +2061,110 @@ if (!safeTheme) {
 }
 const editorOpening = !new URLSearchParams(location.search).has('start')
 const root = createRoot(document.getElementById('root')!)
-if (editorOpening) {
-  root.render(
-    <div className="app">
-      <OpeningTabs />
-      <div className="opening editor-opening" role="status">
-        <div className="opening-layers" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-        <div className="opening-center">
-          <div className="brand" aria-hidden="true">
-            <svg viewBox="192 202 646 646" height="30" fill="currentColor">
-              <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-12 7z" />
-            </svg>
-            Forma
-          </div>
-          <div className="opening-track" aria-hidden="true" />
-          <span>문서 여는 중…</span>
-        </div>
-        <div className="opening-fields" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
+function OpeningEditor() {
+  return (
+    <div className="opening editor-opening" role="status">
+      <div className="opening-layers" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
       </div>
-    </div>,
+      <div className="opening-center">
+        <div className="brand" aria-hidden="true">
+          <svg viewBox="192 202 646 646" height="30" fill="currentColor">
+            <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-12 7z" />
+          </svg>
+          Forma
+        </div>
+        <div className="opening-track" aria-hidden="true" />
+        <span>문서 여는 중…</span>
+      </div>
+      <div className="opening-fields" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+    </div>
   )
 }
-const openingDocument = documents.open()
+
 const fontsReady = restoreFonts().catch(() => undefined)
-if (editorOpening) startOverview()
-openingDocument
-  .then(async (r) => {
-    const revision = r.headers.get('X-Forma-Revision')
-    if (editorOpening && revision) prefetchPreview(revision)
-    const data = await r.json()
-    if (!r.ok)
-      return root.render(
-        <ImportDialog
-          projects={() => root.render(<ProjectDialog close={() => location.reload()} />)}
-          failure={data.error}
-          filename={data.filename}
-          revision={data.revision}
-        />,
-      )
-    rememberPages(data.doc.pages, data.revision)
-    await fontsReady
-    root.render(<App initial={data} />)
-  })
-  .catch((e) => root.render(<p>로컬 디자인 문서를 열 수 없습니다. {e.message}</p>))
+async function loadDocument(startup: boolean): Promise<State | undefined> {
+  const response = await documents.open()
+  const revision = response.headers.get('X-Forma-Revision')
+  if (revision && (!startup || editorOpening)) prefetchPreview(revision)
+  const data = await response.json()
+  if (!response.ok) {
+    if (!startup) throw Error(data.error || '문서를 열 수 없습니다.')
+    root.render(
+      <ImportDialog
+        projects={() => root.render(<ProjectDialog close={() => location.reload()} />)}
+        failure={data.error}
+        filename={data.filename}
+        revision={data.revision}
+      />,
+    )
+    return
+  }
+  rememberPages(data.doc.pages, data.revision)
+  await fontsReady
+  return data
+}
+
+function App({ initial }: { initial?: State }) {
+  const [file, setFile] = useState(initial)
+  const [target, setTarget] = useState<ReturnType<typeof openingTab>>()
+  const [controls, publish] = useState<Controls>()
+  const [failure, fail] = useState('')
+  const tab = target ?? firstTab
+  useEffect(() => {
+    if (file) return
+    // The previous editor has unsubscribed before the request scope changes.
+    if (target) history.replaceState(null, '', projectURL(target.id))
+    loadDocument(!target)
+      .then(setFile)
+      .catch((e) => fail(e.message))
+  }, [file, target])
+  function navigate(next: typeof tab) {
+    publish(undefined)
+    fail('')
+    setFile(undefined)
+    setTarget(next)
+  }
+  return (
+    <div className="app">
+      <DocumentBar
+        id={file ? (file.copy ? 'copy:' + file.copy : file.project) : tab.id}
+        name={controls?.name ?? file?.doc.name ?? tab.name}
+        disabled={controls?.disabled ?? !failure}
+        home={controls?.home}
+        create={controls?.create}
+        navigate={navigate}
+      />
+      {file ? (
+        <Editor initial={file} publish={publish} />
+      ) : failure ? (
+        <div role="alert">
+          {failure} <Button onClick={() => location.reload()}>파일 다시 열기</Button>
+        </div>
+      ) : (
+        <OpeningEditor />
+      )}
+    </div>
+  )
+}
+
+const firstTab = openingTab()
+if (editorOpening) {
+  startOverview()
+  root.render(<App />)
+} else {
+  loadDocument(true)
+    .then((initial) => {
+      if (initial) root.render(<App initial={initial} />)
+    })
+    .catch((e) => root.render(<p>로컬 디자인 문서를 열 수 없습니다. {e.message}</p>))
+}

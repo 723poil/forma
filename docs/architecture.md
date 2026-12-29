@@ -8,6 +8,8 @@
 
 ## 편집 경로
 
+[문서 탭](adr/0047-document-tabs.md)은 App에 남는다. 다른 탭을 누르면 기존 편집기의 파일 구독을 닫고 선택한 문서의 편집기를 연다.
+
 ```text
 브라우저 → app.tsx → storage.ts → ops.ts → 전체 문서 PUT → server.ts → application/design.ts
 터미널 또는 Codex → cli.ts → application/access.ts → application/design.ts → ops.ts

@@ -34,11 +34,12 @@ export function rememberProject(state: State) {
   }
 }
 export function navigate(id: string) {
-  location.assign(
-    id.startsWith('copy:')
-      ? '?copy=' + encodeURIComponent(id.slice(5))
-      : '?project=' + encodeURIComponent(id),
-  )
+  location.assign(projectURL(id))
+}
+export function projectURL(id: string) {
+  return id.startsWith('copy:')
+    ? '?copy=' + encodeURIComponent(id.slice(5))
+    : '?project=' + encodeURIComponent(id)
 }
 
 function ImagePicker({ id, busy, select }: { id: string; busy: boolean; select: (file: File) => void }) {

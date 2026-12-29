@@ -88,6 +88,8 @@ export function useViewport(
 export function useCanvasView({ store, main, id, page, file, memory, latest }: Viewport) {
   const view = useView(store)
   const ready = useRef(false)
+  const flush = useRef<() => void>(() => {})
+  useLayoutEffect(() => () => flush.current(), [])
   useLayoutEffect(() => {
     if (!ready.current) {
       ready.current = true
@@ -105,6 +107,7 @@ export function useCanvasView({ store, main, id, page, file, memory, latest }: V
         /* Keep the in-memory copy. */
       }
     }
+    flush.current = save
     const timer = window.setTimeout(save, 120)
     window.addEventListener('pagehide', save)
     return () => {

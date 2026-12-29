@@ -468,3 +468,11 @@ macOS에서 창 버튼을 피하려고 로고 왼쪽에 80px을 더해 Forma의 
 2026-12-29, macOS arm64, Chrome 159, Node.js 24.24.0. `node tests/loading.mjs`에서 Pretendard와 문서 응답을 보류하고 브라우저가 글꼴을 기다리기 전에 화면을 캡처했다. 두 제목 영역에서 빨강 채널 값이 160 미만인 픽셀이 각각 0개였다. 탭 제목에 시스템 글꼴을 적용한 뒤 [디자인과 견본](evidence/workspace/tabs-pending.png)에서 각각 82개와 125개로 늘었다. 응답 전후 두 제목의 좌표와 크기가 같았다.
 
 0.10.2에서 `npm run build`, `npm test` 204개, `npm run test:ui`, `npm run test:proof`, `npm run desktop`, `npm run test:desktop`을 통과했다. [설치 앱 탭 전환](evidence/workspace/tabs-0102.png)에서 두 제목과 선택 표시를 확인했다. 기존 Cask가 설치된 Mac이라 새 설치와 업그레이드는 검사하지 않았다.
+
+#### 문서 탭 유지
+
+기존에는 옆 탭을 누르면 브라우저가 페이지 전체를 다시 열어 탭 바까지 사라졌다. 문서 응답을 늦추고 두 탭을 왕복한다. 대기 중과 전환 후에도 같은 탭 요소, 순서, 가로 위치를 유지한다. 전환 후 편집은 선택한 파일에만 저장한다. 저장 중이거나 저장 오류가 있으면 전환을 막고, 열기에 실패해도 다른 탭으로 돌아갈 수 있어야 한다.
+
+2026-12-29, macOS, Node.js 24.24.0, Chrome 159. `node tests/projects.mjs`에서 폭 420px로 탭 목록을 스크롤한 뒤 다른 문서를 클릭했다. 대기 중과 응답 후에 같은 탭 바 요소를 확인했고 탭별 왼쪽 좌표와 폭이 유지됐다. [대기 중](evidence/workspace/tabs-kept-loading.png)과 [완료 후](evidence/workspace/tabs-kept-ready.png) 캡처가 바이트 단위로 같았다. 전환 후 사각형 너비를 197로 저장해 다른 파일의 레이어가 그대로인지 확인했다. 문서 조회에 500 응답을 주고 이전 탭으로 돌아온 뒤 다시 전환했다. 설치 앱에서는 재검증하지 않았다.
+
+`npm run build`, `npm test` 204개, `npm run test:ui`, `npm run test:proof` 통과.

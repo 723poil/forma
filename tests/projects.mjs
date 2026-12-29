@@ -163,6 +163,7 @@ try {
   await save(async () => {
     await width.press('Enter')
     await page.locator('.project .trigger').click()
+    assert(await page.locator('.documents').evaluate(el => el.inert))
     assert(await button('프로젝트 열기').isDisabled())
     assert(await button('Figma에서 가져오기').isDisabled())
     await page.keyboard.press('Escape')
@@ -365,11 +366,14 @@ try {
     },
     { times: 1 },
   )
+  const bar = await page.locator('.documents').elementHandle()
+  const sameBar = () => bar.evaluate((el) => el === document.querySelector('.documents'))
   const switched = change(() => other.click())
   try {
     await page.locator('.editor-opening').waitFor()
     assert.deepEqual(await titles.allTextContents(), order)
     assert.equal(await page.locator('.document-tab[data-current=true]').innerText(), '여름 시안')
+    assert(await sameBar())
     await snap('opening-tabs')
     await stripShot('tabs-loading')
     assert.deepEqual(await tabPositions(), positions)
@@ -377,10 +381,25 @@ try {
     pending.resolve()
   }
   assert.equal(await switched, a)
+  assert(await sameBar())
   await stripShot('tabs-after')
+  assert.deepEqual(readFileSync(join(dir, 'tabs-loading.png')), readFileSync(join(dir, 'tabs-after.png')))
   assert.deepEqual(await tabPositions(), positions)
   await page.setViewportSize({ width: 1440, height: 900 })
+  const previousB = get(b)
+  await width.fill('197')
+  await save(() => width.press('Enter'))
+  assert.equal(get(a)[0].w, 197)
+  assert.deepEqual(get(b), previousB)
+  await save(() => title('실행 취소').click())
+  await page.route('**/api/document?project=' + b, route =>
+    route.fulfill({ status: 500, json: { error: '탭 열기 실패' } }), { times: 1 })
+  await other.click()
+  await page.getByText('탭 열기 실패').waitFor()
+  assert(await sameBar())
+  assert.equal(await change(() => other.click()), a)
   assert.equal(await change(() => other.click()), b)
+  assert(await sameBar())
   await page.locator('.documents [title="새 문서 만들기"]').click()
   await field('문서 이름').fill('탭 확인')
   const added = await change(() => field('문서 이름').press('Enter'))

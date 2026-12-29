@@ -16,10 +16,12 @@ export type State = {
   hasWorkspace?: boolean
   copy?: string
 }
-const params = new URLSearchParams(location.search)
-const scope = new URLSearchParams()
-for (const key of ['project', 'copy']) for (const value of params.getAll(key)) scope.append(key, value)
-const endpoint = (action: string) => '/api/' + action + (scope.size ? '?' + scope : '')
+function endpoint(action: string) {
+  const params = new URLSearchParams(location.search)
+  const scope = new URLSearchParams()
+  for (const key of ['project', 'copy']) for (const value of params.getAll(key)) scope.append(key, value)
+  return '/api/' + action + (scope.size ? '?' + scope : '')
+}
 function request(action: string, init?: RequestInit) {
   return fetch(endpoint(action), init)
 }

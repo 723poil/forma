@@ -1,7 +1,6 @@
 import { Button } from '../packages/design-system/index.ts'
 import { House, Plus, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { navigate } from './ProjectDialog.tsx'
 
 type Tab = { id: string; name: string }
 const key = 'forma.openDocuments'
@@ -20,21 +19,23 @@ function saveTabs(tabs: Tab[]) {
   } catch {}
 }
 
-export function OpeningTabs() {
+export function openingTab() {
   const params = new URLSearchParams(location.search)
   const copy = params.get('copy')
   const id = copy ? 'copy:' + copy : params.get('project') || 'workspace'
   const tab = readTabs().find((item) => item.id === id)
-  return <DocumentBar id={id} name={tab?.name ?? ''} disabled />
+  return tab ?? { id, name: '' }
 }
 
 export function DocumentBar({
   id,
   name,
   disabled,
+  navigate,
   home,
   create,
 }: Tab & {
+  navigate: (tab: Tab) => void
   disabled: boolean
   home?: () => void
   create?: () => void
@@ -60,19 +61,26 @@ export function DocumentBar({
     return () => window.removeEventListener('pagehide', remember)
   }, [])
   useLayoutEffect(() => {
-    if (!opening) saveTabs(tabs.map((t) => (t.id === id ? { id, name } : t)))
+    if (!opening) {
+      const current = tabs.find((t) => t.id === id)
+      if (!current) setTabs([...tabs, { id, name }])
+      else if (current.name !== name) setTabs(tabs.map((t) => (t.id === id ? { id, name } : t)))
+      else saveTabs(tabs)
+    }
     active.current?.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [tabs, id, name, opening])
   function close(index: number) {
     const next = tabs.filter((_, i) => i !== index)
     if (tabs[index].id !== id) return setTabs(next)
     saveTabs(next)
-    if (next.length) navigate(next[Math.min(index, next.length - 1)].id)
-    else home?.()
+    if (next.length) {
+      setTabs(next)
+      navigate(next[Math.min(index, next.length - 1)])
+    } else home?.()
   }
   return (
     <nav className="documents" aria-label="열린 문서" inert={disabled}>
-      <Button title="홈" onClick={home}>
+      <Button title="홈" disabled={!home && !disabled} onClick={home}>
         <House size={16} />
       </Button>
       <div className="document-list" ref={strip}>
@@ -86,7 +94,7 @@ export function DocumentBar({
                 aria-current={current ? 'page' : undefined}
                 ref={current ? active : null}
                 onClick={() => {
-                  if (!current) navigate(tab.id)
+                  if (!current) navigate(tab)
                 }}
               >
                 <svg
@@ -120,7 +128,7 @@ export function DocumentBar({
           )
         })}
       </div>
-      <Button title="새 문서 만들기" onClick={create}>
+      <Button title="새 문서 만들기" disabled={!create && !disabled} onClick={create}>
         <Plus size={16} />
       </Button>
     </nav>
