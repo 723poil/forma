@@ -50,30 +50,8 @@
   font-size: 22px;
   font-weight: 800;
 }
-.home-brand i {
-  display: block;
+.home-brand svg {
   flex: none;
-  background: var(--accent);
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  position: relative;
-}
-.home-brand i:before,
-.home-brand i:after {
-  content: '';
-  position: absolute;
-  background: var(--panel);
-  left: 8px;
-  top: 7px;
-  width: 15px;
-  height: 4px;
-  border-radius: 3px;
-}
-.home-brand i:after {
-  top: 14px;
-  width: 11px;
-  box-shadow: -2px 5px 0 -1px var(--panel);
 }
 .file-home nav button,
 .file-popup button {

@@ -454,3 +454,17 @@ macOS에서 창 버튼을 피하려고 로고 왼쪽에 80px을 더해 Forma의 
 새 설치와 디자인 원본 연결 후 재실행에서 Forma Studio가 자동으로 생기지 않아야 한다. 기존 작업은 예제와 이름이 같더라도 자동으로 지우지 않는다. 별도 작업 파일이 없는 상태에서는 프로젝트 홈을 닫으면 Forma 디자인이 보인다.
 
 2026-12-29, macOS arm64, Electron 45.8.1, Chrome 159, Node.js 24.24.0. desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never`, `npm test`, `node design-source.test.mjs`를 실행했다. [960px 홈](evidence/workspace/home-brand.png)과 1160px 홈에서 로고 높이는 30px이고 가로 넘침이 없었다. 임시 프로필에서 기존 예제를 클릭으로 휴지통으로 보낸 뒤 Enter로 복원했다. 새 프로필은 원본 연결과 재시작 후에도 workspace.json이 없었다. 루트의 `npm run build`, `npm test` 203개, `npm run test:ui`, `npm run test:proof`를 통과했다. 전체 브라우저 검사는 마지막 한글 굵기 보정 전에 실행했다. 설치된 앱은 교체하지 않았다.
+
+#### Forma 로고 통일 시안
+
+프로젝트 홈에서 편집기와 앱 정보로 이동하면 둥근 막대와 세 조각 로고가 번갈아 보였다. 앱 아이콘의 사선 띠와 삼각형을 같은 비율로 표시한다. 기존 글자와 버튼 위치를 유지하고 저장 충돌 시 원본을 덮어쓰지 않는다.
+
+2026-12-29, macOS, Node.js 24.24.0. `FORMA_PROJECT=forma node cli.ts validate` 통과. 원본의 로고 6곳에서 같은 경로를 확인했다. `FORMA_PROJECT=forma node cli.ts export /tmp/forma-home.svg --id project-screen` 결과를 Chrome에서 3배로 [캡처](evidence/workspace/forma-mark.png)했다. 0.10.2에서 홈, 편집기, 시작 화면, 앱 정보와 브라우저 탭에 앱 아이콘 경로를 적용했다. [설치 파일의 홈](evidence/workspace/brand-0102.png)에서 로고와 이름이 한 줄로 보였다.
+
+#### 문서 전환 직후 제목 표시
+
+탭 전환 중 아이콘과 닫기 버튼 사이가 비었다. 기존 검사는 제목 문자열과 글꼴 로드 후 좌표만 확인했다. 문서와 글꼴 응답을 함께 늦춰도 선택한 탭과 옆 탭에 글자가 그려져야 한다. 응답 전후에 제목 폭, 탭 순서와 스크롤 위치를 유지한다.
+
+2026-12-29, macOS arm64, Chrome 159, Node.js 24.24.0. `node tests/loading.mjs`에서 Pretendard와 문서 응답을 보류하고 브라우저가 글꼴을 기다리기 전에 화면을 캡처했다. 두 제목 영역에서 빨강 채널 값이 160 미만인 픽셀이 각각 0개였다. 탭 제목에 시스템 글꼴을 적용한 뒤 [디자인과 견본](evidence/workspace/tabs-pending.png)에서 각각 82개와 125개로 늘었다. 응답 전후 두 제목의 좌표와 크기가 같았다.
+
+0.10.2에서 `npm run build`, `npm test` 204개, `npm run test:ui`, `npm run test:proof`, `npm run desktop`, `npm run test:desktop`을 통과했다. [설치 앱 탭 전환](evidence/workspace/tabs-0102.png)에서 두 제목과 선택 표시를 확인했다. 기존 Cask가 설치된 Mac이라 새 설치와 업그레이드는 검사하지 않았다.

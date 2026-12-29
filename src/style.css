@@ -2790,6 +2790,7 @@ fieldset .batch-list {
 }
 /* Reserve both title widths so selecting a tab cannot move its neighbours. */
 .document-tab span {
+  font-family: system-ui, sans-serif;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;

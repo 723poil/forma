@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -68,14 +68,57 @@ try {
   ])
   await page.evaluate((value) => sessionStorage.setItem('forma.openDocuments', value), tabs)
   const open = await hold('document')
+  const font = Promise.withResolvers()
+  await page.route('**/pretendard.woff2', async (route) => {
+    await font.promise
+    await route.continue()
+  })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto(origin)
+  await page.goto(origin, { waitUntil: 'domcontentloaded' })
   await page.locator('.editor-opening .opening-fields').waitFor()
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
   assert.deepEqual(await page.locator('.document-tab span').allTextContents(), ['디자인', '견본'])
   assert.equal(await page.locator('.documents [aria-current]').innerText(), '견본')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('forma.openDocuments')), tabs)
+  // Playwright screenshots normally wait for fonts, hiding blank text during navigation.
+  const cdp = await page.context().newCDPSession(page)
+  const labels = page.locator('.document-tab em')
+  const boxes = () =>
+    labels.evaluateAll((els) =>
+      els.map((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect()
+        return { x, y, width, height }
+      }),
+    )
+  const before = await boxes()
+  const { data } = await cdp.send('Page.captureScreenshot', {
+    clip: { x: 0, y: 0, width: 420, height: 34, scale: 1 },
+  })
+  font.resolve()
+  writeFileSync(join(dir, 'tabs-pending.png'), Buffer.from(data, 'base64'))
+  const ink = await page.evaluate(
+    async ({ data, before }) => {
+      const image = new Image()
+      image.src = 'data:image/png;base64,' + data
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(image, 0, 0)
+      return before.map(
+        ({ x, y, width, height }) =>
+          ctx.getImageData(x, y, width, height).data.filter((v, i) => i % 4 === 0 && v < 160).length,
+      )
+    },
+    { data, before },
+  )
+  console.log(ink, before)
+  assert(
+    ink.every((count) => count > 10),
+    'tab ink pixels: ' + ink,
+  )
   await snap('editor')
+  assert.deepEqual(await boxes(), before)
   open()
   const row = (name) => page.getByRole('button', { name: '페이지 열기 ' + name })
   const current = (name) =>

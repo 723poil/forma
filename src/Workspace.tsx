@@ -275,7 +275,10 @@ export function Workspace({
     <div className="file-home">
       <nav aria-label="작업 공간">
         <div className="home-brand">
-          <i />
+          <svg aria-hidden="true" width="30" height="30" viewBox="100 100 824 824">
+            <rect x="100" y="100" width="824" height="824" rx="184" fill="var(--accent)" />
+            <path fill="#fff8f6" d="M315 287H813L716 433H218Z M387 496H686L387 768Z" />
+          </svg>
           Forma
         </div>
         <Button aria-pressed={view === 'all'} onClick={() => choose('all')}>

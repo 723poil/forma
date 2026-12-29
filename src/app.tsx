@@ -1093,7 +1093,7 @@ function App({ initial }: { initial: State }) {
       />
       <header className={left ? 'split-header' : undefined} inert={!!modal || popup || !!drawer}>
         <div className="brand">
-          <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
+          <svg viewBox="192 202 646 646" width="30" height="30" fill="currentColor">
             <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-12 7z" />
           </svg>
           Forma
@@ -2071,7 +2071,7 @@ if (editorOpening) {
         </div>
         <div className="opening-center">
           <div className="brand" aria-hidden="true">
-            <svg viewBox="0 0 32 32" height="30" fill="currentColor">
+            <svg viewBox="192 202 646 646" height="30" fill="currentColor">
               <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-12 7z" />
             </svg>
             Forma
