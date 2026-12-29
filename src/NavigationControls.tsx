@@ -23,13 +23,11 @@ export function focusPanel(side: Side) {
 
 export function Panel({
   side,
-  collapsed,
   drawer,
   close,
   children,
 }: {
   side: Side
-  collapsed?: boolean
   drawer: Side | ''
   close: () => void
   children: ReactNode
@@ -38,7 +36,7 @@ export function Panel({
   const label = side === 'left' ? '레이어' : '속성'
   return (
     <div
-      className={active ? 'drawer ' + side + '-drawer' : collapsed ? 'panel-hidden' : 'panel-host'}
+      className={active ? 'drawer ' + side + '-drawer' : 'panel-host'}
       inert={!!drawer && !active}
       role={active ? 'dialog' : undefined}
       aria-modal={active || undefined}

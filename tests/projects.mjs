@@ -275,6 +275,7 @@ try {
   await snap('opened')
   await menu()
   assert.deepEqual(await recent(), [c, 'workspace', a, b])
+  await snap('home')
   writeFileSync(env.FORMA_FILE, '{"version":1')
   await page.goto(origin)
   await button('프로젝트 열기').click()
@@ -282,6 +283,82 @@ try {
   assert.equal(await change(() => row(b).click()), b)
   assert.equal(get(b)[0].w, 233)
   assert.equal(readFileSync(env.FORMA_FILE, 'utf8'), '{"version":1')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const grip = page.locator('.panel-grip')
+  const panelWidth = () => page.locator('.left').evaluate((el) => el.offsetWidth)
+  const before = await panelWidth()
+  await front(grip)
+  await page.mouse.down()
+  await page.mouse.move(before + 80, 350, { steps: 6 })
+  await page.mouse.up()
+  assert(Math.abs((await panelWidth()) - before - 80) < 2)
+  await grip.press('ArrowRight')
+  const resized = await panelWidth()
+  assert(Math.abs(resized - before - 96) < 2)
+  await page.locator('.board').hover()
+  await grip.blur()
+  const tabStyle = await page.locator('.document-tab').evaluateAll((tabs) =>
+    tabs.map((tab) => {
+      const button = tab.querySelector('button')
+      const style = getComputedStyle(tab)
+      return {
+        current: button.hasAttribute('aria-current'),
+        weight: Number(getComputedStyle(button).fontWeight),
+        background: style.backgroundColor,
+        shadow: style.boxShadow,
+      }
+    }),
+  )
+  const selected = tabStyle.find((tab) => tab.current)
+  const inactive = tabStyle.find((tab) => !tab.current)
+  assert(selected.weight > inactive.weight)
+  assert.equal(selected.background, inactive.background)
+  assert.equal(selected.shadow, 'none')
+  const boardBox = await page.locator('.board').boundingBox()
+  const tabsBox = await page.locator('.documents').boundingBox()
+  assert.equal(boardBox.y, tabsBox.y + tabsBox.height)
+  assert((await page.locator('.zoom').boundingBox()).y >= boardBox.y + 60)
+  assert.equal(await page.locator('.toolbar .history-action').count(), 2)
+  assert.equal(await page.locator('.pages [title="명령 검색"]').count(), 1)
+  assert.equal(await page.locator('header [title="속성 패널"]').count(), 0)
+  await snap('tabs')
+  await page.screenshot({
+    path: join(dir, 'editor-header.png'),
+    clip: { x: 0, y: 0, width: 1440, height: 94 },
+  })
+  const other = page.locator('.document-tab[data-current=false] [title="여름 시안"]')
+  await page.screenshot({
+    path: join(dir, 'tab-strip.png'),
+    clip: { x: 0, y: 0, width: 610, height: 34 },
+  })
+  const closeOther = other.locator('..').locator('button:last-child')
+  const opacity = () => closeOther.evaluate((el) => getComputedStyle(el).opacity)
+  assert.equal(await opacity(), '0')
+  await other.focus()
+  await page.keyboard.press('Tab')
+  assert(await closeOther.evaluate((el) => document.activeElement === el))
+  assert.equal(await opacity(), '1')
+  assert.equal(await change(() => other.click()), a)
+  assert.equal(await change(() => other.click()), b)
+  await page.locator('.documents [title="새 문서 만들기"]').click()
+  await field('문서 이름').fill('탭 확인')
+  const added = await change(() => field('문서 이름').press('Enter'))
+  assert.equal(await panelWidth(), resized)
+  const activeTab = page.locator('.document-tab[data-current=true]')
+  assert.equal(await activeTab.innerText(), '탭 확인')
+  await change(() => activeTab.getByLabel('탭 확인 탭 닫기').click())
+  assert.deepEqual(get(added), [])
+  assert.equal(await page.locator('.documents [title="탭 확인"]').count(), 0)
+  await grip.dblclick()
+  assert.equal(await panelWidth(), before)
+  await page.locator('.documents [title="홈"]').click()
+  await button('새 문서').waitFor()
+  const home = page.locator('.projects.home')
+  assert.deepEqual(await home.boundingBox(), { x: 0, y: 0, width: 1440, height: 900 })
+  const viewBeforeClose = await transform()
+  await page.keyboard.press('Escape')
+  await home.waitFor({ state: 'hidden' })
+  assert.equal(await transform(), viewBeforeClose)
   assert.deepEqual(errors, [])
   console.log('F10 passed', rect.w, zoomA, list().length)
 } catch (e) {

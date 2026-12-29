@@ -36,7 +36,7 @@ async function start() {
     backgroundColor: '#f7f6f5',
     title: 'Forma',
     titleBarStyle: 'hidden',
-    trafficLightPosition: { x: 18, y: 21 },
+    trafficLightPosition: { x: 18, y: 10 },
     webPreferences: {
       preload: join(import.meta.dirname, 'updater/notice.cjs'),
       sandbox: true,

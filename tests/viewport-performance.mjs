@@ -74,6 +74,14 @@ try {
         )
       }
       wheel(Math.log(matrix.a) / 0.012, true)
+      let previewFrames = 0
+      if (overview) {
+        for (let j = 0; j < 12; j++) {
+          wheel(j < 6 ? 12 : -12)
+          await frame()
+          if (sheet.querySelector('.overview canvas')) previewFrames++
+        }
+      }
       await new Promise((r) => setTimeout(r, 500))
       const zoom = count()
       const scale = new DOMMatrix(getComputedStyle(sheet).transform).a
@@ -86,12 +94,22 @@ try {
         t = next
       }
       const sorted = times.slice(2).sort((a, b) => a - b)
-      return { fit, overview, zoom, scale, median: sorted[30], p95: sorted[56], max: sorted[59] }
+      return {
+        fit,
+        overview,
+        previewFrames,
+        zoom,
+        scale,
+        median: sorted[30],
+        p95: sorted[56],
+        max: sorted[59],
+      }
     })
     assert(Math.abs(result.scale - 1) < 0.001)
     if (!process.argv[2]) {
       assert.equal(result.overview, true)
       assert.equal(result.fit, 0)
+      assert.equal(result.previewFrames, 12)
       assert(result.zoom > 1 && result.zoom < 300)
     }
     console.log(i + 1, JSON.stringify(result))

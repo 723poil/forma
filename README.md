@@ -4,6 +4,8 @@ Forma는 웹과 앱 시안을 만드는 개인용 디자인 편집기입니다. 
 
 [사용법과 단축키](docs/usage.md) | [개발 계획](docs/roadmap.md) | [새 세션 작업 지침](AGENTS.md) | [개발 문서](#개발-문서)
 
+왼쪽 위 홈에서 프로젝트를 열고 상단 탭으로 문서를 전환하세요. 왼쪽 패널의 바깥 경계로 너비를, 페이지와 레이어 사이 경계로 각 목록의 높이를 조절할 수 있습니다. [문서 탭과 패널 사용법](docs/usage.md#문서-탭과-패널)
+
 ## macOS 앱 설치
 
 Apple Silicon Mac에서 macOS 13 이상을 사용하세요. 별도 Node.js 설치 없이 앱과 CLI를 함께 설치합니다.
@@ -16,7 +18,7 @@ brew install --cask 723poil/tap/forma
 
 응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.7.2)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
-0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 상단 속성 버튼으로 오른쪽 패널을 접고 다시 여세요. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
+0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
 
 macOS 앱은 시작할 때와 이후 30분마다 새 버전을 확인합니다. 새 버전이 있으면 캔버스 오른쪽 아래에 **업데이트 가능**이 표시됩니다. **Forma → 업데이트 확인**에서도 변경 내역을 볼 수 있습니다. 새 버전 조회에는 로그인한 GitHub CLI가 필요합니다. [앱에서 업데이트하기](docs/usage.md#앱에서-업데이트하기)
 

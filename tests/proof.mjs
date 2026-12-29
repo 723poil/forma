@@ -44,7 +44,7 @@ try {
     )
   }
   await trigger.click()
-  await page.screenshot({ path: join(dir, 'menu.png'), clip: { x: 440, y: 0, width: 560, height: 230 } })
+  await page.screenshot({ path: join(dir, 'menu.png'), clip: { x: 0, y: 0, width: 560, height: 230 } })
   await expectFront(page.locator('.menu button'))
   await page.getByText('문서 이름 변경', { exact: true }).click()
   await expectFront(page.locator('.dialog button'))
@@ -55,6 +55,22 @@ try {
   for (const width of [1440, 1181, 1024, 901, 900, 802, 651, 650, 390, 320]) {
     await page.setViewportSize({ width, height: 740 })
     await expectFront(page.locator('header button:visible, .floating button:visible'))
+    if (width > 900) {
+      const clear = await page.evaluate(() => {
+        const board = document.querySelector('.board')
+        const rect = board.getBoundingClientRect()
+        const top = document.querySelector('.documents').getBoundingClientRect().bottom
+        return (
+          rect.top === top &&
+          board.contains(document.elementFromPoint(rect.x + rect.width / 2, top + 12)) &&
+          [...document.querySelectorAll('header button')].every((button) => {
+            const box = button.getBoundingClientRect()
+            return box.right <= rect.left || box.left >= rect.right
+          })
+        )
+      })
+      assert(clear, 'canvas under tabs ' + width)
+    }
     if (width > 650) {
       assert.equal(await page.locator('.right .align button').count(), 6)
       assert.equal(

@@ -85,7 +85,7 @@ try {
     const saved = page.waitForResponse(
       (r) => r.url().includes('/api/document') && r.request().method() === 'PUT',
     )
-    await page.locator('header button[title="' + title + '"]').click()
+    await page.locator('.toolbar button[title="' + title + '"]').click()
     assert.equal((await saved).status(), 200)
     assert.equal((await get()).initialized, initialized)
   }

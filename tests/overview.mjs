@@ -300,6 +300,30 @@ try {
   assert.deepEqual(await pixel(150, 300), [24, 99, 189, 255])
   assert.equal(await source(), 'fallback')
   assert.equal(await page.evaluate(() => window.tiles.length), 0)
+  const moving = await page.locator('.board').evaluate(async (board) => {
+    const sheet = board.querySelector('.sheet')
+    const wheel = (deltaY, ctrlKey) =>
+      board.dispatchEvent(
+        new WheelEvent('wheel', {
+          deltaY,
+          ctrlKey,
+          bubbles: true,
+          cancelable: true,
+          clientX: 500,
+          clientY: 300,
+        }),
+      )
+    wheel(-140, true)
+    await new Promise(requestAnimationFrame)
+    const first = sheet.style.transform
+    wheel(34, false)
+    await new Promise(requestAnimationFrame)
+    return [first !== sheet.style.transform, !!sheet.querySelector('.overview'), first]
+  })
+  assert.deepEqual(moving.slice(0, 2), [true, true])
+  await page.locator('.sheet [data-layer]').first().waitFor({ state: 'attached' })
+  assert.equal(await page.locator('.overview').count(), 0)
+  console.log('preview during pan, SVG after gesture', moving)
   assert.equal(readFileSync(file, 'utf8'), original)
   assert.deepEqual(errors, [])
   console.log('F12 overview, hit, image, cache, inline cancel, SVG fallback passed')

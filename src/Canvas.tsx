@@ -10,6 +10,7 @@ import type { Operation } from './ops.ts'
 import { active, constrainSize } from './layout.ts'
 import {
   memo,
+  startTransition,
   useLayoutEffect,
   useRef,
   useMemo,
@@ -194,7 +195,20 @@ export function Canvas({
     return renderOverview.warm(pagesToWarm, page, size.w, size.h, pageEntries)
   }, [pagesToWarm, page, size, pageEntries, renderOverview])
   const supported = useMemo(() => all.length >= 1000 && canPreview(all), [all])
-  const overview = supported && !inline && !nodeId && v.z <= 0.18 && size.w > 0 && size.h > 0
+  const previewable = supported && !inline && !nodeId && size.w > 0 && size.h > 0
+  const small = previewable && v.z <= 0.18
+  // Retain the transformed tiles through a zoom gesture. React can yield between
+  // LayerGroups while preparing the detailed tree, then swap both in one commit.
+  const [held, hold] = useState<Page | null>(null)
+  useLayoutEffect(() => {
+    if (small) hold(page)
+    else if (!previewable || held !== page) hold(null)
+    else if (held) {
+      const timer = window.setTimeout(() => startTransition(() => hold(null)), 90)
+      return () => clearTimeout(timer)
+    }
+  }, [small, previewable, page, held, v])
+  const overview = small || (previewable && held === page)
   const [visible] = useState(canvasIndex)
   const large = all.length >= 500
   const svg = useMemo(() => {

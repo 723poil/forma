@@ -65,7 +65,7 @@ try {
   const title = (t) => page.getByTitle(t, { exact: true })
   const layer = (i) => page.getByRole('button', { name: '레이어 선택 타일 ' + i, exact: true })
   const row = (i) => layer(i).locator('..')
-  const panel = page.locator('.left')
+  const panel = page.locator('.layer-scroll')
   const field = page.getByPlaceholder('레이어 검색')
   const tile = page.locator('.sheet g[data-layer=item0]')
   const at = (x, y = 0) =>
@@ -195,17 +195,20 @@ try {
   await key('Escape')
   await panel.hover()
   await page.mouse.wheel(0, 12000)
-  await page.waitForFunction(() => document.querySelector('.left').scrollTop > 10000)
-  const middle = await panel.evaluate((el) => {
-    const r = el.getBoundingClientRect()
-    return Number(
-      document
-        .elementFromPoint(r.left + 70, r.top + r.height / 2)
-        .closest('.row')
-        .querySelector('span')
-        .textContent.split(' ')[1],
-    )
-  })
+  await page.waitForFunction(() => document.querySelector('.layer-scroll').scrollTop > 10000)
+  // The viewport midpoint can land in the gap between two virtual rows.
+  const middle = await (
+    await page.waitForFunction(() => {
+      const panel = document.querySelector('.layer-scroll')
+      const box = panel.getBoundingClientRect()
+      const center = box.top + box.height / 2
+      const row = [...panel.querySelectorAll('.row')].find((el) => {
+        const rect = el.getBoundingClientRect()
+        return Math.abs(rect.top + rect.height / 2 - center) <= rect.height
+      })
+      return row && Number(row.querySelector('span').textContent.split(' ')[1])
+    })
+  ).jsonValue()
   assert(middle > 200 && middle < 800)
   await front(layer(middle))
   await layer(middle).click()
@@ -244,7 +247,7 @@ try {
   await title('레이어 패널').click()
   await panel.hover()
   await page.mouse.wheel(0, 800)
-  await page.waitForFunction(() => document.querySelector('.left').scrollTop > 600)
+  await page.waitForFunction(() => document.querySelector('.layer-scroll').scrollTop > 600)
   await front(layer(30))
   await layer(30).click()
   await snap('mobile')

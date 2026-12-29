@@ -175,12 +175,14 @@ for (const round of [1, 2]) {
         w.getWindowButtonPosition(),
       ])
       assert.equal(frame[0].height, frame[1].height)
-      assert.deepEqual(frame[2], { x: 18, y: 21 })
+      assert.deepEqual(frame[2], { x: 18, y: 10 })
       for (const width of [760, 1061, 1440]) {
         await window.evaluate((w, x) => w.setSize(x, 800), width)
         await page.waitForFunction((x) => innerWidth === x, width)
-        const metrics = await page.locator('header').evaluate((h) => {
-          const buttons = [...h.querySelectorAll('button')].filter((b) => b.offsetWidth && !b.disabled)
+        const metrics = await page.locator('.documents').evaluate((h) => {
+          const buttons = [...document.querySelectorAll('.documents button, header button')].filter(
+            (b) => b.offsetWidth && !b.disabled,
+          )
           return {
             height: h.offsetHeight,
             drag: getComputedStyle(h).getPropertyValue('app-region'),
@@ -197,7 +199,7 @@ for (const round of [1, 2]) {
           }
         })
         console.log(width, metrics)
-        assert.equal(metrics.height, 56)
+        assert.equal(metrics.height, 34)
         assert.equal(metrics.drag, 'drag')
         assert(metrics.first >= 94)
         assert.deepEqual(metrics.blocked, [])
@@ -242,7 +244,8 @@ for (const round of [1, 2]) {
         await pill.waitFor()
         await publish(null)
         await pill.waitFor({ state: 'detached' })
-        await page.getByTitle('명령 검색', { exact: true }).first().click()
+        if (width <= 900) await page.keyboard.press('Meta+k')
+        else await page.getByTitle('명령 검색', { exact: true }).first().click()
         await page.locator('.dialog').waitFor()
         await page.keyboard.press('Escape')
         await page.locator('.dialog').waitFor({ state: 'hidden' })
@@ -334,15 +337,13 @@ for (const round of [1, 2]) {
         }
         await page.keyboard.press('Escape')
         await page.locator('.dialog').waitFor({ state: 'hidden' })
-        const toggle = page.getByTitle('속성 패널', { exact: true })
-        await toggle.click()
-        await page.locator('.right').waitFor({ state: 'hidden' })
+        assert.equal(await page.getByTitle('속성 패널', { exact: true }).count(), 0)
         if (width === 1440) {
-          await page.screenshot({ path: join(profile, 'collapsed.png'), scale: 'css' })
           await page.getByTitle('명령 검색', { exact: true }).first().click()
           await page.getByRole('combobox', { name: '명령 검색' }).fill('속성 패널 열기')
           await page.keyboard.press('Enter')
-        } else await toggle.click()
+          await page.waitForFunction(() => document.activeElement.closest('.right'))
+        }
         await page.locator('.right').waitFor()
         if (width === 1440) await page.locator('.floating.help').click()
         else await page.keyboard.press('?')

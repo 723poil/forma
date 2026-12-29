@@ -4,7 +4,7 @@ import type { Layer } from './model.ts'
 export type LayerRow = { layer: Layer; depth: number }
 type Props = { rows: LayerRow[]; selected: string; renderRow: (row: LayerRow) => ReactNode }
 
-// The sidebar scrolls as a whole, including the pages above the layer list.
+// Only the layer viewport scrolls. The page list and both headings stay outside it.
 // Measure its actual row pitch so changing the editor theme also changes scrolling.
 export function LayerList({ rows, selected, renderRow }: Props) {
   const root = useRef<HTMLDivElement>(null)
@@ -14,7 +14,7 @@ export function LayerList({ rows, selected, renderRow }: Props) {
   const count = rows.length
   useLayoutEffect(() => {
     const list = root.current!
-    const panel = list.closest('aside')!
+    const panel = list.closest('.layer-scroll')!
     function update() {
       const box = list.getBoundingClientRect()
       if (!box.height) return
@@ -27,7 +27,6 @@ export function LayerList({ rows, selected, renderRow }: Props) {
     const observer = new ResizeObserver(update)
     observer.observe(panel)
     observer.observe(list)
-    observer.observe(panel.querySelector('.pages')!)
     update()
     panel.addEventListener('scroll', update)
     return () => {

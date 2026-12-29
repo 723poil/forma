@@ -44,6 +44,11 @@ const fixture = {
       name: '포스터',
       children: [make('frame', { id: 'poster', name: '표지', w: 380, h: 500, fill: '#D9D3F7' })],
     },
+    ...Array.from({ length: 16 }, (_, i) => ({
+      id: 'extra' + i,
+      name: '시안 ' + (i + 1),
+      children: [],
+    })),
   ],
 }
 writeFileSync(env.FORMA_FILE, JSON.stringify(fixture))
@@ -116,6 +121,45 @@ try {
   await page.goto(url)
   await board.waitFor()
   await page.evaluate(() => document.fonts.ready)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const divider = page.locator('.page-divider')
+  const pageList = page.locator('.page-scroll')
+  const layerList = page.locator('.layer-scroll')
+  const scroll = (list) => list.evaluate((el) => el.scrollTop)
+  const splitY = async () => (await divider.boundingBox()).y
+  const originalY = await splitY()
+  await divider.hover()
+  await page.mouse.down()
+  await page.mouse.move(120, originalY + 65, { steps: 5 })
+  await page.mouse.up()
+  assert(Math.abs((await splitY()) - originalY - 60) < 2)
+  await divider.press('ArrowUp')
+  const changedY = await splitY()
+  assert(Math.abs(changedY - originalY - 44) < 2)
+  await page.reload()
+  await divider.waitFor()
+  await page.waitForFunction(
+    (y) => Math.abs(document.querySelector('.page-divider').getBoundingClientRect().y - y) < 2,
+    changedY,
+  )
+  const headings = () =>
+    page.locator('.left h3').evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().y))
+  const anchored = await headings()
+  await pageList.hover()
+  await page.mouse.wheel(0, 180)
+  await page.waitForFunction(() => document.querySelector('.page-scroll').scrollTop > 0)
+  assert.equal(await scroll(layerList), 0)
+  const pageScroll = await scroll(pageList)
+  await layerList.hover()
+  await page.mouse.wheel(0, 230)
+  await page.waitForFunction(() => document.querySelector('.layer-scroll').scrollTop > 0)
+  assert.equal(await scroll(pageList), pageScroll)
+  assert.deepEqual(await headings(), anchored)
+  await snap('independent-scroll')
+  await divider.dblclick()
+  assert.equal(await splitY(), originalY)
+  await page.reload()
+  await board.waitFor()
   const before = raw(),
     rev = await revision(),
     cli = get()
@@ -166,9 +210,9 @@ try {
       await key('Escape')
       await focus(title('레이어 패널'))
       await key('Enter')
-      await page.locator('.left').hover()
+      await page.locator('.layer-scroll').hover()
       await page.mouse.wheel(0, 550)
-      await page.waitForFunction(() => document.querySelector('.left').scrollTop > 0)
+      await page.waitForFunction(() => document.querySelector('.layer-scroll').scrollTop > 0)
       await front(layer(28))
       await layer(28).click()
       if (width === 390) await snap('layers')
@@ -184,14 +228,15 @@ try {
     assert.equal(await layer(2).getAttribute('aria-pressed'), 'true')
     await canvas()
     if (width > 650) {
-      const oldWidth = (await board.boundingBox()).width
+      assert.equal(await title('속성 패널').count(), 0)
+      assert(await page.locator('.right').isVisible())
+      await key('Control+k')
+      await page.getByRole('combobox', { name: '명령 검색' }).fill('속성 패널 열기')
+      await key('Enter')
+    } else {
+      await front(title('속성 패널'))
       await title('속성 패널').click()
-      await page.locator('.right').waitFor({ state: 'hidden' })
-      assert((await board.boundingBox()).width > oldWidth)
-      assert.equal(await title('속성 패널').getAttribute('aria-expanded'), 'false')
     }
-    await front(title('속성 패널'))
-    await title('속성 패널').click()
     await page.waitForFunction(() => !!document.activeElement.closest('.right'))
     await key('Tab')
     await focus(button('코드'))

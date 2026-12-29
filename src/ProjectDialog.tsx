@@ -32,7 +32,7 @@ export function rememberProject(state: State) {
     /* Private browsing may disable local storage. */
   }
 }
-function navigate(id: string) {
+export function navigate(id: string) {
   location.assign(
     id.startsWith('copy:')
       ? '?copy=' + encodeURIComponent(id.slice(5))
@@ -64,14 +64,22 @@ function ImagePicker({ id, busy, select }: { id: string; busy: boolean; select: 
 }
 
 type Preview = { raw: string; info: BundleInfo }
-export function ProjectDialog({ current, close }: { current?: State; close: () => void }) {
+export function ProjectDialog({
+  current,
+  close,
+  create,
+}: {
+  create?: boolean
+  current?: State
+  close: () => void
+}) {
   const picker = useRef<HTMLInputElement>(null)
   const [data, setData] = useState<Catalog>({ files: [], folders: [] })
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [view, select] = useState('all')
   const folder = data.folders.find((f) => f.id === view)?.id
   const [recent] = useState(recentIds)
-  const [mode, setMode] = useState<'new' | 'save-as' | 'list'>('list')
+  const [mode, setMode] = useState<'new' | 'save-as' | 'list'>(create ? 'new' : 'list')
   const [name, setName] = useState('')
   const [preview, show] = useState<Preview>()
   const [busy, setBusy] = useState(false)
@@ -162,6 +170,7 @@ export function ProjectDialog({ current, close }: { current?: State; close: () =
   return (
     <Dialog
       key={title}
+      back={!preview && mode === 'list' && <span className="home-brand">Forma</span>}
       title={title}
       className={!preview && mode === 'list' ? 'projects home' : 'projects'}
       busy={busy}

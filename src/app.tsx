@@ -70,6 +70,7 @@ import { absolute, entries, make, type Doc, type Layer, type Page } from './mode
 import { textLayout } from './text.ts'
 import { Preview } from './Preview.tsx'
 import { HistoryDialog } from './HistoryDialog.tsx'
+import { DocumentBar, PageDivider, PanelGrip } from './DocumentBar.tsx'
 import { ProjectDialog, rememberProject } from './ProjectDialog.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { arrange } from './guides.ts'
@@ -281,8 +282,7 @@ function App({ initial }: { initial: State }) {
     [scale, setScale] = useState(1)
   const [menu, setMenu] = useState(''),
     [query, search] = useState(''),
-    [left, showLeft] = useState(true),
-    [right, showRight] = useState(true)
+    [left, showLeft] = useState(true)
   const [compactRight, setCompactRight] = useState(() => narrow('right').matches)
   useEffect(() => {
     const media = narrow('right')
@@ -309,6 +309,9 @@ function App({ initial }: { initial: State }) {
     reveal(key, pageEntries(p))
   })
   const { setView, fit, visit, latest } = viewport
+  useEffect(() => {
+    document.querySelector('.page-scroll .current')?.scrollIntoView({ block: 'nearest' })
+  }, [page.id, left, drawer])
   const popup = !!menu && menu !== 'search'
   const zoomSelection = () => {
     const el = main.current!
@@ -318,7 +321,6 @@ function App({ initial }: { initial: State }) {
   }
   function panel(side: Side) {
     if (side === 'left') showLeft(true)
-    else showRight(true)
     if (narrow(side).matches) {
       drawerFocus.current = document.activeElement as HTMLElement
       setDrawer(side)
@@ -1054,6 +1056,11 @@ function App({ initial }: { initial: State }) {
     [outputBox.w, outputBox.h]
       .map((n) => (format === 'PNG' ? Math.round(n) * scale : +n.toFixed(2)))
       .join(' × ')
+  const commandSearch = (
+    <Button title="명령 검색" aria-keyshortcuts="Control+k Meta+k" onClick={() => open('commands')}>
+      <Search />
+    </Button>
+  )
   const outputName = multi
     ? '레이어 ' + ids.length + '개'
     : sel?.hidden
@@ -1075,51 +1082,19 @@ function App({ initial }: { initial: State }) {
     >
       {theme && <style>{theme}</style>}
       {popup && <div className="menu-shield" onClick={() => setMenu('')} />}
-      <header inert={!!modal || popup || !!drawer}>
-        <div className="header-start">
-          <div className="brand">
-            <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
-              <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-12 7z" />
-            </svg>
-            Forma
-          </div>
-          <b />
-          <Button
-            title="레이어 패널"
-            onClick={() => (narrow('left').matches || !left ? panel('left') : showLeft(false))}
-          >
-            <PanelLeft />
-          </Button>
-          <Button
-            title="속성 패널"
-            aria-expanded={compactRight ? drawer === 'right' : right}
-            onClick={() => (compactRight || !right ? panel('right') : showRight(false))}
-          >
-            <PanelRight />
-          </Button>
-          <Button
-            title="명령 검색"
-            aria-keyshortcuts="Control+k Meta+k"
-            onClick={() => open('commands')}
-          >
-            <Search />
-          </Button>
-          <Button
-            className="history-action"
-            title="실행 취소"
-            disabled={!canUndo}
-            onClick={() => undo()}
-          >
-            <Undo2 />
-          </Button>
-          <Button
-            className="history-action"
-            title="다시 실행"
-            disabled={!canRedo}
-            onClick={() => undo(true)}
-          >
-            <Redo2 />
-          </Button>
+      <DocumentBar
+        id={initial.copy ? 'copy:' + initial.copy : initial.project}
+        name={doc.name}
+        disabled={!!modal || popup || !!drawer || saving || !!error}
+        home={() => open('projects')}
+        create={() => open('projects', 'new')}
+      />
+      <header className={left ? 'split-header' : undefined} inert={!!modal || popup || !!drawer}>
+        <div className="brand">
+          <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor">
+            <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-12 7z" />
+          </svg>
+          Forma
         </div>
         <div className="project">
           <Button
@@ -1215,6 +1190,21 @@ function App({ initial }: { initial: State }) {
             </Menu>
           )}
         </div>
+        <div className="header-start">
+          <b />
+          <Button
+            title="레이어 패널"
+            onClick={() => (narrow('left').matches || !left ? panel('left') : showLeft(false))}
+          >
+            <PanelLeft />
+          </Button>
+          {compactRight && (
+            <Button title="속성 패널" aria-expanded={drawer === 'right'} onClick={() => panel('right')}>
+              <PanelRight />
+            </Button>
+          )}
+          {!left && commandSearch}
+        </div>
         <div className="header-end">
           {projectIndex && (
             <label className="design-mode" title="시안 모드">
@@ -1256,7 +1246,12 @@ function App({ initial }: { initial: State }) {
           <IconButton label="미리보기" disabled={!visible.length} onClick={() => open('preview')}>
             <Play />
           </IconButton>
-          <Button variant="primary" disabled={!visible.length} onClick={() => open('export')}>
+          <Button
+            aria-label="내보내기"
+            variant="primary"
+            disabled={!visible.length}
+            onClick={() => open('export')}
+          >
             <Download />
             내보내기
           </Button>
@@ -1271,47 +1266,50 @@ function App({ initial }: { initial: State }) {
                 <h3>
                   페이지
                   <span className="spacer" />
+                  {commandSearch}
                   <Button title="페이지 추가" onClick={addPage}>
                     <Plus />
                   </Button>
                 </h3>
-                {doc.pages.map((p) => (
-                  <ListRow
-                    key={p.id}
-                    {...drag.events(p)}
-                    className={page === p ? 'current' : ''}
-                    onClick={() => switchPage(p)}
-                    onDoubleClick={() => {
-                      cancelSwitch.current()
-                      if (page !== p) go(p)
-                      open('page', p.name)
-                    }}
-                  >
-                    <File />
-                    <span
-                      tabIndex={0}
-                      role="button"
-                      aria-label={'페이지 열기 ' + p.name}
-                      aria-current={page === p ? 'page' : undefined}
-                      onKeyDown={(e) => rowKeys(e, () => switchPage(p))}
+                <div className="page-scroll">
+                  {doc.pages.map((p) => (
+                    <ListRow
+                      key={p.id}
+                      {...drag.events(p)}
+                      className={page === p ? 'current' : ''}
+                      onClick={() => switchPage(p)}
+                      onDoubleClick={() => {
+                        cancelSwitch.current()
+                        if (page !== p) go(p)
+                        open('page', p.name)
+                      }}
                     >
-                      {p.name}
-                    </span>
-                    {page === p && (
-                      <Button
-                        className="trigger"
-                        title="페이지 메뉴"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          menuAnchor.current = e.currentTarget
-                          setMenu(menu === 'page' ? '' : 'page')
-                        }}
+                      <File />
+                      <span
+                        tabIndex={0}
+                        role="button"
+                        aria-label={'페이지 열기 ' + p.name}
+                        aria-current={page === p ? 'page' : undefined}
+                        onKeyDown={(e) => rowKeys(e, () => switchPage(p))}
                       >
-                        <Ellipsis />
-                      </Button>
-                    )}
-                  </ListRow>
-                ))}
+                        {p.name}
+                      </span>
+                      {page === p && (
+                        <Button
+                          className="trigger"
+                          title="페이지 메뉴"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            menuAnchor.current = e.currentTarget
+                            setMenu(menu === 'page' ? '' : 'page')
+                          }}
+                        >
+                          <Ellipsis />
+                        </Button>
+                      )}
+                    </ListRow>
+                  ))}
+                </div>
                 {menu === 'page' && (
                   <Menu anchor={menuAnchor.current}>
                     <Button onClick={() => open('page', page.name)}>페이지 이름 변경</Button>
@@ -1321,6 +1319,7 @@ function App({ initial }: { initial: State }) {
                   </Menu>
                 )}
               </div>
+              <PageDivider />
               <div className="layers">
                 <h3>
                   레이어
@@ -1441,15 +1440,17 @@ function App({ initial }: { initial: State }) {
                       ))}
                   </Menu>
                 )}
-                {rows.length > 120 ? (
-                  <LayerList rows={rows} selected={match?.id ?? id} renderRow={renderRow} />
-                ) : rows.length ? (
-                  rows.map(renderRow)
-                ) : (
-                  <p className="empty">
-                    {query ? '검색 결과 없음' : '도구를 선택하고 캔버스에 그려보세요.'}
-                  </p>
-                )}
+                <div className="layer-scroll">
+                  {rows.length > 120 ? (
+                    <LayerList rows={rows} selected={match?.id ?? id} renderRow={renderRow} />
+                  ) : rows.length ? (
+                    rows.map(renderRow)
+                  ) : (
+                    <p className="empty">
+                      {query ? '검색 결과 없음' : '도구를 선택하고 캔버스에 그려보세요.'}
+                    </p>
+                  )}
+                </div>
               </div>
               <Button className="local" onClick={() => open('cli')}>
                 <span />
@@ -1459,6 +1460,7 @@ function App({ initial }: { initial: State }) {
             </Sidebar>
           )}
         </Panel>
+        {left && !drawer && <PanelGrip />}
         <main
           inert={!!drawer}
           ref={main}
@@ -1529,6 +1531,22 @@ function App({ initial }: { initial: State }) {
             <Button title="이미지 추가" aria-label="이미지 추가, SVG 가져오기" onClick={() => image()}>
               <Image />
             </Button>
+            <Button
+              className="history-action"
+              title="실행 취소"
+              disabled={!canUndo}
+              onClick={() => undo()}
+            >
+              <Undo2 />
+            </Button>
+            <Button
+              className="history-action"
+              title="다시 실행"
+              disabled={!canRedo}
+              onClick={() => undo(true)}
+            >
+              <Redo2 />
+            </Button>
             <Input
               ref={upload}
               hidden
@@ -1557,7 +1575,7 @@ function App({ initial }: { initial: State }) {
             </Notice>
           )}
         </main>
-        <Panel side="right" collapsed={!right} drawer={drawer} close={() => closeDrawer()}>
+        <Panel side="right" drawer={drawer} close={() => closeDrawer()}>
           <Inspector
             inspection={
               <>
@@ -1633,7 +1651,11 @@ function App({ initial }: { initial: State }) {
           restored={afterRestore}
         />
       ) : modal === 'projects' ? (
-        <ProjectDialog current={{ ...initial, doc, revision }} close={() => setModal('')} />
+        <ProjectDialog
+          create={value === 'new'}
+          current={{ ...initial, doc, revision }}
+          close={() => setModal('')}
+        />
       ) : modal === 'figmaImport' ? (
         <ImportDialog figma manifest={initial.figmaManifest} close={() => setModal('')} />
       ) : modal === 'import' ? (

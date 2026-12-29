@@ -137,3 +137,11 @@ macOS arm64, Node.js 24.6, Electron 45.8.1에서 `npm run desktop`, `npm run bui
 2026-12-28, Apple Silicon macOS 26.5.2, Node 24.6.0. `npm run desktop`, `npm test` 194개, `npm run test:desktop`, `python3 desktop/codec_sources.py`, desktop에서 `node release.mjs "$tap"` 통과. `hdiutil verify` 후 읽기 전용으로 연결해 앱 서명, 버전, 빌드와 파일 일치를 확인했다. 최종 패키지로 `node tests/overview-startup.mjs`를 실행했다. 최초 1회 열기 760ms, 다시 열기 306ms, 추가 신규 프로필 3회 열기 372, 341, 347ms, 다시 열기 283, 277, 294ms였다. 재실행 4회 모두 6페이지의 캐시를 사용했다.
 
 원격 Mac 배정이 지연돼 대기 중인 실행을 취소했다. 로컬의 별도 Homebrew 경로에서 Git 복제를 로컬 파일로 제한하고 `bash desktop/check-tap.sh`를 실행했다. 같은 DMG를 0.0.0으로 등록한 뒤 손상 파일 거부, 0.7.2 교체, CLI 연결, 제거 후 문서와 시안 보존을 확인했다. 실제 0.7.1 설치본 교체와 앱 내 업데이트는 검증하지 않았다.
+
+### 0.8.0 탭과 창 이동
+
+macOS 전용 스타일이 편집기 헤더 전체를 창 이동 영역으로 지정해 새 탭에 창 버튼이 겹치고 캔버스 입력을 가로챌 수 있었다. 창 버튼 오른쪽부터 홈과 탭을 배치한다. 빈 탭 막대로 창을 옮기고 탭과 편집 도구는 클릭할 수 있어야 한다. 기존 설치와 작업 문서를 보존한 채 임시 프로필에서 검사한다.
+
+2026-12-29, Apple Silicon Mac, Node 24.24.0, Electron 45.8.1. `npm run desktop`으로 0.8.0 DMG를 만들고 `npm run test:desktop`으로 임시 프로필에서 실행과 재실행을 확인했다. 760, 1061, 1440px에서 탭 높이 34px, 첫 버튼 시작점 94px, 가려진 버튼 0개였다. 업데이트 알림이 배율 도구보다 6px 오른쪽에 놓여 수정한 뒤 정렬과 12px 간격을 재검사했다. [패키지 검사](../../desktop/test.mjs), [변경 내역](../../desktop/notes.md)
+
+`python3 desktop/codec_sources.py`와 `desktop/release.mjs`로 코덱 소스, 앱 서명과 업데이트 이력을 확인했다. 기존 Cask와 forma 명령이 있어 이 Mac에서 교체 설치 검사는 생략했다. 임시 서명이며 Apple 공증은 받지 않았다.
