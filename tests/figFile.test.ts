@@ -99,3 +99,57 @@ test('F41 Arial에서 지원하지 않는 굵기는 일반 또는 굵게로 내�
     [400, 700],
   )
 })
+
+test('F41 로컬 Pretendard를 Figma에서 표시할 수 있는 한글 글꼴로 내보낸다', async () => {
+  const { parseFigBuffer } = await import('@open-pencil/fig')
+  const children = [400, 500, 600, 700, 900].map((weight) =>
+    make('text', { font: 'local:Pretendard', weight, text: '한글 디자인' }),
+  )
+  const source = prepare({ version: 1, name: '글꼴 검사', pages: [{ id: 'p', name: '개요', children }] })
+  const before = structuredClone(source)
+  const file = await writeFig(source)
+  const text = parseFigBuffer(file.slice().buffer).nodeChanges.filter((l) => l.type === 'TEXT')
+  assert.equal(text.length, 5)
+  assert(
+    text.every((l) => l.fontName?.family === 'Noto Sans KR' && l.textData?.characters === '한글 디자인'),
+  )
+  assert.deepEqual(
+    text.map((l) => l.fontName?.style),
+    ['Regular', 'Medium', 'Bold', 'Bold', 'Black'],
+  )
+  assert.deepEqual(source, before)
+})
+
+test('F41 한글 버튼 글자 폭을 맞추고 URL의 줄바꿈 후보를 보존한다', async () => {
+  const label = make('text', {
+    text: '버튼',
+    font: 'local:Pretendard',
+    weight: 700,
+    fontSize: 18,
+    w: 33,
+    h: 24,
+    textWrap: 'word',
+  })
+  const url = make('text', {
+    text: 'https://example.com/long-name_' + 'a'.repeat(48),
+    font: 'local:Pretendard',
+    weight: 400,
+    fontSize: 14,
+    w: 400,
+    h: 40,
+    textWrap: 'word',
+  })
+  const source = prepare({
+    version: 1,
+    name: '폭 검사',
+    pages: [{ id: 'p', name: '개요', children: [label, url] }],
+  })
+  const file = await writeFig(source)
+  const [button, link] = (await readFig(file.slice().buffer, 'test.fig')).pages[0].children
+  assert.equal(button.w, 33)
+  assert.equal(button.text, '버튼')
+  assert(button.fontSize! * 0.92 * 2 + button.tracking! < 33)
+  assert.equal(link.text, url.text)
+  assert.equal(link.w, 400)
+  assert(link.fontSize! * 0.563 * 48 + link.tracking! * 47 < 400)
+})

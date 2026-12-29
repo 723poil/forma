@@ -1,5 +1,5 @@
 import { createRefreshReader } from './application/refresh.ts'
-import { catalog, organize } from './application/catalog.ts'
+import { catalog, organize, workspaceAvailable } from './application/catalog.ts'
 import { historyAction, listHistory } from './application/history.ts'
 import { listProjects, startProject, createProject, currentProject } from './application/projects.ts'
 import { pack, unpack } from './application/bundle.ts'
@@ -31,7 +31,9 @@ import { maxBytes, parseDocument } from './src/format.ts'
 if (!process.versions.electron) await import('./scripts/build.mjs')
 export const desktopKey = process.versions.electron ? randomUUID() : undefined
 const publicDir = desktopKey ? join(import.meta.dirname, '../dist') : 'dist'
-if (!existsSync(file)) read()
+const defaultLaunch =
+  file === base && (desktopKey || !process.env.FORMA_FILE) && !process.env.FORMA_PROJECT
+if (!defaultLaunch && !existsSync(file)) read()
 let port = Number(process.env.PORT || 4173)
 export let address = ''
 const assets: Record<string, string> = {
@@ -85,6 +87,18 @@ const server = createServer(async (req, res) => {
     const key = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
     const copy = url.searchParams.get('copy')
     const project = url.searchParams.get('project')
+    if (
+      key === 'index.html' &&
+      defaultLaunch &&
+      project === null &&
+      copy === null &&
+      !workspaceAvailable()
+    ) {
+      url.searchParams.set('project', 'forma')
+      url.searchParams.set('start', '')
+      res.writeHead(302, { Location: '/' + url.search }).end()
+      return
+    }
     if (key.startsWith('api/') && ['project', 'copy'].some((k) => url.searchParams.getAll(k).length > 1))
       throw Error('프로젝트는 하나만 지정하세요.')
     const target =
@@ -180,6 +194,7 @@ const server = createServer(async (req, res) => {
         const metadata = JSON.stringify({
           revision: state.revision,
           filename,
+          hasWorkspace: target === base || workspaceAvailable(),
           figmaManifest: desktopKey ? join(publicDir, 'figma/manifest.json') : undefined,
           project:
             target === designFile

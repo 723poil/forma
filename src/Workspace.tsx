@@ -175,18 +175,16 @@ export function Workspace({
               <Copy />
               파일 복제
             </Button>
-            {f.id !== 'workspace' && (
-              <Button
-                disabled={busy || f.id === current}
-                onClick={() => {
-                  menu('')
-                  change({ action: 'trash', id: f.id, value: true })
-                }}
-              >
-                <Trash2 />
-                휴지통으로 이동
-              </Button>
-            )}
+            <Button
+              disabled={busy || (f.id === current && f.id !== 'workspace')}
+              onClick={() => {
+                menu('')
+                change({ action: 'trash', id: f.id, value: true })
+              }}
+            >
+              <Trash2 />
+              휴지통으로 이동
+            </Button>
           </div>
         )}
       </div>

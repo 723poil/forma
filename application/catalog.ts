@@ -71,6 +71,19 @@ export function projectSummary(id: string, path: string) {
   return summary.row
 }
 
+export function workspaceAvailable() {
+  if (!lstatSync(base, { throwIfNoEntry: false })) return false
+  try {
+    return !database(
+      false,
+      (db) => db?.prepare('SELECT trash FROM files WHERE id=?').get('workspace')?.trash,
+    )
+  } catch {
+    // Keep the editor available when the catalog itself needs recovery.
+    return true
+  }
+}
+
 export function catalog(cli = false): Catalog {
   const { folders, meta } = database(false, (db) => ({
     folders: (db?.prepare('SELECT id,name FROM folders ORDER BY name').all() ?? []) as Folder[],
@@ -83,6 +96,7 @@ export function catalog(cli = false): Catalog {
   }))
   const files: DesignFile[] = []
   for (const { id, path } of [{ id: 'workspace', path: base }, ...managedProjects()]) {
+    if (id === 'workspace' && !lstatSync(path, { throwIfNoEntry: false })) continue
     const row = meta.get(id)
     const flags = { folder: String(row?.folder ?? ''), favorite: !!row?.favorite, trash: !!row?.trash }
     if (cli) {
@@ -154,8 +168,7 @@ export function organize(input: Organize, cli = false): { id: string } {
         throw Error('프로젝트를 확인하세요.')
       db.prepare('UPDATE files SET folder=? WHERE id=?').run(input.folder || null, id)
     } else if (input.action === 'trash' || input.action === 'favorite') {
-      if (typeof input.value !== 'boolean' || (input.action === 'trash' && id === 'workspace'))
-        throw Error('기본 작업은 휴지통으로 보낼 수 없습니다.')
+      if (typeof input.value !== 'boolean') throw Error('파일 상태를 확인하세요.')
       db.prepare(
         input.action === 'trash'
           ? 'UPDATE files SET trash=? WHERE id=?'

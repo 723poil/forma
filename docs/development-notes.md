@@ -195,3 +195,7 @@ electron-builder는 extraResources 아래의 node_modules를 제외할 수 있�
 ### Figma 로컬 복사본 검사
 
 Figma에 파일을 가져와도 없는 글꼴 굵기는 문서를 연 뒤에야 경고가 뜬다. [F41](pdd/delivery.md#f41)에서는 Arial ExtraBold를 Bold로 바꿔 확인했다. 파일 목록의 성공 메시지와 편집기에서 문구를 고치고 다시 저장한 결과를 따로 확인한다. 내장 이미지가 포함된 .fig를 다시 열면 CLI 출력에 이미지 데이터가 들어간다. [편집기 검사](../tests/editor.mjs)에서는 기본 출력 버퍼를 넘겨 ENOBUFS가 발생해 검사 버퍼를 8MiB로 늘렸다.
+
+### Figma에서 대체 글꼴로 줄이 나뉘는 경우
+
+글꼴 경고가 없어도 대체 서체가 더 넓으면 버튼이 두 줄로 갈라진다. [F41 보정](pdd/delivery.md#f41)은 @fontsource/noto-sans-kr 6.0.0의 Latin과 Korean을 로컬 Chrome에서 1000px로 측정한 [폭 표](../src/noto-kr-widths.json)를 쓴다. 각 행은 ASCII 32~126 뒤에 한글 한 글자의 폭을 둔다. 공백은 Figma의 글리프 폭을 사용한다. Figma는 열지 않은 페이지에 기준선 정보가 없을 수 있으므로 전체 문서를 대조할 때는 각 페이지를 열고 복사본을 저장한다.

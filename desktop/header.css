@@ -3,9 +3,6 @@
   padding-left: 94px;
   app-region: drag;
 }
-.projects.home .home-brand {
-  margin-left: 80px;
-}
 .projects.home .file-header,
 .projects.home .home-brand {
   app-region: drag;

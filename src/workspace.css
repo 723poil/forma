@@ -44,12 +44,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 10px 32px;
+  margin: 10px 10px 22px;
+  white-space: nowrap;
+  flex: none;
   font-size: 22px;
   font-weight: 800;
 }
 .home-brand i {
   display: block;
+  flex: none;
   background: var(--accent);
   width: 30px;
   height: 30px;

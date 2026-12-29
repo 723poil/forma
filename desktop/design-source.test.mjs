@@ -23,6 +23,9 @@ for (let round = 0; round < 3; round++) {
     page.setDefaultTimeout(9000)
     if (round === 0) {
       await page.locator('.dialog.projects').waitFor()
+      await page.waitForURL(/project=forma/)
+      assert.equal(await page.locator('[data-project="workspace"]').count(), 0)
+      assert(!existsSync(join(home, 'designs/workspace.json')))
       const close = app.waitForEvent('close', { timeout: 10000 })
       await app.evaluate(async ({ Menu, dialog, app }, path) => {
         app.relaunch = () => {}
@@ -38,6 +41,7 @@ for (let round = 0; round < 3; round++) {
       assert.equal(JSON.parse(readFileSync(setting)), source)
     } else {
       await page.locator('g[data-layer="editor-screen"]').waitFor()
+      assert(!existsSync(join(home, 'designs/workspace.json')))
       assert.equal(await page.locator('.pages .row').count(), JSON.parse(original).pages.length)
       await page.locator('.pages .row').getByText('디자인 시스템').click()
       const title = page.locator('g[data-layer="type-title"]')

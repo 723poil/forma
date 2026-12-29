@@ -444,3 +444,13 @@ macOS arm64 패키지에서 `node tests/overview-startup.mjs "$문서" "$타일�
 - desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never`로 로컬 앱을 만들었다. 저장소 루트의 `npm run test:desktop`에서 임시 프로필로 [기본 문서](evidence/workspace/tabs-switch.png)와 [사본](evidence/workspace/tabs-return.png)을 왕복했다. 두 탭의 좌표와 폭이 일치했다. 설치된 앱은 교체하지 않았다.
 
 같은 환경에서 `npm run build`, `npm test` 198개, `npm run test:ui`, `npm run test:proof`를 통과했다.
+
+### F10 프로젝트 홈 로고와 기본 예제
+
+macOS에서 창 버튼을 피하려고 로고 왼쪽에 80px을 더해 Forma의 마지막 글자가 다음 줄로 넘어갔다. 창 버튼 아래에서 로고와 이름이 한 줄이고 전체 파일 버튼을 가리지 않아야 한다. 좁은 창에서는 기존 가로 메뉴를 유지한다.
+
+기본 예제 Forma Studio의 더보기에는 휴지통으로 이동이 없었다. 시작 화면에서 예제를 휴지통에 보냈을 때 최근 작업과 전체 파일에서 사라지고 복원 후 같은 리비전으로 돌아와야 한다. 실패하면 파일과 소속을 보존한다. Forma 디자인 원본은 대상에서 제외한다.
+
+새 설치와 디자인 원본 연결 후 재실행에서 Forma Studio가 자동으로 생기지 않아야 한다. 기존 작업은 예제와 이름이 같더라도 자동으로 지우지 않는다. 별도 작업 파일이 없는 상태에서는 프로젝트 홈을 닫으면 Forma 디자인이 보인다.
+
+2026-12-29, macOS arm64, Electron 45.8.1, Chrome 159, Node.js 24.24.0. desktop에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never`, `npm test`, `node design-source.test.mjs`를 실행했다. [960px 홈](evidence/workspace/home-brand.png)과 1160px 홈에서 로고 높이는 30px이고 가로 넘침이 없었다. 임시 프로필에서 기존 예제를 클릭으로 휴지통으로 보낸 뒤 Enter로 복원했다. 새 프로필은 원본 연결과 재시작 후에도 workspace.json이 없었다. 루트의 `npm run build`, `npm test` 203개, `npm run test:ui`, `npm run test:proof`를 통과했다. 전체 브라우저 검사는 마지막 한글 굵기 보정 전에 실행했다. 설치된 앱은 교체하지 않았다.

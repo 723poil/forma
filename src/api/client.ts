@@ -13,6 +13,7 @@ export type State = {
   figmaManifest?: string
   project: string
   start?: boolean
+  hasWorkspace?: boolean
   copy?: string
 }
 const params = new URLSearchParams(location.search)

@@ -1169,7 +1169,7 @@ function App({ initial }: { initial: State }) {
                 <FolderOpen />
                 프로젝트 열기{initial.figmaManifest && <kbd aria-hidden="true">⌘O</kbd>}
               </Button>
-              {initial.project !== 'workspace' && (
+              {initial.project !== 'workspace' && initial.hasWorkspace !== false && (
                 <Button
                   disabled={saving || !!error}
                   onClick={() => location.assign('?project=workspace')}

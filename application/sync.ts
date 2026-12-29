@@ -12,7 +12,7 @@ import {
   revision,
   write,
 } from '../store.ts'
-import { projectSummary } from './catalog.ts'
+import { projectSummary, workspaceAvailable } from './catalog.ts'
 import { mergeLibrary, normalized, type MergeRow } from '../src/merge.ts'
 import { maxBytes } from '../src/format.ts'
 import type { Doc } from '../src/model.ts'
@@ -150,7 +150,11 @@ export function linkedCopies() {
   })
 }
 export function projects(target: string) {
-  const ids = ['workspace', 'forma', ...managedProjects().map((item) => item.id)]
+  const ids = [
+    ...(workspaceAvailable() ? ['workspace'] : []),
+    'forma',
+    ...managedProjects().map((item) => item.id),
+  ]
   return ids.flatMap((id) => {
     try {
       const path = project(id)

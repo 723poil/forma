@@ -140,7 +140,13 @@ export function readExisting(path: string) {
 }
 
 export function read() {
-  if (!existsSync(file) && file === base && file !== designFile) {
+  if (
+    !process.versions.electron &&
+    process.env.FORMA_FILE &&
+    !existsSync(file) &&
+    file === base &&
+    file !== designFile
+  ) {
     try {
       return write(studio(), null)
     } catch (e) {

@@ -1,3 +1,5 @@
+import { studio } from '../examples/studio.ts'
+import { prepare } from '../src/model.ts'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
@@ -13,6 +15,9 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron } from 'playwright-core'
 const profile = mkdtempSync(join(tmpdir(), 'forma-desktop-'))
+// Exercise migration of an existing installation without seeding new profiles in the app.
+mkdirSync(join(profile, 'designs'))
+writeFileSync(join(profile, 'designs/workspace.json'), JSON.stringify(prepare(studio())))
 mkdirSync(join(profile, 'updates'))
 writeFileSync(join(profile, 'updates/manual'), 'off')
 const contents = realpathSync(resolve(process.argv[2] || 'dist/mac-arm64/Forma.app', 'Contents'))
@@ -140,6 +145,32 @@ for (const round of [1, 2]) {
     await page.screenshot({ path: join(profile, 'files.png'), scale: 'css' })
     if (round === 1) {
       const workspace = page.locator('[data-project="workspace"]').locator('..')
+      const brand = page.locator('.home-brand')
+      const homeWindow = await app.browserWindow(page)
+      const size = await homeWindow.evaluate((w) => w.getSize())
+      for (const width of [960, 1160]) {
+        await homeWindow.evaluate((w, width) => w.setSize(width, 800), width)
+        await page.waitForFunction((width) => innerWidth === width, width)
+        const box = await brand.boundingBox()
+        assert(box.y >= 34 && box.height === 30)
+        assert(await brand.evaluate((el) => el.scrollWidth <= el.clientWidth))
+        await page.screenshot({
+          path: join(profile, 'brand-' + width + '.png'),
+          scale: 'css',
+          clip: { x: 0, y: 0, width: 224, height: 144 },
+        })
+      }
+      await homeWindow.evaluate((w, size) => w.setSize(...size), size)
+      const sidebar = page.locator('.file-home nav')
+      await workspace.getByTitle('더보기').click()
+      await workspace.getByRole('button', { name: '휴지통으로 이동' }).click()
+      await workspace.waitFor({ state: 'hidden' })
+      assert.equal(await page.locator('[data-recent="workspace"]').count(), 0)
+      await sidebar.getByText('휴지통').click()
+      await workspace.getByTitle('복원').focus()
+      await page.keyboard.press('Enter')
+      await workspace.waitFor({ state: 'hidden' })
+      await sidebar.getByText('전체 파일').click()
       await workspace.getByTitle('더보기').click()
       await workspace.getByRole('button', { name: '파일 복제' }).click()
       await page.locator('.file-edit input').fill('안내 화면')

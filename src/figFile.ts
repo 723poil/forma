@@ -19,6 +19,7 @@ import { checkSize, serialize } from './format.ts'
 import { linearGradientTransform } from '@open-pencil/scene-graph/gradient'
 import { icons } from '../packages/design-system/catalog.ts'
 import { closedShape, hasCorners, type Paint } from './appearance.ts'
+import { fitKoreanText } from './figText.ts'
 import { parsePath } from './vectorPath.ts'
 
 function solid(hex: string): Fill[] {
@@ -114,7 +115,9 @@ function add(graph: SceneGraph, parent: string, l: Layer, knot?: Uint8Array) {
   }
   if (l.type === 'text') {
     props.text = l.text ?? ''
-    props.fontFamily = l.font?.replace(/^local:/, '') ?? 'Inter'
+    // Forma can load Pretendard privately. Figma cannot read that local font registration.
+    props.fontFamily =
+      l.font === 'local:Pretendard' ? 'Noto Sans KR' : (l.font?.replace(/^local:/, '') ?? 'Inter')
     props.fontSize = l.fontSize!
     // Figma needs a named face. These system families have no Medium or ExtraBold.
     props.fontWeight = ['Arial', 'Georgia', 'Courier New', 'Malgun Gothic'].includes(props.fontFamily)
@@ -125,6 +128,7 @@ function add(graph: SceneGraph, parent: string, l: Layer, knot?: Uint8Array) {
     props.textAlignHorizontal = l.align === 'right' ? 'RIGHT' : l.align === 'center' ? 'CENTER' : 'LEFT'
     props.lineHeight = { unit: 'PIXELS', value: l.fontSize! * l.leading! }
     props.letterSpacing = { unit: 'PIXELS', value: l.tracking! }
+    if (l.font === 'local:Pretendard') Object.assign(props,fitKoreanText(l))
   }
   const v = l.glyph ? { w: 24, h: 24, d: icons[l.glyph], rule: 'nonzero' } : l.vector
   if (v) {

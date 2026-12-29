@@ -15,7 +15,7 @@
 
 ## macOS 창
 
-[설치 앱](../desktop/header.css)은 34px 탭 막대 왼쪽 94px을 macOS 창 버튼용으로 남긴다. 탭 막대와 프로젝트 홈 제목의 빈 공간으로 창을 옮긴다. 탭과 편집 도구는 클릭에만 사용한다.
+[설치 앱](../desktop/header.css)은 34px 탭 막대 왼쪽 94px을 macOS 창 버튼용으로 남긴다. 탭 막대와 프로젝트 홈 제목의 빈 공간으로 창을 옮긴다. [홈 로고](pdd/evidence/workspace/home-brand.png)는 창 버튼 아래 36px 지점에서 시작하며 이름을 한 줄로 표시한다. 탭과 편집 도구는 클릭에만 사용한다.
 
 새 버전이 있을 때만 [업데이트 알림](pdd/evidence/desktop/update-pill.png)을 표시한다. 넓은 캔버스에서는 배율 도구 위로 12px 띄워 오른쪽 끝을 맞춘다. 배율 도구가 위로 이동해도 알림은 오른쪽 아래에 둔다. [펼친 카드](pdd/evidence/desktop/update-card.png)는 접힌 버튼을 대체한다. 확인 주기와 설정은 표시하지 않는다.
 
