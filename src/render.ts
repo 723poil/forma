@@ -1,3 +1,4 @@
+import { glyphStrokeWidth } from './appearance.ts'
 import { isLocalFont, fontStack } from './fontNames.ts'
 import { svgTransform } from './transform.ts'
 import { icons } from '../packages/design-system/catalog.ts'
@@ -62,7 +63,7 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
       return `<text xml:space="preserve" text-anchor="${anchor}" font-family="${family}" font-size="${l.fontSize}" font-weight="${l.weight}" letter-spacing="${l.tracking}"${features} ${paint}>${spans}</text>`
     }
     if (l.glyph)
-      return `<path d="${icons[l.glyph]}" transform="scale(${w / 24} ${h / 24})" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${alpha}/>`
+      return `<path d="${icons[l.glyph]}" transform="scale(${w / 24} ${h / 24})" fill="none" stroke="${color}" stroke-width="${glyphStrokeWidth(l)}" stroke-linejoin="round" stroke-linecap="round"${alpha}/>`
     return `<${shape} ${paint}/>`
   }
   let body = '',

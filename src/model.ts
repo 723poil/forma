@@ -309,7 +309,7 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
               l.overlapReason.length <= 200) ||
             (key === 'interaction' && validInteraction(l.interaction)) ||
             (key === 'frameMode' &&
-              doc.library?.scope === 'project' &&
+              !!doc.library &&
               l.type === 'frame' &&
               (l.frameMode === 'light' || l.frameMode === 'dark')) ||
             (key === 'sharedStyle' &&

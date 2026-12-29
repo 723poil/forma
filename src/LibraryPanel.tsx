@@ -53,7 +53,7 @@ const typeNames: Record<TokenType, string> = {
   size: '크기',
   measure: '치수',
   line: '선과 자간',
-  stroke: '아이콘 선',
+  stroke: '선 두께',
   radius: '반경',
   space: '간격',
   effect: '효과',
@@ -69,7 +69,7 @@ function sample(token: Token): CSSProperties {
     case 'font':
       return { fontFamily: String(v) }
     case 'text':
-      return { fontSize: Number(v) }
+      return { fontSize: Math.min(32, Number(v)) }
     case 'weight':
       return { fontWeight: v }
     case 'radius':
@@ -105,6 +105,8 @@ function componentSample(value: Component, tokens: Record<string, Token>) {
     const token = tokens[id]
     const property: Record<Slot, string> = {
       background: 'background',
+      stroke: 'borderColor',
+      strokeWidth: 'borderWidth',
       foreground: 'color',
       height: 'height',
       radius: 'borderRadius',
@@ -117,6 +119,7 @@ function componentSample(value: Component, tokens: Record<string, Token>) {
       [property[key as Slot]]: token.type === 'color' ? sample(token).background : token.value,
     })
   }
+  if (value.props.stroke) css.borderStyle = 'solid'
   return css
 }
 
@@ -448,7 +451,14 @@ export function LibraryPanel({
     )
   const selectedVariant = item && 'props' in item ? item.variants?.[variant] : undefined
   const available =
-    layer && item && 'type' in item ? bindable(layer).filter((key) => slots[key] === item.type) : []
+    layer && item && 'type' in item
+      ? bindable(layer, !project).filter((key) => slots[key] === item.type)
+      : []
+  function bindingLabel(key: Slot) {
+    if (key === 'background' && layer?.glyph) return '아이콘 색상'
+    if (key === 'background' && layer?.type === 'path') return '채우기'
+    return propNames[key]
+  }
   const binding = slot && available.includes(slot) ? slot : available[0]
   const colorValue = (value: unknown) =>
     /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : '#000000'
@@ -808,7 +818,7 @@ export function LibraryPanel({
                       >
                         {available.map((k) => (
                           <option key={k} value={k}>
-                            {layer.name} ({propNames[k]})
+                            {layer.name} ({bindingLabel(k)})
                           </option>
                         ))}
                       </Select>

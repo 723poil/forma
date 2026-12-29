@@ -60,7 +60,7 @@ function SizePreview({
   const error = result && 'error' in result ? result.error : undefined
   const current = display?.frame ?? frame
   const missing = useMemo(() => {
-    if (!current || doc.library?.scope !== 'project') return []
+    if (!current || !doc.library) return []
     const info = layerTheme(display?.doc ?? doc, current.id)
     return info.mode === 'dark' ? info.missingDark.map((id) => doc.library!.tokens[id]?.name || id) : []
   }, [current, display, doc])
@@ -108,7 +108,7 @@ function SizePreview({
           >
             초기화
           </Button>
-          {doc.library?.scope === 'project' && (
+          {doc.library && (
             <Select
               className="trial-mode"
               aria-label="미리보기 모드"

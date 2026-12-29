@@ -85,8 +85,8 @@ export function ThemeFields({
   }
   const style = draft?.style
   const missing = info.missingDark.map((id) => tokens[id].name || id)
-  return (
-    <section className="theme-fields">
+  const frameMode = (
+    <>
       {layer.type === 'frame' && (
         <>
           <h3>
@@ -114,6 +114,18 @@ export function ThemeFields({
           {missing.join(', ')} 다크 값이 없어 기본색을 씁니다.
         </p>
       )}
+    </>
+  )
+  if (library.scope !== 'project')
+    return (
+      <section className="theme-fields">
+        {frameMode}
+        {error && <p role="alert">{error}</p>}
+      </section>
+    )
+  return (
+    <section className="theme-fields">
+      {frameMode}
       <h3>공유 스타일{selected && <small>{styleUses[selected].length}곳</small>}</h3>
       {!draft && (
         <div className="theme-actions">

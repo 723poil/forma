@@ -14,6 +14,8 @@ import {
 
 export const propNames: Record<Slot, string> = {
   background: '배경',
+  stroke: '선 색상',
+  strokeWidth: '선 두께',
   foreground: '글자색',
   radius: '반경',
   height: '높이',
@@ -160,8 +162,7 @@ export function ComponentFields({
                 .filter(([, t]) => t.type === slots[slot])
                 .map(([key, t]) => (
                   <option key={key} value={key}>
-                    {key} ({t.value})
-                    {unit(t.type)}
+                    {key} ({t.value}){unit(t.type)}
                   </option>
                 ))}
             </Select>

@@ -33,16 +33,19 @@ test('F33 · 디자인 프로젝트의 실제 견본과 배포 색상이 일치�
     [
       'editor',
       'system',
-      'access',
       'files',
-      'versions',
-      'library',
       'tools',
       'inspect',
+      'library',
       'preview',
-      'narrow',
+      'delivery',
+      'figma',
+      'versions',
+      'access',
       'desktop',
+      'narrow',
       'night',
+      'shared-file',
     ],
   )
   const layers = doc.pages.flatMap(entries).map((e) => e.layer)
@@ -51,6 +54,16 @@ test('F33 · 디자인 프로젝트의 실제 견본과 배포 색상이 일치�
     for (const screen of page.children) {
       assert.equal(screen.type, 'frame', screen.id)
       assert.ok(screen.children?.length, screen.id)
+      for (const other of page.children) {
+        if (screen === other) continue
+        assert.ok(
+          screen.x + screen.w <= other.x ||
+            other.x + other.w <= screen.x ||
+            screen.y + screen.h <= other.y ||
+            other.y + other.h <= screen.y,
+          page.id + ' 프레임 겹침 ' + screen.id + ', ' + other.id,
+        )
+      }
     }
   }
   for (const [id, width, height] of [

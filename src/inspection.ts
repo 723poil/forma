@@ -1,3 +1,4 @@
+import { glyphStrokeWidth } from './appearance.ts'
 import { absolute, entries, type Doc, type Layer } from './model.ts'
 import { extentOf } from './transform.ts'
 import { containerKeys, sizingKeys, pads, active } from './layout.ts'
@@ -77,7 +78,7 @@ export function inspectLayers(doc: Doc, ids: string[]) {
         fill: l.fill,
         fills: l.fills,
         stroke: l.stroke,
-        strokeWidth: l.strokeWidth,
+        strokeWidth: l.glyph ? glyphStrokeWidth(l) : l.strokeWidth,
         strokeAlign: l.strokeAlign,
         dash: l.dash,
         radius: l.radius,

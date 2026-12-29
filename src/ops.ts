@@ -271,8 +271,8 @@ export function previewFrame(doc: Doc, id: string, w?: number, h?: number, mode?
   if (!entry || entry.layer.type !== 'frame') throw Error('미리볼 프레임을 선택하세요.')
   const frame = entry.layer
   if (mode !== undefined) {
-    if (next.library?.scope !== 'project' || (mode !== 'light' && mode !== 'dark'))
-      throw Error('프로젝트 프레임과 light 또는 dark를 지정하세요.')
+    if (!next.library || (mode !== 'light' && mode !== 'dark'))
+      throw Error('라이브러리가 있는 프레임과 light 또는 dark를 지정하세요.')
     frame.frameMode = mode
   }
   const patch: Partial<Layer> = {}

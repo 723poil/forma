@@ -8,7 +8,7 @@ export const ranges = {
   space: [0, 40],
   radius: [0, 999],
   size: [20, 64],
-  text: [10, 32],
+  text: [1, 2000],
   weight: [100, 900],
   motion: [0, 1000],
   level: [0, 100],
@@ -36,6 +36,8 @@ export type TokenDefinition =
 export const swatches = ['canvas', 'panel', 'soft', 'ink', 'muted', 'line', 'accent', 'highlight-fill']
 export const slots = {
   background: 'color',
+  stroke: 'color',
+  strokeWidth: 'stroke',
   foreground: 'color',
   radius: 'radius',
   height: 'size',

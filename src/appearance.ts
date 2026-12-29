@@ -1,5 +1,10 @@
 import type { Layer } from './model.ts'
 
+// Existing glyphs use a two-unit stroke on the 24-unit icon grid.
+export function glyphStrokeWidth(layer: Layer) {
+  return layer.bindings?.strokeWidth ? layer.strokeWidth : 2
+}
+
 type Surface = { visible?: boolean; opacity?: number }
 export type Stop = { offset: number; color: string; opacity?: number }
 export type Paint = Surface &

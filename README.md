@@ -16,7 +16,7 @@ brew trust --cask 723poil/tap/forma
 brew install --cask 723poil/tap/forma
 ```
 
-응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.9.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.11.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
 0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
 
@@ -82,7 +82,7 @@ npm start
 
 앱 디자인 원본은 코드와 함께 Git으로 관리합니다. macOS 앱의 **파일 → 디자인 원본 열기…**에서 `projects/forma.json`을 선택하면 다음 실행부터 해당 파일을 열고 편집한 내용을 원본에 저장합니다. 웹에서는 저장소에서 `npm start`를 실행하고 [Forma 디자인](http://127.0.0.1:4173/?project=forma)을 여세요. [시안 편집과 변경 확인](docs/usage.md#forma-디자인-편집)에서 저장 위치를 확인할 수 있습니다.
 
-[편집기 자체 시안](projects/forma.json)의 테마는 문서명 메뉴에서 **Forma 디자인 열기**를 선택한 뒤 [라이브러리](docs/usage.md#라이브러리)에서 바꿉니다. 다른 창은 새로고침해야 반영됩니다. [편집기 화면](docs/pdd/evidence/forma/design-pages.png)에서 [토큰](docs/pdd/evidence/library/tokens.png)과 [컴포넌트](docs/pdd/evidence/library/components.png)를 관리합니다.
+[편집기 자체 시안](projects/forma.json)의 테마는 문서명 메뉴에서 **Forma 디자인 열기**를 선택한 뒤 [라이브러리](docs/usage.md#라이브러리)에서 바꿉니다. 디자인 시스템 페이지의 [컨트롤과 상태](docs/pdd/evidence/forma/controls.png)에서 버튼, 입력칸, 배지와 스위치를 비교하세요. [아이콘과 테두리](docs/pdd/evidence/editor-tokens/modes.png)에서 같은 토큰의 라이트, 다크 색상을 비교할 수 있습니다. 새 연결 속성을 지원하지 않는 구버전 앱에서는 변경 전 백업을 여세요. 다른 창은 새로고침해야 반영됩니다. [편집기 화면](docs/pdd/evidence/forma/design-pages.png)에서 [토큰](docs/pdd/evidence/library/tokens.png)과 [컴포넌트](docs/pdd/evidence/library/components.png)를 관리합니다.
 
 ### CLI로 예제 만들기
 

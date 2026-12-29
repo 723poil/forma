@@ -1,3 +1,4 @@
+import { glyphStrokeWidth } from './appearance.ts'
 import { icons } from '../packages/design-system/catalog.ts'
 import { imageFocuses, type Layer } from './model.ts'
 import { cornerRadii, enabled } from './paint.ts'
@@ -130,7 +131,7 @@ function paint(c: Context, layers: Layer[], images: Map<string, ImageBitmap>, sc
       let path = paths.get(l.glyph)
       if (!path) paths.set(l.glyph, (path = new Path2D(icons[l.glyph])))
       c.scale(l.w / 24, l.h / 24)
-      c.lineWidth = 2
+      c.lineWidth = glyphStrokeWidth(l)
       c.lineCap = c.lineJoin = 'round'
       if (l.fill !== 'none') {
         c.strokeStyle = l.fill

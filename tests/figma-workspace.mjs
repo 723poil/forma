@@ -1,3 +1,4 @@
+import { portion } from '../src/figmaScope.ts'
 import { writeFig } from '../src/figFile.ts'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,7 +18,7 @@ const env = {
 }
 const origin = 'http://127.0.0.1:' + env.PORT
 const design = JSON.parse(readFileSync('projects/forma.json', 'utf8'))
-const screens = design.pages.find((p) => p.id === 'files').children
+const screens = design.pages.flatMap((p) => p.children)
 const previews = (id) =>
   screens
     .find((l) => l.id === id)
@@ -25,13 +26,15 @@ const previews = (id) =>
     .slice(0, 3)
 const names = ['디온즈 어드민 디자인 시스템', 'Forma Studio', '모바일 뱅킹']
 const docs = previews('project-screen').map((l, i) => ({
-  version: 1,
+  ...portion(
+    design,
+    Array.from({ length: [52, 1, 8][i] }, (_, j) => ({
+      id: 'p' + j,
+      name: '페이지 ' + (j + 1),
+      children: j ? [] : [l],
+    })),
+  ),
   name: names[i],
-  pages: Array.from({ length: [52, 1, 8][i] }, (_, j) => ({
-    id: 'p' + j,
-    name: '페이지 ' + (j + 1),
-    children: j ? [] : [l],
-  })),
 }))
 writeFileSync(env.FORMA_FILE, JSON.stringify(docs[0]))
 const server = spawn(process.execPath, ['server.ts'], { env, stdio: ['ignore', 'pipe', 'inherit'] })
@@ -92,12 +95,11 @@ try {
     name: ['대시보드', '로그인', '모바일 홈'][i],
   }))
   const source = {
-    version: 1,
-    name: '디온즈 어드민',
-    pages: [
+    ...portion(design, [
       { id: 'admin', name: '관리자', children: items.slice(0, 2) },
       { id: 'mobile', name: '모바일', children: items.slice(2) },
-    ],
+    ]),
+    name: '디온즈 어드민',
   }
   const fig = await writeFig(source)
   await dialog.locator('.drop-zone').evaluate((el, data) => {

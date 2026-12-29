@@ -18,7 +18,7 @@ import { fonts, make, prepare, uid, type Doc, type Layer, type Kind } from './mo
 import { checkSize, serialize } from './format.ts'
 import { linearGradientTransform } from '@open-pencil/scene-graph/gradient'
 import { icons } from '../packages/design-system/catalog.ts'
-import { closedShape, hasCorners, type Paint } from './appearance.ts'
+import { closedShape, glyphStrokeWidth, hasCorners, type Paint } from './appearance.ts'
 import { fitKoreanText } from './figText.ts'
 import { parsePath } from './vectorPath.ts'
 
@@ -136,7 +136,7 @@ function add(graph: SceneGraph, parent: string, l: Layer, knot?: Uint8Array) {
       props.fills = []
       props.strokes = fills.map((p) => ({
         ...p,
-        weight: Math.min(l.w, l.h) / 12,
+        weight: (Math.min(l.w, l.h) * glyphStrokeWidth(l)) / 24,
         align: 'CENTER',
         cap: 'ROUND',
         join: 'ROUND',

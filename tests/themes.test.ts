@@ -168,3 +168,84 @@ test('F22 CLI 스타일 생성, 모드 변경, 리비전 충돌과 원본 보존
   )
   assert.deepEqual(readFileSync(file), before)
 })
+
+test('F22 선 색과 두께는 컴포넌트, 공유 스타일, 개별 연결 순으로 적용한다', () => {
+  const doc = changeLibrary(sample(), [
+    { op: 'token', id: 'pen', token: { type: 'stroke', value: 1.75 } },
+    {
+      op: 'component',
+      id: 'outlined',
+      component: {
+        name: '윤곽선',
+        props: { stroke: 'ink', strokeWidth: 'pen' },
+      },
+    },
+    { op: 'attach', id: 'inner', component: 'outlined' },
+  ])
+  assert.equal(find(doc, 'inner').stroke, '#9c9c9c')
+  assert.equal(find(doc, 'inner').strokeWidth, 2)
+  assert.equal(layerTheme(doc, 'inner').refs.strokeWidth, undefined)
+  const bound = changeLibrary(doc, [
+    { op: 'bind', id: 'inner', slot: 'stroke', token: 'action' },
+    { op: 'bind', id: 'inner', slot: 'strokeWidth', token: 'pen' },
+  ])
+  assert.equal(find(bound, 'inner').stroke, '#e2b5c6')
+  assert.equal(find(bound, 'inner').strokeWidth, 1.75)
+  const reset = changeLibrary(bound, [
+    { op: 'bind', id: 'inner', slot: 'stroke', token: null },
+    { op: 'bind', id: 'inner', slot: 'strokeWidth', token: null },
+  ])
+  assert.equal(find(reset, 'inner').stroke, '#9c9c9c')
+  assert.equal(find(reset, 'inner').strokeWidth, 2)
+})
+
+test('F34 자체 시안의 모드 상속과 선, 경로, 글자 토큰을 저장하고 출력한다', () => {
+  const original = readExisting('projects/forma.json').doc
+  const raw = serialize(original)
+  const doc = changeLibrary(original, [
+    { op: 'mode', id: 'dark' },
+    { op: 'token', id: 'accent', token: { type: 'color', value: '#123456', dark: '#abcdef' } },
+    { op: 'token', id: 'icon-stroke', token: { type: 'stroke', value: 2.25 } },
+    { op: 'token', id: 'text-mini-2-97', token: { type: 'text', value: 1 } },
+    { op: 'token', id: 'text-display-92-64', token: { type: 'text', value: 84 } },
+  ])
+  const saved = parseDocument(Buffer.from(serialize(doc)))
+  assert.equal(find(saved, 'base-158').stroke, '#f3edf0')
+  assert.equal(find(saved, 'base-art-contact-label').fill, '#ffffff')
+  assert.equal(find(saved, 'document-tabs').fill, '#f3edf0')
+  assert.equal(find(saved, 'design-mode').fill, '#f3edf0')
+  assert.equal(find(saved, 'dark-158').fill, '#abcdef')
+  assert.equal(find(saved, 'mini-base-56').fontSize, 1)
+  assert.equal(find(saved, 'preview-art-title').fontSize, 84)
+  assert.equal(find(saved, 'theme-demo-light-icon').stroke, '#123456')
+  assert.equal(find(saved, 'theme-demo-dark-icon').stroke, '#abcdef')
+  assert.equal(find(saved, 'theme-demo-dark-field').stroke, '#51474d')
+  assert.equal(find(saved, 'theme-demo-light-field').stroke, '#d8d0d4')
+  assert.match(draw(find(saved, 'theme-demo-dark-icon')), /stroke="#abcdef" stroke-width="2.25"/)
+  const trial = previewFrame(saved, 'theme-demo-dark', undefined, undefined, 'light')
+  assert.equal(find(trial.doc, 'theme-demo-dark-icon').stroke, '#123456')
+  assert.equal(find(saved, 'theme-demo-dark-icon').stroke, '#abcdef')
+  for (const op of [
+    { op: 'bind', id: 'base-158', slot: 'stroke', token: 'icon-stroke' },
+    { op: 'bind', id: 'base-158', slot: 'strokeWidth', token: 'accent' },
+    { op: 'bind', id: 'token-light-ink', slot: 'background', token: 'accent' },
+    { op: 'token', id: 'text-body', token: { type: 'text', value: 2001 } },
+  ] as const)
+    assert.throws(() => changeLibrary(original, [op]))
+  assert.equal(serialize(original), raw)
+})
+
+test('F22 내장 아이콘은 기존 기본 두께와 연결한 선 굵기를 구분한다', () => {
+  const start = base()
+  const icon = find(start, 'icon')
+  icon.glyph = 'search'
+  assert.match(draw(icon), /stroke-width="2"/)
+  const next = changeLibrary(start, [
+    { op: 'init' },
+    { op: 'token', id: 'pen', token: { type: 'stroke', value: 2.5 } },
+    { op: 'bind', id: 'icon', slot: 'strokeWidth', token: 'pen' },
+    { op: 'bind', id: 'icon', slot: 'background', token: 'action' },
+    { op: 'mode', id: 'dark' },
+  ])
+  assert.match(draw(find(next, 'icon')), /stroke="#e2b5c6" stroke-width="2.5"/)
+})

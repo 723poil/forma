@@ -98,6 +98,8 @@ SVG에서는 최상위 프레임과 그룹을 각각 묶음 하나로, 연속된
 
 ## 라이브러리 API
 
+[결정 0049](adr/0049-editor-bindings.md)에 따라 자체 시안과 일반 프로젝트에서 `mode`, `frameMode`와 레이어별 `bind` 작업을 사용한다. `stroke`에는 색상, `strokeWidth`에는 선 두께, `fontSize`에는 글자 크기 토큰 ID를 지정한다. 경로 채우기와 내장 아이콘 색상은 `background`를 쓴다. 별도 공유 스타일은 일반 프로젝트에서만 쓴다. [모드와 연결 검사](pdd/forma.md#선과-글자-크기-테마-연결)
+
 [결정 0012](adr/0012-editor-library.md)에 따라 v1 문서에 선택 속성 `library: {version: 1, tokens, components}`, 프레임에 `component` ID를 둔다. [라이브러리 모듈](../src/library.ts)이 색상 견본 16개를 8쌍으로 합쳐 정의와 함께 검증한다. 문서에 라이브러리가 없으면 조회 시 빈 목록과 리비전을 반환한다. 최초 변경은 [프로젝트 라이브러리 생성](#프로젝트-라이브러리-작업)으로 시작한다. 자체 시안의 기존 견본 추출은 지원한다.
 
 `GET /api/library?project=forma`는 `revision`, ID별 `tokens`, `components`, 토큰을 연결한 속성 목록 `uses`, 컴포넌트별 프레임 ID 목록 `instances`를 반환한다. 사용처에는 기본 속성과 변형, 별칭, 개별 레이어 참조를 집계한다. CSS 파일의 직접 사용은 집계에서 제외한다. 같은 주소로 POST할 때는 조회한 리비전과 1~500개의 작업을 전달한다. 같은 출처의 JSON 요청만 허용한다. 성공하면 작업 순서대로 `changed` ID와 새 `revision`을 받는다. 잘못된 작업은 400, 리비전 충돌은 409로 저장을 막는다.

@@ -1036,7 +1036,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
   )
   // Selection and drag previews don't change the committed library references.
   const projectIndex = useMemo(
-    () => (committedDoc.library?.scope === 'project' ? describeLibrary(committedDoc) : undefined),
+    () => (committedDoc.library ? describeLibrary(committedDoc) : undefined),
     [committedDoc],
   )
   const linkedFrame = l?.component
@@ -1044,8 +1044,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
     : sel && 'component' in sel.parent && sel.parent.component
       ? sel.parent
       : undefined
-  const canThemeExport =
-    !multi && sel && !sel.hidden && sel.layer.type === 'frame' && doc.library?.scope === 'project'
+  const canThemeExport = !multi && sel && !sel.hidden && sel.layer.type === 'frame' && !!doc.library
   const output =
     modal !== 'export'
       ? []
@@ -1616,7 +1615,8 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
             connections={<Connections doc={doc} entry={multi ? undefined : sel} execute={execute} />}
             themeFields={
               l &&
-              projectIndex && (
+              projectIndex &&
+              (projectIndex.scope === 'project' || l.type === 'frame') && (
                 <ThemeFields
                   pageIndex={pageIndex}
                   library={projectIndex}

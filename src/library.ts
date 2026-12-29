@@ -234,7 +234,7 @@ export function getLibrary(doc: Doc) {
       library,
       project
         ? ['version', 'scope', 'mode', 'tokens', 'components', 'sources', 'styles']
-        : ['version', 'tokens', 'components', 'sources'],
+        : ['version', 'mode', 'tokens', 'components', 'sources'],
     )
     check(library.mode === undefined || library.mode === 'light' || library.mode === 'dark', '모드')
     record(library.tokens)
@@ -257,7 +257,7 @@ export function getLibrary(doc: Doc) {
     function swatch(mode: string, key: string) {
       const id = 'token-' + mode + '-' + key
       const layer = layers.get(id)
-      check(layer?.type === 'rect' && color(layer.fill), id)
+      check(layer?.type === 'rect' && color(layer.fill) && !layer.bindings?.background, id)
       return layer.fill
     }
     for (const id of swatches) {
@@ -314,12 +314,35 @@ export function getLibrary(doc: Doc) {
   return { tokens, components }
 }
 
-export function bindable(layer: Layer): Slot[] {
-  if (layer.type === 'text') return ['foreground', 'fontSize', 'weight']
+export function bindable(layer: Layer, editor = false): Slot[] {
+  const edge: Slot[] = ['stroke', 'strokeWidth']
+  if (layer.type === 'text') return ['foreground', 'fontSize', 'weight', ...edge]
   if (layer.type === 'frame')
-    return ['background', 'foreground', 'radius', 'height', 'padding', 'gap', 'fontSize', 'weight']
-  if (layer.type === 'rect') return ['background', 'radius', 'height']
-  if (layer.type === 'ellipse') return ['background', 'height']
+    return [
+      'background',
+      'foreground',
+      'radius',
+      'height',
+      'padding',
+      'gap',
+      'fontSize',
+      'weight',
+      ...edge,
+    ]
+  if (
+    editor &&
+    layer.type === 'rect' &&
+    swatches.some((key) => layer.id === 'token-light-' + key || layer.id === 'token-dark-' + key)
+  )
+    return ['radius', 'height', ...edge]
+  if (layer.type === 'rect' && layer.glyph) return ['background', 'radius', 'height', 'strokeWidth']
+  if (layer.type === 'rect') return ['background', 'radius', 'height', ...edge]
+  if (layer.type === 'ellipse') return ['background', 'height', ...edge]
+  if (layer.type === 'path')
+    return layer.stroke !== 'none' && layer.fill === 'none'
+      ? [...edge, 'background']
+      : ['background', ...edge]
+  if (layer.type === 'line') return edge
   return []
 }
 
@@ -369,6 +392,7 @@ export function layerTheme(
     ...(style?.shadow ? { shadow: style.shadow } : {}),
     ...layer.bindings,
   }
+  if (style?.stroke && !layer.bindings?.strokeWidth) delete refs.strokeWidth
   const values = (dark: boolean) =>
     Object.fromEntries(
       Object.entries(refs).map(([k, ref]) => [
@@ -460,7 +484,8 @@ function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Libr
       )
       Object.assign(props, style.props)
       if (style.stroke) {
-        layer.stroke = paint(style.stroke)
+        props.stroke = style.stroke
+        delete props.strokeWidth
         layer.strokeWidth = style.strokeWidth ?? 1
       }
       if (style.effects !== undefined)
@@ -497,6 +522,8 @@ function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Libr
       }
     }
     if (props.background) layer.fill = paint(props.background)
+    if (props.stroke) layer.stroke = paint(props.stroke)
+    if (props.strokeWidth) layer.strokeWidth = Number(tokens[props.strokeWidth].value)
     if (props.radius) layer.radius = Number(tokens[props.radius].value)
     if (props.height) layer.h = Number(tokens[props.height].value)
     if (layer.layout && layer.layout !== 'none') {
@@ -775,7 +802,7 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
       case 'frameMode':
       case 'useStyle': {
         const entry = next.pages.flatMap(entries).find((e) => e.layer.id === id)
-        check(project && entry && !entry.locked, '편집할 레이어 ' + id)
+        check((project || item.op === 'frameMode') && entry && !entry.locked, '편집할 레이어 ' + id)
         if (item.op === 'frameMode') {
           record(item, ['op', 'id', 'mode'])
           check(
@@ -795,7 +822,7 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
       }
       case 'mode':
         record(item, ['op', 'id'])
-        check(project && (id === 'light' || id === 'dark'), '프로젝트 모드')
+        check(id === 'light' || id === 'dark', '시안 모드')
         lib.mode = item.id
         break
       case 'token':
@@ -852,7 +879,7 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
         if (item.op === 'bind') {
           record(item, ['op', 'id', 'slot', 'token'])
           check(
-            bindable(l).includes(item.slot) && (item.token === null || validId(item.token)),
+            bindable(l, !project).includes(item.slot) && (item.token === null || validId(item.token)),
             id + ' 연결 속성',
           )
           l.bindings ??= {}

@@ -252,7 +252,7 @@ export function BatchExport({
               <option value="effects">효과 포함</option>
             </Select>
           </label>
-          {doc.library?.scope === 'project' && (
+          {doc.library && (
             <label>
               출력 모드
               <Select

@@ -81,7 +81,12 @@ test('F34 · 기존 v1 호환, 새 라이브러리 버전 거부와 CSS 생성 �
   const original = structuredClone(doc)
   const old = structuredClone(doc)
   delete old.library
-  for (const { layer } of old.pages.flatMap(entries)) delete layer.component
+  for (const { layer } of old.pages.flatMap(entries)) {
+    delete layer.component
+    delete layer.frameMode
+    delete layer.variant
+    delete layer.bindings
+  }
   assert.deepEqual(parseDocument(Buffer.from(serialize(old))), old)
   assert.equal(themeCSS(old), themeCSS(original))
   const next = { ...doc, library: { ...doc.library, version: 2 } }
@@ -144,4 +149,80 @@ test('F34 · 화면은 공통 컨트롤과 정의된 토큰만 사용한다', ()
       all.includes('var(--' + key + ')') || source('src/app.tsx').includes('var(--' + key + ')'),
       key,
     )
+})
+
+test('F34 · 자체 시안의 프레임, 글자와 채우기는 공통 정의를 참조한다', () => {
+  const { doc } = setup()
+  const { components } = describeLibrary(doc)
+  for (const page of doc.pages) {
+    for (const { layer, parent } of entries(page)) {
+      if (layer.type === 'frame') assert.ok(layer.component, layer.id)
+      if (layer.stroke !== 'none') {
+        assert.ok(layer.bindings?.stroke && layer.bindings.strokeWidth, layer.id)
+      }
+      if (/^token-(light|dark)-/.test(layer.id)) {
+        assert.equal(layer.bindings?.background, undefined, layer.id)
+        continue
+      }
+      const owner = layer.type === 'text' && 'type' in parent ? parent : layer
+      const component = owner.component && components[owner.component]
+      const refs = {
+        ...(component ? component.props : {}),
+        ...owner.bindings,
+        ...layer.bindings,
+      }
+      if (layer.type === 'text') {
+        assert.ok(refs.foreground && refs.weight, layer.id)
+        assert.ok(refs.fontSize, layer.id)
+      } else if (['frame', 'rect', 'ellipse', 'path'].includes(layer.type) && layer.fill !== 'none') {
+        assert.ok(refs.background, layer.id)
+      }
+    }
+  }
+})
+
+test('F34 · 동작 버튼의 색, 높이와 문구가 재열기 후에도 연결되고 가운데에 놓인다', () => {
+  const { doc } = setup()
+  const changed = changeLibrary(doc, [
+    { op: 'token', id: 'accent', token: { type: 'color', value: '#664499', dark: '#ffeedd' } },
+    { op: 'token', id: 'control-action', token: { type: 'size', value: 44 } },
+  ])
+  const layers = new Map(changed.pages.flatMap(entries).map(({ layer }) => [layer.id, layer]))
+  layers.get('shared-20')!.text = '저장하기'
+  const reopened = parseDocument(Buffer.from(serialize(prepare(changed))))
+  const buttons = reopened.pages
+    .flatMap(entries)
+    .map(({ layer }) => layer)
+    .filter((layer) => layer.component === 'action' && layer.variant === 'accent')
+  assert.ok(buttons.length >= 4)
+  for (const button of buttons) {
+    const label = button.children![0]
+    assert.equal(button.fill, '#664499')
+    assert.equal(button.h, 44)
+    assert.equal(label.align, 'center')
+    assert.equal(label.labelFit, true)
+    assert.equal(label.x * 2 + label.w, button.w)
+    assert.equal(label.y * 2 + label.h, button.h)
+  }
+  assert.equal(buttons.find((x) => x.id === 'shared-19')?.children![0].text, '저장하기')
+  assert.equal(buttons.find((x) => x.id === 'shared-22')?.children![0].text, '파일 열기…')
+})
+
+test('F34 · 본문 토큰 변경이 모든 페이지의 연결된 문구에 반영된다', () => {
+  const { doc } = setup()
+  const changed = changeLibrary(doc, [
+    { op: 'token', id: 'text-body', token: { type: 'text', value: 12 } },
+    { op: 'token', id: 'radius-input', token: { type: 'radius', value: 7 } },
+  ])
+  for (const page of changed.pages) {
+    const layers = entries(page).map(({ layer }) => layer)
+    const labels = layers.filter(
+      (layer) => layer.type === 'text' && layer.bindings?.fontSize === 'text-body',
+    )
+    assert.ok(labels.length, page.id)
+    for (const label of labels) assert.equal(label.fontSize, 12, label.id)
+    for (const field of layers.filter((layer) => layer.component === 'number')) {
+      assert.equal(field.radius, 7, field.id)
+    }
+  }
 })

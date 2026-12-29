@@ -67,7 +67,7 @@
 
 ## 디자인 시스템 구성
 
-[자체 시안](../projects/forma.json)의 [라이브러리](usage.md#라이브러리)에서 기본 토큰 158개와 컴포넌트 스타일 18개를 관리한다. [디자인 시스템 페이지](pdd/evidence/forma/system.png)의 색상 견본 8쌍은 같은 라이브러리에 포함된다. 시스템 밝기 설정에 맞춰 편집기 테마를 바꾼다. 캔버스 안의 문서와 출력물은 각 레이어의 저장값을 쓴다.
+[자체 시안](../projects/forma.json)의 [라이브러리](usage.md#라이브러리)에서 기본 토큰 158개와 컴포넌트 스타일 18개를 관리한다. 시안 전용 정의까지 합치면 토큰 368개와 컴포넌트 32개다. [디자인 시스템 페이지](pdd/evidence/forma/system.png)의 색상 견본 8쌍은 같은 라이브러리에 포함된다. 시스템 밝기 설정에 맞춰 편집기 테마를 바꾼다. 캔버스 안의 문서와 출력물은 각 레이어의 저장값을 쓴다.
 
 - `token-light-역할`, `token-dark-역할` 사각형의 채우기는 6자리 HEX다. 역할은 `canvas`, `panel`, `soft`, `ink`, `muted`, `line`, `accent`, `highlight-fill`이다. [추출기](../scripts/design-tokens.ts)가 모두 확인한 뒤 [팔레트](../packages/design-system/palette.css)를 교체한다. 색을 바꾸면 두 모드에서 대비를 다시 확인한다.
 - [공통 스타일](../packages/design-system/index.css)은 [글꼴](../packages/design-system/fonts.css), [의미별 토큰](../packages/design-system/tokens.css), [기본 요소](../packages/design-system/foundation.css), [버튼과 스위치](../packages/design-system/components/controls.css), [메뉴와 대화상자](../packages/design-system/components/surfaces.css)를 묶는다. [공통 React 컴포넌트](../packages/design-system/index.ts)에서 버튼, 스위치, 폼, 선택 버튼, 탭, 목록 행, 배지, 메뉴, 대화상자, 사이드바, 도구 모음, 알림과 도움말을 가져온다. 선택과 배치, 캔버스 동작은 앱에 둔다.
@@ -75,6 +75,16 @@
 - [컴포넌트](pdd/evidence/library/components.png) 속성은 토큰 ID를 참조한다. 예를 들어 주 버튼은 `--ds-primary-background`를 사용하고 기본값은 `var(--ink)`다. 이름을 바꿔도 ID를 유지한다. 개별 문구는 프레임에 보존한다. [화면 검사](../tests/library.test.ts)는 선언되지 않은 변수, 참조가 없는 기본값, 화면별 기본 컨트롤 중복과 색상, 픽셀, 시간 상수를 검사한다.
 - [테마 생성](../src/library.ts)은 허용된 CSS 변수만 출력한다. 임의 CSS, JSX와 원격 글꼴은 받지 않는다. 자체 프로젝트는 적용 즉시, 다른 프로젝트는 다시 열 때 반영한다. [기본 스타일로 복구](usage.md#라이브러리)할 수 있도록 빌드 기본값은 별도로 생성한다.
 - [CLI 설정](pdd/evidence/forma/permissions.png)에서 저장한 명령 예시와 설정 초안을 구분한다. [좁은 화면](pdd/evidence/forma/mobile.png)에서 항목과 명령이 줄 바꿈되고 대화상자 내부를 스크롤한다. [변경 계획](pdd/evidence/plan/plan.png)은 저장된 권한으로 실행 가능할 때 표시한다. [좁은 창](pdd/evidence/plan/plan-small.png)에서도 옵션 이름은 한 줄에 유지하고 명령마다 복사 버튼을 둔다.
+
+### 자체 시안에 연결하기
+
+[컨트롤과 상태](pdd/evidence/forma/controls.png)에서 같은 역할의 프레임을 복제한다. 속성을 바꿀 때는 컴포넌트 기본값, 변형, 개별 연결 순으로 적용된다. 기본값을 따라야 하는 속성에 같은 토큰을 다시 연결하면 이후 컴포넌트 변경이 가려진다.
+
+- 내보내기는 `primary`, 대화상자의 동작은 `action`을 쓴다. 강조와 보조 버튼은 `accent`, `quiet` 변형을 선택한다. 가로 자동 배치에서 양 축을 가운데에 맞추고 문구는 너비 채우기, 높이 내용 맞춤과 글자 중앙 정렬을 유지한다.
+- 입력은 `input`, 숫자는 `number`, 선택은 `select`, 단축키는 `keycap`, 상태는 `badge`, 스위치는 `toggle`을 쓴다. 메뉴와 대화상자는 `menu`, `dialog`를 사용한다.
+- 라이트와 다크 견본 8쌍은 색상의 원본이므로 연결하지 않는다. 다크 시안은 최상위 프레임의 모드를 다크로 지정하고 같은 역할의 토큰을 상속한다. 문서 미리보기처럼 고정할 내용만 별도 모드나 예시 색을 쓴다.
+- [아이콘과 테두리](pdd/evidence/editor-tokens/modes.png)는 채우기, 선 색상, 선 두께를 구분한다. 경로 아이콘은 `icon-stroke`, 그리기 도구는 `tool-stroke`, 일반 테두리는 `stroke-1`을 사용한다. 글자 크기는 축소 시안과 큰 제목도 실제 크기를 유지한다.
+- 시안 전용 정의는 편집기 CSS를 추가하지 않는다. [시안 검사](../tests/library.test.ts)에서 프레임, 글자, 채우기와 자동 정렬을 확인한다.
 
 ## 프로젝트 시안의 라이브러리
 

@@ -47,3 +47,4 @@
 | F16 | [선택형 로컬 MCP 어댑터](pdd/automation.md#f16) | F14 | 보류 |
 | F29 | [React, CSS와 Tailwind 코드 생성](pdd/platform.md#f29) | F03, F27 | 보류 |
 | F30 | [SwiftUI 코드 생성](pdd/platform.md#f30) | F03, F27 | 보류 |
+| F42 | [공유 폴더에서 문서 열기와 저장](pdd/workspace.md#f42) | F10, F13 | 보류 |
