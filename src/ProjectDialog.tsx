@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, FilePlus2, Package, PackageOpen } from 'lucide-react'
+import { Check, Copy, Figma, Plus, Package, PackageOpen } from 'lucide-react'
 import { Button, Dialog, Input } from '../packages/design-system/index.ts'
 import { projectFiles, type State } from './api/client.ts'
 import { maxBundleBytes, type BundleInfo, type Catalog } from './api/projects.ts'
@@ -7,6 +7,7 @@ import { Workspace } from './Workspace.tsx'
 import { dataURL, download } from './files.ts'
 import { cycleFocus } from './NavigationControls.tsx'
 
+import { ImportDialog } from './ImportDialog.tsx'
 const recentKey = 'forma.recent.v1'
 function recentIds(): string[] {
   try {
@@ -79,6 +80,7 @@ export function ProjectDialog({
   const [view, select] = useState('all')
   const folder = data.folders.find((f) => f.id === view)?.id
   const [recent] = useState(recentIds)
+  const [figma, setFigma] = useState(false)
   const [mode, setMode] = useState<'new' | 'save-as' | 'list'>(create ? 'new' : 'list')
   const [name, setName] = useState('')
   const [preview, show] = useState<Preview>()
@@ -112,7 +114,7 @@ export function ProjectDialog({
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (e.isComposing || e.keyCode === 229 || e.defaultPrevented) return
+      if (figma || e.isComposing || e.keyCode === 229 || e.defaultPrevented) return
       if (!current && e.key === 'Tab') cycleFocus(e, document.querySelector('.dialog')!)
       if (e.key === 'Escape' && !e.repeat) back()
     }
@@ -158,6 +160,16 @@ export function ProjectDialog({
     }
     show({ raw, info })
   }
+  if (figma)
+    return (
+      <ImportDialog
+        figma
+        manifest={current?.figmaManifest}
+        folders={data.folders}
+        folder={folder}
+        close={() => setFigma(false)}
+      />
+    )
   const info = preview?.info
   const missing = info?.images.filter((i) => i.missing).length
   const title = preview
@@ -170,7 +182,6 @@ export function ProjectDialog({
   return (
     <Dialog
       key={title}
-      back={!preview && mode === 'list' && <span className="home-brand">Forma</span>}
       title={title}
       className={!preview && mode === 'list' ? 'projects home' : 'projects'}
       busy={busy}
@@ -247,6 +258,44 @@ export function ProjectDialog({
           <Workspace
             data={data}
             catalogState={catalogState}
+            utilities={
+              <>
+                {' '}
+                {current && (
+                  <Button
+                    disabled={busy}
+                    onClick={() => {
+                      setMode('save-as')
+                      setName(current.doc.name)
+                      fail('')
+                    }}
+                  >
+                    <Copy />
+                    다른 이름으로 저장
+                  </Button>
+                )}
+                <Button disabled={busy} onClick={() => picker.current?.click()}>
+                  <PackageOpen />
+                  이동용 파일 열기
+                </Button>
+                {current && (
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () =>
+                        download(
+                          await projectFiles.pack(current.revision),
+                          current.doc.name + '.forma.json',
+                        ),
+                      )
+                    }
+                  >
+                    <Package />
+                    이동용 파일 저장
+                  </Button>
+                )}
+              </>
+            }
             recent={recent}
             current={id}
             busy={busy}
@@ -263,6 +312,10 @@ export function ProjectDialog({
             }
           >
             <div className="project-actions">
+              <Button disabled={busy} onClick={() => setFigma(true)}>
+                <Figma />
+                Figma에서 가져오기
+              </Button>
               <Button
                 disabled={busy}
                 onClick={() => {
@@ -271,41 +324,8 @@ export function ProjectDialog({
                   fail('')
                 }}
               >
-                <FilePlus2 />새 문서
+                <Plus />새 문서
               </Button>
-              {current && (
-                <Button
-                  disabled={busy}
-                  onClick={() => {
-                    setMode('save-as')
-                    setName(current.doc.name)
-                    fail('')
-                  }}
-                >
-                  <Copy />
-                  다른 이름으로 저장
-                </Button>
-              )}
-              <Button disabled={busy} onClick={() => picker.current?.click()}>
-                <PackageOpen />
-                이동용 파일 열기
-              </Button>
-              {current && (
-                <Button
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () =>
-                      download(
-                        await projectFiles.pack(current.revision),
-                        current.doc.name + '.forma.json',
-                      ),
-                    )
-                  }
-                >
-                  <Package />
-                  이동용 파일 저장
-                </Button>
-              )}
             </div>
             <Input
               type="file"

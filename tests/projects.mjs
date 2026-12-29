@@ -102,8 +102,8 @@ try {
   const transform = () => page.locator('.sheet').evaluate((e) => e.style.transform)
   const recent = () =>
     page
-      .locator('section[aria-label="최근 작업"] [data-project]')
-      .evaluateAll((els) => els.map((el) => el.dataset.project))
+      .locator('section[aria-label="최근 작업"] [data-recent]')
+      .evaluateAll((els) => els.map((el) => el.dataset.recent))
   for (const query of ['project=../file', 'project=workspace&project=forma', 'copy=abc', 'path=x']) {
     assert.equal((await page.request.get(origin + '/api/projects?' + query)).status(), 400)
   }
@@ -178,12 +178,16 @@ try {
   await front(row(a))
   await snap('projects')
   const recentGroup = page.locator('section[aria-label="최근 작업"]')
-  await page.locator('section[aria-label="다른 문서"]').waitFor()
-  const borders = await recentGroup.evaluate((group) => [
-    getComputedStyle(group.lastElementChild).borderBottomWidth,
-    getComputedStyle(group).borderBottomWidth,
-  ])
-  assert.deepEqual(borders, ['1px', '0px'])
+  await page.locator('section[aria-label="파일 목록"]').waitFor()
+  await recentGroup
+    .locator('img')
+    .first()
+    .evaluate((img) => img.decode())
+  await button('최근 작업 펼치기').click()
+  assert.deepEqual(await recent(), [])
+  await button('최근 작업 펼치기').click()
+  await page.getByLabel('정렬', { exact: true }).selectOption('이름순')
+  await front(row(a))
   assert.equal(await change(() => row(a).click()), a)
   assert(await title('실행 취소').isDisabled())
   assert.equal(await transform(), zoomA)
@@ -274,7 +278,7 @@ try {
   await page.mouse.click(360, 220)
   await snap('opened')
   await menu()
-  assert.deepEqual(await recent(), [c, 'workspace', a, b])
+  assert.deepEqual(await recent(), [c, 'workspace', a])
   await snap('home')
   writeFileSync(env.FORMA_FILE, '{"version":1')
   await page.goto(origin)
@@ -379,6 +383,34 @@ try {
   await page.keyboard.press('Escape')
   await home.waitFor({ state: 'hidden' })
   assert.equal(await transform(), viewBeforeClose)
+  await menu()
+  await front(button('Figma에서 가져오기'))
+  await snap('figma-home')
+  await button('Figma에서 가져오기').click()
+  await field('JSON 파일').setInputFiles({
+    name: '여행.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({ version: 1, name: '여행', pages: [{ id: 'p', name: '여름', children: layers }] }),
+    ),
+  })
+  await field('문서 이름').fill('Figma 부분 가져오기')
+  await button('선택 해제').click()
+  assert(await page.locator('.figma').getByRole('button', { name: '새 문서 만들기' }).isDisabled())
+  await page.locator('.figma-items input').first().check()
+  await snap('figma-pick')
+  const imported = await change(() =>
+    page.locator('.figma').getByRole('button', { name: '새 문서 만들기' }).click(),
+  )
+  assert.deepEqual(
+    get(imported).map((l) => l.id),
+    ['photo0'],
+  )
+  await menu()
+  await row(imported).first().getByText('Figma 부분 가져오기').waitFor()
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await trigger.filter({ hasText: 'Figma 부분 가져오기' }).waitFor()
   assert.deepEqual(errors, [])
   console.log('F10 passed', rect.w, zoomA, list().length)
 } catch (e) {

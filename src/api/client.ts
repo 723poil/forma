@@ -55,6 +55,8 @@ function postProject(action: string, body: string, revision?: string, folder?: s
   return request('projects' + action, { method: 'POST', headers, body })
 }
 export const projectFiles = {
+  importDesign: (raw: string, folder: string) =>
+    postProject('/import', raw, undefined, folder).then(json<{ id: string }>),
   catalog: () => request('projects/catalog').then(json<Catalog>),
   organize: (input: Organize) =>
     postProject('/catalog', JSON.stringify(input)).then(json<Catalog & { id: string }>),

@@ -45,6 +45,13 @@ macOS 26.5.2, Node.js 24.6.0, Playwright와 로컬 Google Chrome 159.0.8154.113 
 
 ## F10
 
+### F10 프로젝트 홈 개편
+
+홈을 열면 최근 작업 카드와 파일 목록에서 같은 문서를 열 수 있다. 대표 프레임이 없는 문서와 읽기 실패 문서를 구분한다. 검색에 프로젝트명을 입력하고 수정일, 이름으로 정렬한다. 더보기에서 이동, 이름 변경, 복제, 휴지통을 선택할 수 있다. 가져오기를 취소하면 원래 프로젝트로 돌아오고 잘못된 JSON이나 없는 폴더로 파일을 만들지 않는다.
+
+2026-12-29, macOS arm64, Node.js 24.24.0, Chrome 159. `node tests/figma-workspace.mjs`로 임시 문서 3개의 [홈](evidence/exchange/home.png), [360px 홈](evidence/exchange/mobile.png)을 확인했다. 프로젝트 검색 결과는 한 건이었다. [JSON 파일](evidence/exchange/choose.png)을 끌어 놓고 [항목 세 개 중 두 개](evidence/exchange/pick.png)를 선택했다. [320px 창](evidence/exchange/narrow.png)에서 가로 넘침 없이 아래로 스크롤해 만들기를 눌렀다. 저장 파일에 선택한 두 항목만 있었고 지정한 프로젝트 ID가 일치했다. [편집기](evidence/exchange/editor-pick.png)에서 취소한 뒤 저장 파일이 그대로였다. `node tests/projects.mjs`에서 목록 재열기, `npm run test:desktop`에서 더보기로 복제, 이동, 휴지통, 복원을 확인했다. 사용자 문서로는 테스트하지 않았다.
+
+
 ### 프로젝트 목록 구분선
 
 최근 작업에 두 문서가 있고 다른 문서가 하나 이상 있을 때 프로젝트 열기를 누른다. 기존에는 최근 작업 마지막 행과 목록 하단에 선이 각각 그려졌다. 두 목록 사이에는 마지막 행의 선만 남기고 문서 순서와 클릭 영역을 유지한다.

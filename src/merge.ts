@@ -1,6 +1,6 @@
 import { getLibrary, reconcile } from './library.ts'
 import { treeLayers } from './componentTree.ts'
-import { prepare, type Doc } from './model.ts'
+import { prepare, type Doc, type Layer } from './model.ts'
 import { serialize } from './format.ts'
 import type { Bindings, Component, TokenDefinition } from '../packages/design-system/catalog.ts'
 
@@ -18,7 +18,13 @@ export type MergeRow = {
   reuse: boolean
 }
 
-export function mergeLibrary(target: Doc, source: Doc, selection?: string[], linked?: MergeRow[]) {
+export function mergeLibrary(
+  target: Doc,
+  source: Doc,
+  selection?: string[],
+  linked?: MergeRow[],
+  roots?: Layer[],
+) {
   if (!source.library) throw Error('원본에 라이브러리가 없습니다.')
   const from = getLibrary(source)
   const doc = structuredClone(target)
@@ -113,21 +119,24 @@ export function mergeLibrary(target: Doc, source: Doc, selection?: string[], lin
     mapProps(c.props)
     for (const v of Object.values(c.variants ?? {})) mapProps(v.props)
     for (const part of c.parts ?? []) part.component = component(part.component)
-    if (c.tree)
-      for (const layer of treeLayers(c.tree)) {
-        if (layer.component) layer.component = component(layer.component)
-        if (layer.bindings) mapProps(layer.bindings)
-        if (layer.sharedStyle) layer.sharedStyle = style(layer.sharedStyle)
-      }
+    if (c.tree) mapTree(c.tree)
     const key = assign('component', id, c, lib.components, from.components)
     cm.set(id, key)
     return key
   }
-  if (!selection) {
+  function mapTree(root: Layer) {
+    for (const layer of treeLayers(root)) {
+      if (layer.component) layer.component = component(layer.component)
+      if (layer.bindings) mapProps(layer.bindings)
+      if (layer.sharedStyle) layer.sharedStyle = style(layer.sharedStyle)
+    }
+  }
+  if (roots) roots.forEach(mapTree)
+  else if (!selection) {
     Object.keys(raw).forEach(token)
     Object.keys(source.library.styles ?? {}).forEach(style)
   }
-  for (const key of selection ?? Object.keys(from.components)) component(key)
+  if (!roots) for (const key of selection ?? Object.keys(from.components)) component(key)
   if (linked?.length && rows.some((row) => !row.reuse)) reconcile(doc, target)
   prepare(doc)
   serialize(doc)

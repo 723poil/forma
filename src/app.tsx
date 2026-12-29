@@ -1,5 +1,6 @@
 import { AuditPanel } from './AuditPanel.tsx'
-import { FigmaTransfer } from './FigmaExport.tsx'
+import { appendDesign } from './figmaScope.ts'
+import { FigmaTransfer, FigmaMark } from './FigmaExport.tsx'
 import { BatchExport } from './BatchExport.tsx'
 import { connections } from './prototype.ts'
 import { Inspection } from './InspectionPanel.tsx'
@@ -51,7 +52,6 @@ import {
   FolderOpen,
   House,
   SlidersHorizontal,
-  ChevronLeft,
   Hand,
   Image,
   Lock,
@@ -1681,7 +1681,19 @@ function App({ initial }: { initial: State }) {
           close={() => setModal('')}
         />
       ) : modal === 'figmaImport' ? (
-        <ImportDialog figma manifest={initial.figmaManifest} close={() => setModal('')} />
+        <ImportDialog
+          figma
+          insert={(source, current) => {
+            const result = appendDesign(doc, source, current ? page.id : undefined)
+            commit(result.doc)
+            setModal('')
+            go(result.page)
+            fit(result.page)
+            selectMany(result.ids)
+          }}
+          manifest={initial.figmaManifest}
+          close={() => setModal('')}
+        />
       ) : modal === 'import' ? (
         <ImportDialog filename={initial.filename} revision={revision} close={() => setModal('')} />
       ) : (
@@ -1695,7 +1707,7 @@ function App({ initial }: { initial: State }) {
             back={
               modal === 'figma' ? (
                 <IconButton label="다른 형식 선택" onClick={() => setModal('export')}>
-                  <ChevronLeft />
+                  <FigmaMark />
                 </IconButton>
               ) : undefined
             }
@@ -1816,7 +1828,7 @@ function App({ initial }: { initial: State }) {
                 ))}
               </>
             ) : modal === 'figma' ? (
-              <FigmaTransfer doc={doc} manifest={initial.figmaManifest} />
+              <FigmaTransfer doc={doc} page={page} ids={ids} manifest={initial.figmaManifest} />
             ) : modal === 'batch' ? (
               <BatchExport
                 doc={doc}
@@ -1924,14 +1936,14 @@ function App({ initial }: { initial: State }) {
                 <div className="export-links">
                   <Button
                     aria-label="Figma로 내보내기"
-                    aria-description="문서 전체"
+                    aria-description="문서, 페이지, 선택 항목"
                     onClick={() => setModal('figma')}
                   >
                     <span>
                       <Figma />
                       Figma로 내보내기
                     </span>
-                    <small>문서 전체</small>
+                    <small>범위 선택</small>
                   </Button>
                   <Button
                     aria-label="일괄 내보내기"

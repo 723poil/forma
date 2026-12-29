@@ -1,13 +1,56 @@
-import { Button, Input, Dialog } from '../packages/design-system/index.ts'
+import { Button, Select, Input, Dialog } from '../packages/design-system/index.ts'
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, FileJson } from 'lucide-react'
-import { FigmaTransfer } from './FigmaExport.tsx'
-import { documents } from './api/client.ts'
-import { backupPath, checkSize, parseDocument, summary } from './format.ts'
+import { needsKnot, svg } from './render.ts'
+import { FigmaTransfer, FigmaMark } from './FigmaExport.tsx'
+import { dataURL } from './files.ts'
+import { portion } from './figmaScope.ts'
+import type { Doc, Layer } from './model.ts'
+import type { Folder } from './api/projects.ts'
+import { documents, projectFiles } from './api/client.ts'
+import { backupPath, checkSize, parseDocument, serialize, summary } from './format.ts'
 
-type Candidate = { source: File; bytes: ArrayBuffer; info: ReturnType<typeof summary> }
+function Thumbnail({ layer }: { layer: Layer }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = ref.current!
+    let active = true,
+      url = ''
+    const observer = new IntersectionObserver((records) => {
+      if (!records.some((v) => v.isIntersecting)) return
+      observer.disconnect()
+      const load = async () => {
+        const art = needsKnot([layer])
+          ? await dataURL(await (await fetch('/knot.png')).blob())
+          : 'knot.png'
+        if (!active) return
+        const image = new Image()
+        image.alt = ''
+        url = URL.createObjectURL(
+          new Blob([svg([{ ...layer, hidden: false }], art)], { type: 'image/svg+xml' }),
+        )
+        image.src = url
+        el.replaceChildren(image)
+      }
+      void load().catch(() => {
+        if (active) el.textContent = '미리보기 없음'
+      })
+    })
+    observer.observe(el)
+    return () => {
+      active = false
+      observer.disconnect()
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [layer])
+  return <span className="item-thumb" ref={ref} />
+}
+type Candidate = { doc: Doc; source: File; bytes: ArrayBuffer; info: ReturnType<typeof summary> }
 type Props = {
   figma?: boolean
+  insert?: (source: Doc, current: boolean) => void
+  folders?: Folder[]
+  folder?: string
   manifest?: string
   projects?: () => void
   filename?: string
@@ -16,9 +59,25 @@ type Props = {
   close?: () => void
 }
 
-export function ImportDialog({ figma, manifest, projects, filename, revision, failure, close }: Props) {
+export function ImportDialog({
+  figma,
+  insert,
+  folders,
+  folder,
+  manifest,
+  projects,
+  filename,
+  revision,
+  failure,
+  close,
+}: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [candidate, setCandidate] = useState<Candidate>()
+  const [destination, setDestination] = useState(insert ? 'current' : 'document')
+  const [name, setName] = useState('')
+  const [project, setProject] = useState(folder ?? '')
+  const [selected, setSelected] = useState(new Set<string>())
+  const roots = candidate?.doc.pages.flatMap((p) => p.children) ?? []
   const [error, setError] = useState('')
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -37,8 +96,10 @@ export function ImportDialog({ figma, manifest, projects, filename, revision, fa
     try {
       checkSize(file.size)
       const bytes = await file.arrayBuffer()
-      const info = summary(parseDocument(new Uint8Array(bytes)))
-      setCandidate({ source: file, bytes, info })
+      const doc = parseDocument(new Uint8Array(bytes))
+      setName(doc.name)
+      setSelected(new Set(doc.pages.flatMap((p) => p.children.map((l) => l.id))))
+      setCandidate({ doc, source: file, bytes, info: summary(doc) })
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -61,7 +122,25 @@ export function ImportDialog({ figma, manifest, projects, filename, revision, fa
         setCandidate(undefined)
         throw Error('원본이 바뀌었거나 파일을 읽을 수 없습니다. 파일을 다시 선택하세요.')
       }
-      const result = await documents.import(candidate.bytes, restore ? revision : undefined)
+      let bytes = candidate.bytes
+      if (figma) {
+        const source =
+          selected.size === roots.length
+            ? candidate.doc
+            : portion(candidate.doc, candidate.doc.pages, selected)
+        if (destination !== 'document' && insert) {
+          insert(source, destination === 'current')
+          return
+        }
+        const raw = serialize({ ...source, name: name.trim() })
+        if (folders) {
+          const result = await projectFiles.importDesign(raw, project)
+          location.assign('?project=' + encodeURIComponent(result.id))
+          return
+        }
+        bytes = new TextEncoder().encode(raw).buffer
+      }
+      const result = await documents.import(bytes, restore ? revision : undefined)
       if (restore) location.reload()
       else location.assign('?copy=' + result.copy)
     } catch (e) {
@@ -76,6 +155,7 @@ export function ImportDialog({ figma, manifest, projects, filename, revision, fa
   return (
     <Dialog
       title={title}
+      back={figma ? <FigmaMark /> : undefined}
       className={figma ? 'recovery figma' : 'recovery'}
       close={close ? dismiss : undefined}
       busy={busy}
@@ -105,14 +185,32 @@ export function ImportDialog({ figma, manifest, projects, filename, revision, fa
         }}
       />
       {figma && !candidate ? (
-        <FigmaTransfer manifest={manifest} busy={busy} choose={() => input.current?.click()} />
+        <div
+          className="figma-drop"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            const file = e.dataTransfer.files[0]
+            if (file && !busy) void check(file)
+          }}
+        >
+          <FigmaTransfer manifest={manifest} busy={busy} choose={() => input.current?.click()} />
+        </div>
+      ) : figma && candidate ? (
+        <div className="checked-file">
+          <CheckCircle2 aria-label="검사 통과" />
+          <strong>{candidate.source.name}</strong>
+          <Button disabled={busy} onClick={() => input.current?.click()}>
+            파일 변경
+          </Button>
+        </div>
       ) : (
         <Button className="choose-file" autoFocus disabled={busy} onClick={() => input.current?.click()}>
           <FileJson />
           {candidate ? '다른 파일 선택' : 'JSON 파일 선택'}
         </Button>
       )}
-      {candidate && (
+      {!figma && candidate && (
         <div className="file-summary" role="status">
           <strong className="passed">
             <CheckCircle2 />
@@ -125,6 +223,82 @@ export function ImportDialog({ figma, manifest, projects, filename, revision, fa
             {candidate.info.layers}개
           </p>
         </div>
+      )}
+      {figma && candidate && (
+        <fieldset disabled={busy} className="figma-options">
+          {insert && (
+            <div className="destinations" role="group" aria-label="가져올 위치">
+              {[
+                ['current', '현재 페이지'],
+                ['pages', '새 페이지'],
+                ['document', '새 문서'],
+              ].map(([key, label]) => (
+                <Button key={key} aria-pressed={destination === key} onClick={() => setDestination(key)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+          )}
+          {destination === 'document' && (
+            <label className="figma-field">
+              문서 이름
+              <Input maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+          )}
+          {folders && (
+            <label className="figma-field">
+              프로젝트
+              <Select value={project} onChange={(e) => setProject(e.target.value)}>
+                <option value="">미분류</option>
+                {folders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
+          <div className="pick-count">
+            <strong>가져올 항목</strong>
+            <span>
+              {selected.size} / {roots.length}
+            </span>
+            <Button
+              disabled={!roots.length}
+              onClick={() =>
+                setSelected(new Set(selected.size === roots.length ? [] : roots.map((l) => l.id)))
+              }
+            >
+              {selected.size === roots.length ? '선택 해제' : '전체 선택'}
+            </Button>
+          </div>
+          <div className="figma-items">
+            {!roots.length && <p>가져올 항목이 없습니다.</p>}
+            {candidate.doc.pages.map((p) =>
+              p.children.map((l) => (
+                <label key={l.id}>
+                  <Input
+                    type="checkbox"
+                    checked={selected.has(l.id)}
+                    onChange={(e) => {
+                      const next = new Set(selected)
+                      if (e.target.checked) next.add(l.id)
+                      else next.delete(l.id)
+                      setSelected(next)
+                    }}
+                  />
+                  <Thumbnail layer={l} />
+                  <span>
+                    <strong>{l.name}</strong>
+                    <small>
+                      {p.name}　/　{Math.round(l.w)} × {Math.round(l.h)}
+                    </small>
+                  </span>
+                </label>
+              )),
+            )}
+          </div>
+        </fieldset>
       )}
       {error && <p role="alert">{error}</p>}
       {candidate &&
@@ -156,15 +330,30 @@ export function ImportDialog({ figma, manifest, projects, filename, revision, fa
           </>
         ) : (
           <>
-            <p>작업 폴더에 새 파일로 저장합니다. 현재 파일과 백업은 그대로 남습니다.</p>
+            {!figma && <p>작업 폴더에 새 파일로 저장합니다. 현재 파일과 백업은 그대로 남습니다.</p>}
             <div className="recovery-actions">
+              {figma && (
+                <Button disabled={busy} onClick={dismiss}>
+                  취소
+                </Button>
+              )}
               {revision && (
                 <Button disabled={busy} onClick={() => setConfirm(true)}>
                   현재 파일 복구
                 </Button>
               )}
-              <Button variant="primary" disabled={busy} onClick={() => save(false)}>
-                새 파일로 열기
+              <Button
+                variant="primary"
+                disabled={
+                  busy || (figma && (!selected.size || (destination === 'document' && !name.trim())))
+                }
+                onClick={() => save(false)}
+              >
+                {!figma
+                  ? '새 파일로 열기'
+                  : destination === 'document'
+                    ? '새 문서 만들기'
+                    : selected.size + '개 추가'}
               </Button>
             </div>
           </>

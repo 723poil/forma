@@ -2648,83 +2648,6 @@ fieldset .batch-list {
 .dialog.figma [role='alert'] {
   color: var(--error-ink);
 }
-.transfer-file {
-  display: flex;
-  align-items: center;
-  gap: var(--space-14);
-  padding: var(--space-16);
-  min-height: var(--measure-80);
-  border-radius: var(--radius-card);
-  background: var(--soft);
-}
-.transfer-file > span {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: var(--control-touch);
-  height: var(--control-touch);
-  border-radius: var(--radius-item);
-  background: var(--panel);
-  color: var(--accent);
-}
-.transfer-file svg.lucide {
-  width: var(--measure-24);
-  height: var(--measure-24);
-}
-.transfer-file strong {
-  font-size: var(--measure-15);
-}
-.transfer-file p {
-  margin: var(--space-4) 0 0;
-  line-height: 1.45;
-}
-.transfer-file small {
-  margin-left: auto;
-  white-space: nowrap;
-  align-self: flex-start;
-  background: var(--highlight-fill);
-  color: var(--accent);
-  padding: var(--space-5) var(--space-12);
-  border-radius: var(--radius-card);
-  font-size: var(--text-small);
-  font-weight: var(--weight-bold);
-}
-.dialog.figma .transfer-action {
-  width: 100%;
-  margin-top: var(--space-12);
-  height: calc(var(--control-large) + var(--line-thick));
-  border-radius: var(--radius-item);
-  font-size: var(--text-label);
-}
-.transfer-steps {
-  display: grid;
-  gap: var(--space-8);
-  margin: var(--space-20) 0;
-  padding: 0;
-  counter-reset: step;
-  list-style: none;
-  color: var(--muted);
-  font-size: var(--text-body);
-  line-height: var(--measure-20);
-}
-.transfer-steps li {
-  display: flex;
-  gap: var(--space-10);
-  word-break: keep-all;
-}
-.transfer-steps li::before {
-  counter-increment: step;
-  content: counter(step);
-  background: var(--soft);
-  flex: none;
-  border-radius: 50%;
-  width: var(--measure-20);
-  height: var(--measure-20);
-  text-align: center;
-  color: var(--accent);
-  font-weight: var(--weight-bold);
-  font-size: var(--text-small);
-}
 .transfer-setup {
   border-top: var(--line-thin) solid var(--line);
   padding-top: var(--space-12);
@@ -2779,13 +2702,6 @@ fieldset .batch-list {
 @media (max-width: 460px) {
   .dialog.figma {
     padding: var(--space-16);
-  }
-  .transfer-file {
-    padding: var(--space-12);
-    gap: var(--space-8);
-  }
-  .transfer-file > span {
-    display: none;
   }
   .dialog.export {
     padding: var(--space-16);

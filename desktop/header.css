@@ -1,9 +1,21 @@
 /* Reserve the left edge of the tab strip for macOS window controls. */
-.app > .documents,
-.projects.home > h2 {
+.app > .documents {
   padding-left: 94px;
   app-region: drag;
 }
+.projects.home .home-brand {
+  margin-left: 80px;
+}
+.projects.home .file-header,
+.projects.home .home-brand {
+  app-region: drag;
+}
+@media (max-width: 760px) {
+  .projects.home .file-home nav {
+    padding-left: 94px;
+  }
+}
+.projects.home .file-header button,
 .app > .documents .document-list,
 .app > .documents button,
 .projects.home > h2 button,
@@ -152,4 +164,10 @@
       bottom: 135px;
     }
   }
+}
+
+/* Keep the export controls in place when plugin setup starts scrolling. */
+.dialog.figma {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }

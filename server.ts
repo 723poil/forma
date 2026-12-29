@@ -14,7 +14,18 @@ import { randomUUID } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { design, importCopy } from './application/design.ts'
 import { access, configure } from './application/access.ts'
-import { projectPath, file, base, designFile, read, recoverable, Conflict } from './store.ts'
+import { svg, needsKnot } from './src/render.ts'
+import { knot } from './application/assets.ts'
+import {
+  displayDocument,
+  projectPath,
+  file,
+  base,
+  designFile,
+  read,
+  recoverable,
+  Conflict,
+} from './store.ts'
 import { FileIssue } from './src/model.ts'
 import { maxBytes, parseDocument } from './src/format.ts'
 if (!process.versions.electron) await import('./scripts/build.mjs')
@@ -122,6 +133,23 @@ const server = createServer(async (req, res) => {
       }
     } else if (key === 'api/history' && req.method === 'GET') {
       send(listHistory(target))
+    } else if (key === 'api/cover' && req.method === 'GET') {
+      const state = displayDocument(target)!
+      if (state.error) throw state.error
+      const { doc } = state
+      const first = doc.pages.find((p) => p.children.some((l) => !l.hidden))
+      const frame = first?.children.find((l) => !l.hidden && l.type === 'frame')
+      const layers = frame ? [frame] : (first?.children ?? [])
+      res.setHeader('Content-Type', 'image/svg+xml')
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+      )
+      res.end(
+        layers.length
+          ? svg(layers, needsKnot(layers) ? 'data:image/png;base64,' + knot() : 'knot.png')
+          : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 70"><rect x="37" y="6" width="46" height="58" rx="4" fill="white" stroke="#d8d0d4"/></svg>',
+      )
     } else if (key === 'api/projects/catalog' && req.method === 'GET') {
       send(catalog())
     } else if (key === 'api/projects' && req.method === 'GET') {
@@ -239,6 +267,7 @@ const server = createServer(async (req, res) => {
           'api/projects/open',
           'api/history',
           'api/import',
+          'api/projects/import',
           'api/restore',
           'api/plan',
           'api/operations',
@@ -303,6 +332,8 @@ const server = createServer(async (req, res) => {
             body.apply === true,
           ),
         )
+      } else if (key === 'api/projects/import') {
+        send(createProject(parseDocument(raw), req.headers['x-forma-folder'] as string | undefined))
       } else if (key === 'api/import') {
         send(importCopy(parseDocument(raw)))
       } else if (key === 'api/cli-access') {

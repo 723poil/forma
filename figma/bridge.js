@@ -276,13 +276,26 @@ export async function extract(api) {
   const page = api.currentPage
   const selected = new Set(
     page.selection
-      .filter((n) => ['FRAME', 'INSTANCE', 'COMPONENT'].includes(n.type))
+      .filter((n) =>
+        [
+          'FRAME',
+          'INSTANCE',
+          'COMPONENT',
+          'GROUP',
+          'RECTANGLE',
+          'TEXT',
+          'LINE',
+          'ELLIPSE',
+          'VECTOR',
+        ].includes(n.type),
+      )
       .map((n) => n.id ?? n),
   )
-  if (!selected.size) throw Error('현재 페이지의 프레임을 선택하세요.')
-  // Walk only ancestors of selected frames, in canvas order.
+  if (!selected.size) throw Error('현재 페이지의 프레임이나 레이어를 선택하세요.')
+  // Walk only ancestors of selected nodes, in canvas order.
   const parents = new Set()
-  for (const n of selected) for (let a = n.parent; a && a !== page; a = a.parent) parents.add(a.id ?? a)
+  for (const n of page.selection)
+    for (let a = n.parent; a && a !== page; a = a.parent) parents.add(a.id ?? a)
   const roots = []
   function collect(parent) {
     for (const n of parent.children) {
@@ -298,7 +311,7 @@ export async function extract(api) {
     definitions = {},
     sources = new Map()
   if (page.selection.length !== roots.length)
-    warnings.push('프레임 이외의 선택과 중복된 하위 선택은 제외합니다.')
+    warnings.push('지원하지 않는 선택과 중복된 하위 선택은 제외합니다.')
   async function read(n, path, scope = ids, isSource = false) {
     path += '/' + n.name
     const warn = (k) => warnings.push(path + ' ' + k)
@@ -473,6 +486,7 @@ export async function extract(api) {
   const children = []
   for (const n of roots) {
     const l = await read(n, '')
+    if (!l) throw Error(n.name + ' 레이어를 변환할 수 없습니다.')
     if (n.parent && n.parent !== page) {
       l.x = n.absoluteTransform[0][2]
       l.y = n.absoluteTransform[1][2]

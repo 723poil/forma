@@ -19,7 +19,7 @@
 | F07 | [스냅, 가이드, 거리 측정, 정렬과 균등 배분](editing.md#f07) | [거리 측정](evidence/guides/distance.png), [가이드](evidence/guides/guide.png), [같은 간격](evidence/guides/equal.png) |
 | F08 | [탐색, 단축키, 좁은 창, 키보드 접근성](editing.md#f08) | [레이어](evidence/navigation/layers.png), [속성](evidence/navigation/properties.png), [명령 검색](evidence/navigation/search.png), [선택 확대](evidence/navigation/zoom.png) |
 | F09 | [파일 호환성, 검증, 안전한 가져오기와 복구](workspace.md#f09) | — |
-| F10 | [프로젝트별 파일 관리, 최근 작업, 자산을 포함한 이동](workspace.md#f10) | [최근 작업](evidence/projects/single-divider.png), [이미지 연결](evidence/projects/relink.png), [다시 연 시안](evidence/projects/opened.png) |
+| F10 | [프로젝트별 파일 관리, 최근 작업, 자산을 포함한 이동](workspace.md#f10) | [최근 작업](evidence/exchange/home.png), [이미지 연결](evidence/projects/relink.png), [다시 연 시안](evidence/projects/opened.png) |
 | F11 | [버전 기록, 비교, 충돌 사본과 복원](workspace.md#f11) | [변경 내용](evidence/history/compare.png), [충돌한 초안](evidence/history/conflict.png), [좁은 창](evidence/history/small.png) |
 | F12 | [큰 문서의 저장과 렌더링 성능](workspace.md#f12) | [재실행 캐시](workspace.md#다시-열-때-미리보기-재사용), [전체 보기 타일](workspace.md#전체-보기-타일과-백그라운드-렌더링), [시작과 페이지 전환 표시](workspace.md#시작과-페이지-전환-표시), [전체 보기와 첫 열기](workspace.md#큰-페이지-전체-보기와-첫-열기), [개선 전](evidence/performance/before.json), [개선 후](evidence/performance/after.json), [긴 목록](evidence/performance/layers.png), [라이브러리와 일괄 편집](workspace.md#f12-라이브러리-열기와-컴포넌트-전환) |
 | F13 | [편집기와 CLI의 작업 단위 통일](automation.md#f13) | [잠금 거부 화면](evidence/operations/locked.png) |
@@ -47,8 +47,8 @@
 | F35 | [프로젝트별 라이브러리, 토큰 별칭, 중첩과 Variant](library.md#f35) | [카드](evidence/project-library/card.png), [모바일](evidence/project-library/mobile.png) |
 | F36 | [자동 전환, 아이콘 슬롯, 트리 등록과 병합](library.md#f36) | [정렬](evidence/interactions/centered.png), [아이콘](evidence/interactions/icons.png), [병합](evidence/interactions/merge.png) |
 | F37 | [원본 자동 반영과 프로젝트 동기화](library.md#f37) | [트리 등록](evidence/sync/auto.png), [연결](evidence/sync/connected.png), [모바일](evidence/sync/mobile.png) |
-| F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | [내보내기](evidence/figma/to-figma.png), [0044 파일 교환](../adr/0044-figma.md) |
-| F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | [가져오기](evidence/figma/from-figma.png), [0044 파일 교환](../adr/0044-figma.md) |
+| F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | [내보내기](evidence/exchange/figma-export.png), [0044 파일 교환](../adr/0044-figma.md) |
+| F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | [가져오기](evidence/exchange/editor-pick.png), [0044 파일 교환](../adr/0044-figma.md) |
 | F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | [0044 파일 교환](../adr/0044-figma.md) |
 
 ## 같은 기록을 이어 쓰는 방법

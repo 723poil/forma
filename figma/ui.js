@@ -55,7 +55,7 @@ el('file').onchange = async (e) => {
     el('cancel').hidden = true
     doc = prepare(JSON.parse(await e.target.files[0].text()))
     for (const p of doc.pages)
-      for (const l of p.children.filter((l) => l.type === 'frame')) {
+      for (const l of p.children) {
         const label = document.createElement('label'),
           box = document.createElement('input')
         box.type = 'checkbox'
@@ -65,14 +65,14 @@ el('file').onchange = async (e) => {
         el('list').append(label)
       }
     state(false)
-    if (!el('list').children.length) log('최상위 프레임이 없습니다.')
+    if (!el('list').children.length) log('최상위 항목이 없습니다.')
   } catch (e) {
     error(e)
   }
 }
 el('inspect').onclick = () => {
   const ids = Array.from(document.querySelectorAll(':checked'), (b) => b.value)
-  if (!ids.length) return error(Error('가져올 프레임을 선택하세요.'))
+  if (!ids.length) return error(Error('가져올 항목을 선택하세요.'))
   selected = frames(doc, ids)
   send('inspect', selected)
 }

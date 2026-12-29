@@ -22,7 +22,7 @@ figma.ui.onmessage = async (m) => {
         send({ action: 'ready', warnings })
       }
     } else if (m.action === 'insert') {
-      if (!pending) throw Error('프레임을 다시 확인하세요.')
+      if (!pending) throw Error('항목을 다시 확인하세요.')
       const roots = pending
       pending = null
       const nodes = await insert(figma, roots, () => cancelled)

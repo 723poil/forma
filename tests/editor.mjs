@@ -108,9 +108,23 @@ try {
   const files = unzipSync(readFileSync(await (await archive).path()))
   for (const name of ['manifest.json', 'main.js', 'ui.html'])
     assert.deepEqual(Buffer.from(files[name]), readFileSync('dist/figma/' + name))
+  await dialog.getByRole('radio', { name: '전체 문서' }).check()
   const design = page.waitForEvent('download')
   await button('Figma용 JSON 저장').press('Enter')
   const output = await design
+  for (const value of ['선택 항목', '현재 페이지']) {
+    await dialog.getByRole('radio', { name: value }).check()
+    const pending = page.waitForEvent('download')
+    await button('Figma용 JSON 저장').click()
+    const subset = JSON.parse(readFileSync(await (await pending).path(), 'utf8'))
+    assert.equal(subset.pages.length, 1)
+    if (value === '선택 항목')
+      assert.deepEqual(
+        subset.pages[0].children.map((l) => l.name),
+        ['Desktop — 1'],
+      )
+    else assert.deepEqual(subset.pages[0], cli('get').pages[0])
+  }
   assert.match(output.suggestedFilename(), /\.figma\.json$/)
   assert.deepEqual(JSON.parse(readFileSync(await output.path(), 'utf8')), cli('get'))
   await button('다른 형식 선택').click()
@@ -160,9 +174,34 @@ try {
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ ...original, name: '가져온 시안' })),
   })
-  await dialog.getByText('검사 통과').waitFor()
+  for (const value of ['current', 'pages']) {
+    await dialog.getByLabel('검사 통과').waitFor()
+    await dialog
+      .getByRole('button', { name: value === 'current' ? '현재 페이지' : '새 페이지', exact: true })
+      .click()
+    await dialog.screenshot({ path: join(dir, value + '.png') })
+    await dialog.getByRole('button', { name: /개 추가$/ }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    await save()
+    const actual = cli('get')
+    if (value === 'current')
+      assert.equal(actual.pages[0].children.length, original.pages[0].children.length * 2)
+    else assert.equal(actual.pages.length, original.pages.length * 2)
+    await page.keyboard.press('Control+z')
+    await save()
+    assert.deepEqual(cli('get'), original)
+    await trigger.click()
+    await button('Figma에서 가져오기').click()
+    await pick({
+      name: 'sample.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ ...original, name: '가져온 시안' })),
+    })
+  }
+  await dialog.getByLabel('검사 통과').waitFor()
   assert.equal(await button('현재 파일 복구').count(), 0)
-  await button('새 파일로 열기').click()
+  await dialog.getByRole('button', { name: '새 문서', exact: true }).click()
+  await page.locator('.figma').getByRole('button', { name: '새 문서 만들기' }).click()
   await page.waitForURL(/copy=/)
   await trigger.filter({ hasText: '가져온 시안' }).waitFor()
   assert.deepEqual(cli('get'), original)
@@ -186,6 +225,7 @@ try {
   )
   await button('Figma로 내보내기').click()
   assert.match(await dialog.innerText(), /페이지 2개/)
+  await dialog.getByRole('radio', { name: '전체 문서' }).check()
   const allPages = page.waitForEvent('download')
   await button('Figma용 JSON 저장').click()
   assert.deepEqual(JSON.parse(readFileSync(await (await allPages).path(), 'utf8')), data)

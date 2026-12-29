@@ -131,7 +131,9 @@
 
 프로젝트 이름과 ID를 두 줄로 나누고, [문서 메뉴](pdd/evidence/figma/document-menu.png)는 문서 작업, 가져오기 및 백업, 다른 문서 열기, 환경 설정 순서로 배치한다. 현재 열린 기본 작업이나 Forma 디자인은 전환 목록에서 제외한다.
 
-[가져오기](pdd/evidence/figma/from-figma.png)와 [내보내기](pdd/evidence/figma/to-figma.png)는 파일 정보, 실행 버튼, 두 단계 안내 순으로 배치한다. [등록 방법](pdd/evidence/figma/registration.png)은 아래로 펼친다. 좁은 창은 세로로 스크롤하고 Esc로 안내를 먼저 접는다.
+[프로젝트 홈](pdd/evidence/exchange/home.png) 상단에 Figma에서 가져오기와 새 문서를 둔다. 최근 작업은 카드 세 개, 전체 목록은 파일명, 프로젝트, 페이지, 크기, 수정일 순이다. 파일 작업은 행 오른쪽 더보기와 왼쪽 하단에 나눈다.
+
+[가져오기](pdd/evidence/exchange/editor-pick.png)는 위치, 선택 개수, 미리보기, 실행 버튼 순이다. [내보내기](pdd/evidence/exchange/figma-export.png)는 범위별 대상과 개수를 표시한다. 버튼은 아이콘과 문구를 묶어서 중앙에 맞춘다. [등록 방법](pdd/evidence/figma/registration.png)은 아래로 펼친다. 좁은 창은 세로로 스크롤하고 Esc로 안내를 먼저 접는다.
 
 ## CLI 도움말
 
@@ -139,7 +141,7 @@
 
 ## 내보내기 대상
 
-[내보내기 창](pdd/evidence/batch/export-options.png)은 제목 아래에 대상, 이름, 크기 또는 페이지 수를 표시한다. 파일 형식과 출력 설정에는 이름을 붙인다. 기본 저장 버튼 아래에 Figma로 내보내기와 일괄 내보내기를 두고 각각 문서 전체와 프레임 선택을 표시한다. [좁은 창](pdd/evidence/batch/export-narrow.png)에서는 한 열로 배치한다.
+[내보내기 창](pdd/evidence/batch/export-options.png)은 제목 아래에 대상, 이름, 크기 또는 페이지 수를 표시한다. 파일 형식과 출력 설정에는 이름을 붙인다. 기본 저장 버튼 아래에 Figma로 내보내기와 일괄 내보내기를 두고 각각 범위 선택과 프레임 선택을 표시한다. [좁은 창](pdd/evidence/batch/export-narrow.png)에서는 한 열로 배치한다.
 
 ## 일괄 내보내기
 

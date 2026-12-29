@@ -326,6 +326,6 @@ SVG에서는 최상위 프레임과 그룹을 각각 묶음 하나로, 연속된
 
 ## Figma 플러그인
 
-[가져오기](../src/ImportDialog.tsx)는 기존 JSON 검사와 사본 저장을 사용한다. Figma 경로에서는 현재 파일 복구를 제공하지 않는다. [파일 교환 화면](../src/FigmaExport.tsx)은 두 방향의 등록 안내를 공유하고 내보낼 때 전체 문서를 v1 JSON으로 저장한다. 설치 앱은 `runtime/dist/figma`의 매니페스트 경로를 제공하고 Finder에서 해당 파일만 표시한다. 웹은 같은 세 파일을 `forma-figma.zip`으로 제공한다.
+[가져오기](../src/ImportDialog.tsx)는 기존 JSON 검사와 사본 저장을 사용한다. Figma 경로에서는 현재 파일 복구를 제공하지 않는다. [파일 교환 화면](../src/FigmaExport.tsx)은 두 방향의 등록 안내를 공유하고 [범위 처리](../src/figmaScope.ts)에서 선택한 트리만 복사하거나 전체 v1 문서를 저장한다. 편집기 삽입은 기존 저장과 실행 취소를 사용한다. 프로젝트 홈의 POST `/api/projects/import`는 JSON 검증 후 폴더에 새 문서를 만든다. GET `/api/cover`는 파일을 만들지 않고 첫 번째 보이는 내용이 있는 페이지의 프레임이나 레이어를 SVG로 그린다. 설치 앱은 `runtime/dist/figma`의 매니페스트 경로를 제공하고 Finder에서 해당 파일만 표시한다. 웹은 같은 세 파일을 `forma-figma.zip`으로 제공한다.
 
 [빌드](../scripts/figma.mjs)는 Figma 실행부와 HTML UI를 분리한다. [실행부](../figma/main.js)는 [노드 변환](../figma/bridge.js), 글꼴 확인, 생성 취소를 담당한다. [UI](../figma/ui.js)는 [공통 모델에 맞춘 변환과 비교](../figma/document.js)를 호출한다. 파일을 읽고 저장하기 전에 사본을 prepare로 검증한다. 서버와 CLI의 파일 교체 경로에는 접근하지 않는다. [ADR 0044](adr/0044-figma.md)

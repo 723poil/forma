@@ -1,5 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import {
+  Ellipsis,
+  ChevronUp,
+  ChevronDown,
   Folder,
   FolderPlus,
   Files,
@@ -31,7 +34,34 @@ type Props = {
   select: (id: string) => void
   open: (id: string) => void
   change: (input: Organize, done?: (id: string) => void) => void
+  utilities: ReactNode
   children: ReactNode
+}
+function Cover({ file }: { file: DesignFile }) {
+  const [failed, setFailed] = useState(false)
+  const query = file.id.startsWith('copy:') ? 'copy=' + file.id.slice(5) : 'project=' + file.id
+  return (
+    <span className="cover">
+      {file.error || failed ? (
+        <FileText />
+      ) : (
+        <img
+          alt=""
+          loading="lazy"
+          src={'/api/cover?' + query + '&revision=' + file.revision}
+          onError={() => setFailed(true)}
+        />
+      )}
+    </span>
+  )
+}
+function modified(time: number) {
+  if (!time) return '—'
+  const minutes = Math.floor((Date.now() - time) / 60000)
+  if (minutes < 1) return '방금 전'
+  if (minutes < 60) return minutes + '분 전'
+  if (minutes < 1440) return Math.floor(minutes / 60) + '시간 전'
+  return new Date(time).toLocaleDateString('ko-KR')
 }
 export function Workspace({
   catalogState,
@@ -43,12 +73,18 @@ export function Workspace({
   select,
   open,
   change,
+  utilities,
   children,
 }: Props) {
   const [search, setSearch] = useState('')
   const [edit, setEdit] = useState<Editor>()
   const [value, setValue] = useState('')
   const folder = data.folders.find((f) => f.id === view)
+  const [collapsed, collapse] = useState(false)
+  const [sort, order] = useState('최근 수정순')
+  const [more, menu] = useState('')
+  const [below, setBelow] = useState(false)
+  const folderName = (f: DesignFile) => data.folders.find((p) => p.id === f.folder)?.name ?? '미분류'
   const visible = data.files.filter(
     (f) =>
       (view === 'trash'
@@ -59,16 +95,21 @@ export function Workspace({
             (view === 'favorite' && f.favorite) ||
             (view === 'library' && f.library) ||
             (view === 'loose' && !f.folder))) &&
-      f.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+      (f.name + ' ' + folderName(f)).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+  )
+  visible.sort((a, b) =>
+    sort === '이름순' ? a.name.localeCompare(b.name, 'ko') : b.modified - a.modified,
   )
   const recentFiles =
     view === 'all' && !search ? recent.flatMap((id) => visible.filter((f) => f.id === id)) : []
   function choose(id: string) {
+    menu('')
     select(id)
     setEdit(undefined)
     setSearch('')
   }
   function start(action: Editor, name = '') {
+    menu('')
     setEdit(action)
     setValue(name)
   }
@@ -88,101 +129,157 @@ export function Workspace({
       else change({ action: edit.mode, id, name: value, revision: edit.file.revision! }, done)
     }
   }
-  function group(label: string, rows: DesignFile[]) {
-    if (!rows.length) return null
+  function actions(f: DesignFile, key: string) {
+    const expanded = more === key
     return (
-      <section aria-label={label}>
-        <h3>{label}</h3>
-        {rows.map((f) => {
-          const parent = data.folders.find((folder) => folder.id === f.folder)
-          const tag = f.id === 'workspace' ? '기본 작업' : f.id.replace('copy:', '').slice(0, 8)
-          return (
-            <div className="file-line" key={f.id}>
+      <div
+        className="file-more"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) menu('')
+        }}
+        onKeyDown={(e) => {
+          if (expanded && e.key === 'Escape') {
+            e.stopPropagation()
+            menu('')
+            e.currentTarget.querySelector('button')?.focus()
+          }
+        }}
+      >
+        <Button
+          title="더보기"
+          aria-expanded={expanded}
+          onClick={(e) => {
+            setBelow(e.currentTarget.getBoundingClientRect().top < 190)
+            menu(expanded ? '' : key)
+          }}
+        >
+          <Ellipsis />
+        </Button>
+        {expanded && (
+          <div className={below ? 'file-popup below' : 'file-popup'}>
+            <Button disabled={busy} onClick={() => start({ mode: 'move', file: f }, f.folder)}>
+              <FolderInput />
+              파일 이동
+            </Button>
+            <Button
+              disabled={busy || !!f.error}
+              onClick={() => start({ mode: 'rename', file: f }, f.name)}
+            >
+              <Pencil />
+              파일 이름 변경
+            </Button>
+            <Button
+              disabled={busy || !!f.error}
+              onClick={() => start({ mode: 'duplicate', file: f }, f.name + ' 사본')}
+            >
+              <Copy />
+              파일 복제
+            </Button>
+            {f.id !== 'workspace' && (
               <Button
-                className="project-row"
-                data-project={f.id}
-                title={f.id}
-                disabled={busy || !!f.error || f.trash}
-                onClick={() => open(f.id)}
+                disabled={busy || f.id === current}
+                onClick={() => {
+                  menu('')
+                  change({ action: 'trash', id: f.id, value: true })
+                }}
               >
-                <FileText />
-                <span>
-                  <strong>{f.name}</strong>
-                  <small>
-                    {parent?.name ?? '미분류'} / {tag} /{' '}
-                    {f.error ??
-                      '페이지 ' +
-                        f.pages +
-                        '개 / ' +
-                        (f.bytes < 1048576
-                          ? Math.ceil(f.bytes / 1024) + ' KiB'
-                          : (f.bytes / 1048576).toFixed(1) + ' MiB')}
-                  </small>
-                </span>
-                {f.id === current && <small>열려 있음</small>}
+                <Trash2 />
+                휴지통으로 이동
               </Button>
-              <div className="file-tools">
-                {f.trash ? (
+            )}
+          </div>
+        )}
+      </div>
+    )
+  }
+  function list() {
+    if (!visible.length) return null
+    return (
+      <section aria-label="파일 목록">
+        <div className="file-heading">
+          <h3>파일 목록</h3>
+          <Select aria-label="정렬" value={sort} onChange={(e) => order(e.target.value)}>
+            <option>최근 수정순</option>
+            <option>이름순</option>
+          </Select>
+        </div>
+        <div className="file-columns">
+          <span>파일 이름</span>
+          <span>프로젝트</span>
+          <span>페이지</span>
+          <span>크기</span>
+          <span>수정일</span>
+        </div>
+        {visible.map((f) => (
+          <div className="file-line" key={f.id}>
+            <Button
+              className="project-row"
+              data-project={f.id}
+              title={f.id}
+              disabled={busy || !!f.error || f.trash}
+              onClick={() => open(f.id)}
+            >
+              <span className="doc-title">
+                <Cover key={f.revision} file={f} />
+                <strong>{f.name}</strong>
+                {f.id === current && <em>열려 있음</em>}
+              </span>
+              <small>{folderName(f)}</small>
+              <small>{f.error ?? f.pages + '개'}</small>
+              <small>
+                {f.bytes < 1048576
+                  ? Math.ceil(f.bytes / 1024) + ' KiB'
+                  : (f.bytes / 1048576).toFixed(1) + ' MiB'}
+              </small>
+              <small>{modified(f.modified)}</small>
+            </Button>
+            <div className="file-tools">
+              {f.trash ? (
+                <Button
+                  title="복원"
+                  disabled={busy}
+                  onClick={() => change({ action: 'trash', id: f.id, value: false })}
+                >
+                  <RotateCcw />
+                  복원
+                </Button>
+              ) : (
+                <>
                   <Button
-                    title="복원"
+                    title="즐겨찾기"
+                    aria-pressed={f.favorite}
                     disabled={busy}
-                    onClick={() => change({ action: 'trash', id: f.id, value: false })}
+                    onClick={() => change({ action: 'favorite', id: f.id, value: !f.favorite })}
                   >
-                    <RotateCcw />
-                    복원
+                    <Star fill={f.favorite ? 'currentColor' : 'none'} />
                   </Button>
-                ) : (
-                  <>
-                    <Button
-                      title="즐겨찾기"
-                      aria-pressed={f.favorite}
-                      disabled={busy}
-                      onClick={() => change({ action: 'favorite', id: f.id, value: !f.favorite })}
-                    >
-                      <Star fill={f.favorite ? 'currentColor' : 'none'} />
-                    </Button>
-                    <Button
-                      title="파일 이동"
-                      disabled={busy}
-                      onClick={() => start({ mode: 'move', file: f }, f.folder)}
-                    >
-                      <FolderInput />
-                    </Button>
-                    <Button
-                      title="파일 이름 변경"
-                      disabled={busy || !!f.error}
-                      onClick={() => start({ mode: 'rename', file: f }, f.name)}
-                    >
-                      <Pencil />
-                    </Button>
-                    <Button
-                      title="파일 복제"
-                      disabled={busy || !!f.error}
-                      onClick={() => start({ mode: 'duplicate', file: f }, f.name + ' 사본')}
-                    >
-                      <Copy />
-                    </Button>
-                    {f.id !== 'workspace' && (
-                      <Button
-                        title="휴지통으로 이동"
-                        disabled={busy || f.id === current}
-                        onClick={() => change({ action: 'trash', id: f.id, value: true })}
-                      >
-                        <Trash2 />
-                      </Button>
-                    )}
-                  </>
-                )}
-              </div>
+                  {actions(f, 'row' + f.id)}
+                </>
+              )}
             </div>
-          )
-        })}
+          </div>
+        ))}
       </section>
     )
   }
+  const heading =
+    folder?.name ??
+    (
+      {
+        all: '전체 파일',
+        favorite: '즐겨찾기',
+        library: '라이브러리',
+        loose: '미분류',
+        trash: '휴지통',
+      } as Record<string, string>
+    )[view]
   return (
     <div className="file-home">
       <nav aria-label="작업 공간">
+        <div className="home-brand">
+          <i />
+          Forma
+        </div>
         <Button aria-pressed={view === 'all'} onClick={() => choose('all')}>
           <Files />
           전체 파일
@@ -203,15 +300,17 @@ export function Workspace({
           <Trash2 />
           휴지통
         </Button>
-        <Button className="folder-add" onClick={() => start({ mode: 'folder' })}>
-          <FolderPlus />새 프로젝트
-        </Button>
+        <strong>프로젝트</strong>
         {data.folders.map((f) => (
           <Button key={f.id} aria-pressed={view === f.id} onClick={() => choose(f.id)}>
             <Folder />
             {f.name}
           </Button>
         ))}
+        <Button className="folder-add" onClick={() => start({ mode: 'folder' })}>
+          <FolderPlus />새 프로젝트
+        </Button>
+        <div className="file-utilities">{utilities}</div>
       </nav>
       <div className="file-main">
         {edit ? (
@@ -261,9 +360,13 @@ export function Workspace({
           </form>
         ) : (
           <>
+            <div className="file-header">
+              <h1>{heading}</h1>
+              {view !== 'trash' && children}
+            </div>
             {folder && (
               <div className="folder-head">
-                <strong>{folder.name}</strong>
+                <strong>프로젝트 설정</strong>
                 <Button
                   title="프로젝트 이름 변경"
                   onClick={() => start({ mode: 'rename-folder' }, folder.name)}
@@ -275,22 +378,53 @@ export function Workspace({
                 </Button>
               </div>
             )}
-            {view !== 'trash' && children}
+
             <label className="file-search">
               <Search />
               <Input
                 type="search"
-                placeholder="파일 검색"
+                placeholder="파일이나 프로젝트 검색"
                 aria-label="파일 검색"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
-            {group('최근 작업', recentFiles)}
-            {group(
-              recentFiles.length ? '다른 문서' : '파일',
-              visible.filter((f) => !recentFiles.includes(f)),
+            {recentFiles.length > 0 && (
+              <section aria-label="최근 작업">
+                <div className="file-heading">
+                  <h3>최근 작업</h3>
+                  <Button
+                    aria-label="최근 작업 펼치기"
+                    aria-expanded={!collapsed}
+                    onClick={() => collapse(!collapsed)}
+                  >
+                    {collapsed ? <ChevronDown /> : <ChevronUp />}
+                  </Button>
+                </div>
+                {!collapsed && (
+                  <div className="recent-grid">
+                    {recentFiles.slice(0, 3).map((f) => (
+                      <div key={f.id}>
+                        <Button
+                          className="recent-card"
+                          data-recent={f.id}
+                          disabled={busy || !!f.error}
+                          onClick={() => open(f.id)}
+                        >
+                          <Cover key={f.revision} file={f} />
+                          <strong>{f.name}</strong>
+                          <small>
+                            {folderName(f)}　/　{modified(f.modified)}
+                          </small>
+                        </Button>
+                        {actions(f, 'recent' + f.id)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
+            {list()}
             {catalogState === 'loading' && (
               <div className="pending-files" role="status">
                 파일 목록 불러오는 중…

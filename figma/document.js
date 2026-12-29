@@ -3,9 +3,7 @@ import { capture, treeLayers } from '../src/componentTree.ts'
 import { isLocalFont } from '../src/fontNames.ts'
 
 export function frames(doc, ids) {
-  const roots = structuredClone(
-    doc.pages.flatMap((p) => p.children.filter((l) => l.type === 'frame' && ids.includes(l.id))),
-  )
+  const roots = structuredClone(doc.pages.flatMap((p) => p.children.filter((l) => ids.includes(l.id))))
   const seen = new Set()
   function enrich(root) {
     for (const l of treeLayers(root)) {

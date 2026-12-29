@@ -224,3 +224,86 @@ test('F38, F39 이미지, 경로와 공유 스타일을 다시 편집할 수 있
   assert.deepEqual(compare(roots, out.pages[0].children, 'Forma'), [])
   assert.equal(out.library!.styles!.accent.props.background, 'brand')
 })
+
+import { portion, appendDesign } from '../src/figmaScope.ts'
+test('F38 선택한 하위 레이어와 연결된 라이브러리만 저장', async () => {
+  const doc = sample()
+  const page = doc.pages[1]
+  const partial = portion(doc, [page], new Set(['text']))
+  assert.equal(partial.library, undefined)
+  assert.equal(partial.pages[0].children[0].id, 'text')
+  const api = host()
+  const roots = frames(partial, ['text'])
+  await inspect(api, roots)
+  await insert(api, roots)
+  assert.equal((await extract(api)).children[0].type, 'text')
+  const chosen = portion(doc, [page])
+  assert.deepEqual(chosen.library?.tokens, doc.library?.tokens)
+  assert.equal(chosen.pages.length, 1)
+})
+test('F39 같은 이름의 색상과 레이어를 두 번 추가해도 원본 유지', () => {
+  const doc = sample(),
+    source = sample()
+  source.library!.tokens.brand.value = '#ABCDEF'
+  const before = structuredClone(doc)
+  const part = portion(source, [source.pages[1]])
+  const first = appendDesign(doc, part, 'two')
+  const second = appendDesign(first.doc, part, 'two')
+  assert.deepEqual(doc, before)
+  assert.deepEqual(
+    second.page.children.map((l) => l.fill),
+    ['#123456', '#ABCDEF', '#ABCDEF'],
+  )
+  assert.equal(new Set(second.page.children.map((l) => l.id)).size, 3)
+  assert.equal(Object.keys(second.doc.library!.tokens).length, 2)
+})
+
+test('F38, F39 다른 페이지를 제외하고 스타일 별칭과 마스크, 내부 연결을 유지한다', () => {
+  const doc = sample()
+  const lib = doc.library!
+  lib.tokens.alias = { type: 'color', alias: 'brand' }
+  lib.tokens.unused = { type: 'color', value: '#999999' }
+  lib.styles = { surface: { name: '표면', props: { background: 'alias' } } }
+  const mask = make('rect', { id: 'mask' })
+  const group = make('group', {
+    id: 'masked',
+    maskId: mask.id,
+    children: [mask, make('rect', { sharedStyle: 'surface' })],
+  })
+  const root = doc.pages[0].children[0]
+  root.children = [group]
+  root.interaction = { trigger: 'click', action: 'navigate', target: 'button' }
+  group.interaction = { trigger: 'click', action: 'navigate', target: root.id }
+  const part = portion(prepare(doc), [doc.pages[0]])
+  assert.deepEqual(Object.keys(part.library!.tokens).sort(), ['alias', 'brand'])
+  assert.equal(part.pages[0].children[0].interaction, undefined)
+  const next = appendDesign(doc, part)
+  const added = next.page.children[0]
+  const copy = added.children![0]
+  assert.equal(copy.interaction?.target, added.id)
+  assert.equal(copy.maskId, copy.children![0].id)
+  assert.notEqual(copy.maskId, mask.id)
+  assert.equal(copy.children![1].fill, '#123456')
+  assert.equal(doc.pages.length, 2)
+  assert.equal(next.doc.pages.length, 3)
+})
+test('F39 선택한 중첩 레이어의 좌표를 캔버스에 맞춘다', async () => {
+  const api = host()
+  const [button] = await insert(api, frames(sample(), ['button']))
+  const child = button.children[0]
+  button.id = 'node:1'
+  Object.assign(child, {
+    id: 'node:2',
+    parent: button,
+    absoluteTransform: [
+      [1, 0, 125],
+      [0, 1, 44],
+    ],
+  })
+  api.currentPage.selection = [child]
+  const data = await extract(api)
+  assert.deepEqual(
+    data.children.map((l) => [l.x, l.y]),
+    [[125, 44]],
+  )
+})
