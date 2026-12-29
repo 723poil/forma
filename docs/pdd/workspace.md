@@ -478,3 +478,5 @@ macOS에서 창 버튼을 피하려고 로고 왼쪽에 80px을 더해 Forma의 
 `npm run build`, `npm test` 204개, `npm run test:ui`, `npm run test:proof` 통과.
 
 설치 앱 검사에서 폭 760px일 때 상단 버튼 6개에 창 드래그 제외 규칙이 적용되지 않았다. 편집기 분리 후에도 폭 760px, 1061px, 1440px에서 버튼 중심을 클릭할 수 있어야 하고 빈 탭 영역은 창 드래그에 사용한다.
+
+0.10.3에서 `npm run desktop`, `FORMA_TEST_LIVE=1 npm run test:desktop` 통과. 세 너비에서 탭 높이 34px, 첫 버튼 시작점 94px, 클릭이 막힌 버튼 0개였다. 두 문서를 왕복해 탭 좌표와 폭이 같음을 확인했다. 기존 Cask가 설치되어 새 설치와 업그레이드는 검사하지 않았다.
