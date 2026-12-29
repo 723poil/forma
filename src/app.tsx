@@ -26,6 +26,8 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  Sun,
+  Moon,
   Boxes,
   ArrowDown,
   ArrowUp,
@@ -70,7 +72,7 @@ import { absolute, entries, make, type Doc, type Layer, type Page } from './mode
 import { textLayout } from './text.ts'
 import { Preview } from './Preview.tsx'
 import { HistoryDialog } from './HistoryDialog.tsx'
-import { DocumentBar, PageDivider, PanelGrip } from './DocumentBar.tsx'
+import { DocumentBar, OpeningTabs, PageDivider, PanelGrip } from './DocumentBar.tsx'
 import { ProjectDialog, rememberProject } from './ProjectDialog.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { arrange } from './guides.ts'
@@ -1206,28 +1208,6 @@ function App({ initial }: { initial: State }) {
           {!left && commandSearch}
         </div>
         <div className="header-end">
-          {projectIndex && (
-            <label className="design-mode" title="시안 모드">
-              <span>시안</span>
-              <Select
-                aria-label="시안 모드"
-                value={projectIndex.mode}
-                disabled={saving || !!error}
-                onChange={(e) => {
-                  try {
-                    commitLibrary(
-                      changeLibrary(doc, [{ op: 'mode', id: e.target.value as 'light' | 'dark' }]),
-                    )
-                  } catch (err) {
-                    notify(String(err))
-                  }
-                }}
-              >
-                <option value="light">라이트</option>
-                <option value="dark">다크</option>
-              </Select>
-            </label>
-          )}
           <Button
             className="library-trigger"
             disabled={saving || !!error}
@@ -1501,6 +1481,50 @@ function App({ initial }: { initial: State }) {
             edit={edit}
             preview={(op) => previewEdit(page.id, op)}
             insert={(layer, parent) => insert(layer, parent, false)}
+            designMode={
+              projectIndex && (
+                <>
+                  <Button
+                    className="floating design-mode trigger"
+                    title="시안 모드"
+                    aria-label="시안 모드"
+                    aria-expanded={menu === 'designMode'}
+                    disabled={saving || !!error}
+                    onClick={(e) => {
+                      menuAnchor.current = e.currentTarget
+                      setMenu('designMode')
+                    }}
+                  >
+                    {projectIndex.mode === 'dark' ? <Moon /> : <Sun />}
+                    <span>{projectIndex.mode === 'dark' ? '다크' : '라이트'}</span>
+                    <ChevronDown />
+                  </Button>
+                  {menu === 'designMode' && (
+                    <Menu anchor={menuAnchor.current} className="mode-menu">
+                      {(['light', 'dark'] as const).map((mode) => (
+                        <Button
+                          key={mode}
+                          aria-pressed={projectIndex.mode === mode}
+                          onClick={() => {
+                            setMenu('')
+                            if (mode === projectIndex.mode) return
+                            try {
+                              commitLibrary(changeLibrary(doc, [{ op: 'mode', id: mode }]))
+                            } catch (err) {
+                              notify(String(err))
+                            }
+                          }}
+                        >
+                          {mode === 'dark' ? <Moon /> : <Sun />}
+                          {mode === 'dark' ? '다크' : '라이트'}
+                          {projectIndex.mode === mode && <Check />}
+                        </Button>
+                      ))}
+                    </Menu>
+                  )}
+                </>
+              )
+            }
             guideMenu={menu === 'guides'}
             toggleMenu={() => {
               menuAnchor.current = document.activeElement as HTMLElement
@@ -2019,13 +2043,40 @@ if (!safeTheme) {
   sheet.href = '/api/theme.css'
   document.head.append(sheet)
 }
-const opening = document.querySelector<HTMLElement>('.opening')!
 const editorOpening = !new URLSearchParams(location.search).has('start')
-if (editorOpening) {
-  opening.classList.add('editor-opening')
-  opening.querySelector('span')!.textContent = '문서 여는 중…'
-}
 const root = createRoot(document.getElementById('root')!)
+if (editorOpening) {
+  root.render(
+    <div className="app">
+      <OpeningTabs />
+      <div className="opening editor-opening" role="status">
+        <div className="opening-layers" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="opening-center">
+          <div className="brand" aria-hidden="true">
+            <svg viewBox="0 0 32 32" height="30" fill="currentColor">
+              <path d="M3 3h27l-5 8H3zm0 11h20l-5 8H3zm0 11h12l-12 7z" />
+            </svg>
+            Forma
+          </div>
+          <div className="opening-track" aria-hidden="true" />
+          <span>문서 여는 중…</span>
+        </div>
+        <div className="opening-fields" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
+    </div>,
+  )
+}
 const openingDocument = documents.open()
 const fontsReady = restoreFonts().catch(() => undefined)
 if (editorOpening) startOverview()

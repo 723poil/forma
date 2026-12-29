@@ -338,7 +338,27 @@ try {
   await page.keyboard.press('Tab')
   assert(await closeOther.evaluate((el) => document.activeElement === el))
   assert.equal(await opacity(), '1')
-  assert.equal(await change(() => other.click()), a)
+  const titles = page.locator('.document-tab span')
+  const order = await titles.allTextContents()
+  const pending = Promise.withResolvers()
+  await page.route(
+    '**/api/document*',
+    async (route) => {
+      await pending.promise
+      await route.continue()
+    },
+    { times: 1 },
+  )
+  const switched = change(() => other.click())
+  try {
+    await page.locator('.editor-opening').waitFor()
+    assert.deepEqual(await titles.allTextContents(), order)
+    assert.equal(await page.locator('.document-tab[data-current=true]').innerText(), '여름 시안')
+    await snap('opening-tabs')
+  } finally {
+    pending.resolve()
+  }
+  assert.equal(await switched, a)
   assert.equal(await change(() => other.click()), b)
   await page.locator('.documents [title="새 문서 만들기"]').click()
   await field('문서 이름').fill('탭 확인')

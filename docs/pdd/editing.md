@@ -178,3 +178,5 @@ macOS arm64, Chrome 159, Forma 0.2.0에서 `npm run test:proof`, `npm run test:d
 - `node tests/projects.mjs`에서 페이지 옆 명령 검색과 하단 실행 취소, 다시 실행 버튼의 위치를 확인하고 편집을 취소한 뒤 다시 적용했다. [편집기](evidence/workspace/document-tabs.png)
 - 설치 앱과 실제 터치 기기는 확인하지 않았다.
 - `npm run build`, `npm test` 194개, `npm run test:proof` 통과. `npm run test:ui`는 이전 테스트 서버의 포트 점유를 해소하고 프로젝트 라이브러리부터 순서대로 재개했다. 큰 문서 검사에서 목록 중앙이 행 사이 여백에 걸려 실제 중앙 부근 행을 찾도록 바꿨다. `node tests/large-document.mjs`부터 마지막 감사 검사까지 통과했다.
+
+시안 선택을 [배율 왼쪽](library.md#배율-옆-시안-선택)으로 옮기고 오른쪽 상단 도구를 한 줄로 정리했다.

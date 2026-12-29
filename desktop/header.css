@@ -145,3 +145,11 @@
     bottom: 127px;
   }
 }
+
+@media (min-width: 901px) {
+  @container (max-width: 1120px) {
+    main:has(.design-mode) .update-notice {
+      bottom: 135px;
+    }
+  }
+}

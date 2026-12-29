@@ -19,6 +19,14 @@ function saveTabs(tabs: Tab[]) {
   } catch {}
 }
 
+export function OpeningTabs() {
+  const params = new URLSearchParams(location.search)
+  const copy = params.get('copy')
+  const id = copy ? 'copy:' + copy : params.get('project') || 'workspace'
+  const tab = readTabs().find((item) => item.id === id)
+  return <DocumentBar id={id} name={tab?.name ?? ''} disabled />
+}
+
 export function DocumentBar({
   id,
   name,
@@ -27,24 +35,25 @@ export function DocumentBar({
   create,
 }: Tab & {
   disabled: boolean
-  home: () => void
-  create: () => void
+  home?: () => void
+  create?: () => void
 }) {
+  const opening = !home
   const [tabs, setTabs] = useState(() => {
     const list = readTabs()
-    return list.some((t) => t.id === id) ? list : [...list, { id, name }]
+    return opening || list.some((t) => t.id === id) ? list : [...list, { id, name }]
   })
   const active = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    saveTabs(tabs.map((t) => (t.id === id ? { id, name } : t)))
+    if (!opening) saveTabs(tabs.map((t) => (t.id === id ? { id, name } : t)))
     active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [tabs, id, name])
+  }, [tabs, id, name, opening])
   function close(index: number) {
     const next = tabs.filter((_, i) => i !== index)
     if (tabs[index].id !== id) return setTabs(next)
     saveTabs(next)
     if (next.length) navigate(next[Math.min(index, next.length - 1)].id)
-    else home()
+    else home?.()
   }
   return (
     <nav className="documents" aria-label="열린 문서" inert={disabled}>

@@ -62,11 +62,19 @@ try {
   await page.locator('.pending-files').waitFor({ state: 'detached' })
   await page.locator('[data-project=workspace]').first().waitFor()
   await page.keyboard.press('Escape')
+  const tabs = JSON.stringify([
+    { id: 'forma', name: '디자인' },
+    { id: 'workspace', name: '견본' },
+  ])
+  await page.evaluate((value) => sessionStorage.setItem('forma.openDocuments', value), tabs)
   const open = await hold('document')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(origin)
   await page.locator('.editor-opening .opening-fields').waitFor()
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0)
+  assert.deepEqual(await page.locator('.document-tab span').allTextContents(), ['디자인', '견본'])
+  assert.equal(await page.locator('.documents [aria-current]').innerText(), '견본')
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('forma.openDocuments')), tabs)
   await snap('editor')
   open()
   const row = (name) => page.getByRole('button', { name: '페이지 열기 ' + name })

@@ -100,6 +100,7 @@ type Props = {
   edit: (op: Operation) => void
   preview: (op?: Operation) => void
   insert: (layer: Layer, parent?: string) => void
+  designMode: React.ReactNode
   guideMenu: boolean
   toggleMenu: () => void
   rulers: boolean
@@ -140,6 +141,7 @@ export function Canvas({
   preview,
   insert,
   help,
+  designMode,
   guideMenu,
   toggleMenu,
   rulers,
@@ -667,46 +669,49 @@ export function Canvas({
         rulers={rulers}
         editing={mode !== 'select' || pathMode}
       />
-      <Toolbar label="배율" className={'zoom floating' + (rulers ? ' with-rulers' : '')}>
-        <Button title="축소" onClick={() => zoomTo(zoomSteps.findLast((s) => s < z - 0.001) ?? 0.03)}>
-          <Minus />
-        </Button>
-        <Button title="100%로 보기" onClick={() => zoomTo(1)}>
-          {Math.round(z * 100)}%
-        </Button>
-        <Button title="확대" onClick={() => zoomTo(zoomSteps.find((s) => s > z + 0.001) ?? 6)}>
-          <Plus />
-        </Button>
-        <b />
-        <Button title="화면에 맞추기 (Shift + 1)" onClick={fit}>
-          <Scan />
-        </Button>
-        <Button
-          ref={guideButton}
-          className="trigger"
-          title="스냅과 가이드"
-          aria-expanded={guideMenu}
-          onClick={toggleMenu}
-        >
-          <Ruler />
-        </Button>
-        {guideMenu && (
-          <Menu anchor={guideButton.current}>
-            <Button aria-pressed={snapping} onClick={() => setSnapping(!snapping)}>
-              스냅{snapping && <Check />}
-            </Button>
-            <Button aria-pressed={grid} onClick={() => setGrid(!grid)}>
-              격자 16px{grid && <Check />}
-            </Button>
-            <Button aria-pressed={rulers} onClick={toggleRulers}>
-              눈금자와 가이드{rulers && <Check />}
-            </Button>
-            <Button disabled={!guides.length} onClick={() => changeGuides([])}>
-              가이드 모두 지우기
-            </Button>
-          </Menu>
-        )}
-      </Toolbar>
+      <div className={'view-tools' + (rulers ? ' with-rulers' : '')}>
+        {designMode}
+        <Toolbar label="배율" className="zoom floating">
+          <Button title="축소" onClick={() => zoomTo(zoomSteps.findLast((s) => s < z - 0.001) ?? 0.03)}>
+            <Minus />
+          </Button>
+          <Button title="100%로 보기" onClick={() => zoomTo(1)}>
+            {Math.round(z * 100)}%
+          </Button>
+          <Button title="확대" onClick={() => zoomTo(zoomSteps.find((s) => s > z + 0.001) ?? 6)}>
+            <Plus />
+          </Button>
+          <b />
+          <Button title="화면에 맞추기 (Shift + 1)" onClick={fit}>
+            <Scan />
+          </Button>
+          <Button
+            ref={guideButton}
+            className="trigger"
+            title="스냅과 가이드"
+            aria-expanded={guideMenu}
+            onClick={toggleMenu}
+          >
+            <Ruler />
+          </Button>
+          {guideMenu && (
+            <Menu anchor={guideButton.current}>
+              <Button aria-pressed={snapping} onClick={() => setSnapping(!snapping)}>
+                스냅{snapping && <Check />}
+              </Button>
+              <Button aria-pressed={grid} onClick={() => setGrid(!grid)}>
+                격자 16px{grid && <Check />}
+              </Button>
+              <Button aria-pressed={rulers} onClick={toggleRulers}>
+                눈금자와 가이드{rulers && <Check />}
+              </Button>
+              <Button disabled={!guides.length} onClick={() => changeGuides([])}>
+                가이드 모두 지우기
+              </Button>
+            </Menu>
+          )}
+        </Toolbar>
+      </div>
       <Button title="키보드 단축키" className="help floating" onClick={help}>
         <Keyboard />
       </Button>

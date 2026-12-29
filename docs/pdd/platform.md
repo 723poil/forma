@@ -145,3 +145,9 @@ macOS 전용 스타일이 편집기 헤더 전체를 창 이동 영역으로 지
 2026-12-29, Apple Silicon Mac, Node 24.24.0, Electron 45.8.1. `npm run desktop`으로 0.8.0 DMG를 만들고 `npm run test:desktop`으로 임시 프로필에서 실행과 재실행을 확인했다. 760, 1061, 1440px에서 탭 높이 34px, 첫 버튼 시작점 94px, 가려진 버튼 0개였다. 업데이트 알림이 배율 도구보다 6px 오른쪽에 놓여 수정한 뒤 정렬과 12px 간격을 재검사했다. [패키지 검사](../../desktop/test.mjs), [변경 내역](../../desktop/notes.md)
 
 `python3 desktop/codec_sources.py`와 `desktop/release.mjs`로 코덱 소스, 앱 서명과 업데이트 이력을 확인했다. 기존 Cask와 forma 명령이 있어 이 Mac에서 교체 설치 검사는 생략했다. 임시 서명이며 Apple 공증은 받지 않았다.
+
+### 0.8.1 문서 전환과 시안 선택
+
+임시 프로필에서 앱을 열고 다시 실행한다. 탭과 창 버튼, 배율 도구와 업데이트 알림이 겹치지 않아야 한다. 설치본과 공개 파일의 해시가 다르면 탭을 갱신하지 않는다.
+
+2026-12-29, Apple Silicon Mac, Node 24.24.0, Electron 45.8.1. `npm run desktop`, `FORMA_TEST_LIVE=1 npm run test:desktop` 통과. 임시 프로필에서 실행, 재실행과 실제 업데이트 조회를 확인했다. 760, 1061, 1440px에서 탭 높이 34px, 첫 버튼 위치 94px, 가려진 버튼 0개였다. 최종 빌드로 `node tests/themes.mjs`, `node tests/projects.mjs`와 [알림 검사](../../desktop/update-notice.test.mjs)를 통과했다. [배포 검사](../../desktop/release.mjs)에서 앱 서명과 소스 ZIP을 확인했다. 기존 설치가 있어 Homebrew로 앱을 교체하지 않았다.
