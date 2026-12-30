@@ -17,7 +17,7 @@ function setup() {
   return { file, ...readExisting(file) }
 }
 test('F34 · 토큰 변경은 연결된 인스턴스에만 반영하고 분리한 문구와 채우기는 유지한다', () => {
-  const { doc } = setup()
+  const doc = changeLibrary(setup().doc, [{ op: 'mode', id: 'light' }])
   const before = structuredClone(doc)
   const copy = changeLibrary(doc, [
     { op: 'detach', id: 'primary' },
@@ -184,6 +184,7 @@ test('F34 · 자체 시안의 프레임, 글자와 채우기는 공통 정의를
 test('F34 · 동작 버튼의 색, 높이와 문구가 재열기 후에도 연결되고 가운데에 놓인다', () => {
   const { doc } = setup()
   const changed = changeLibrary(doc, [
+    { op: 'mode', id: 'light' },
     { op: 'token', id: 'accent', token: { type: 'color', value: '#664499', dark: '#ffeedd' } },
     { op: 'token', id: 'control-action', token: { type: 'size', value: 44 } },
   ])

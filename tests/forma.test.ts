@@ -44,7 +44,6 @@ test('F33 · 디자인 프로젝트의 실제 견본과 배포 색상이 일치�
       'access',
       'desktop',
       'narrow',
-      'night',
       'shared-file',
     ],
   )

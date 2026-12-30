@@ -19,6 +19,13 @@ function saveTabs(tabs: Tab[]) {
   } catch {}
 }
 
+export function replaceTab(previous: string, next: Tab) {
+  if (previous === next.id) return
+  const tabs = readTabs()
+  if (!tabs.some((tab) => tab.id === previous)) return
+  saveTabs(tabs.filter((tab) => tab.id !== next.id).map((tab) => (tab.id === previous ? next : tab)))
+}
+
 export function openingTab() {
   const params = new URLSearchParams(location.search)
   const copy = params.get('copy')

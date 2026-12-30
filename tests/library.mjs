@@ -175,11 +175,25 @@ try {
   await page.locator('g[data-layer="save"]').waitFor()
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(origin + '/?project=forma')
-  await button('시안 모드').click()
-  await apply(page.locator('.mode-menu').getByRole('button', { name: '다크' }))
-  assert.equal(run(['get', 'base-158']).stroke, '#f3edf0')
   await page.locator('.pages .row').getByText('편집기', { exact: true }).click()
-  await page.locator('.caption[data-layer="editor-screen"]').click()
+  const editor = page.locator('.caption[data-layer="editor-screen"]')
+  await editor.waitFor()
+  assert.equal(await page.getByLabel('페이지 열기 다크 모드', { exact: true }).count(), 0)
+  for (const [mode, stroke] of [
+    ['라이트', '#2b252a'],
+    ['다크', '#f3edf0'],
+  ]) {
+    await button('시안 모드').click()
+    const option = page.locator('.mode-menu').getByRole('button', { name: mode })
+    if ((await option.getAttribute('aria-pressed')) === 'true') await page.keyboard.press('Escape')
+    else await apply(option)
+    assert.equal(run(['get', 'base-158']).stroke, stroke)
+    await editor.waitFor()
+  }
+  await page.reload()
+  await editor.waitFor()
+  assert.equal(run(['get', 'base-158']).stroke, '#f3edf0')
+  await editor.click()
   await applyFrame('라이트')
   assert.equal(run(['get', 'base-158']).stroke, '#2b252a')
   async function applyFrame(name) {

@@ -1,7 +1,16 @@
 import type { Operation } from '../ops.ts'
 import type { report } from '../../application/plan.ts'
 import type { Versions, HistoryAction, Difference, ConflictPair } from './history.ts'
-import type { ProjectRow, ProjectAction, BundleInfo, Catalog, Organize } from './projects.ts'
+import type {
+  ProjectRow,
+  ProjectAction,
+  BundleInfo,
+  Catalog,
+  Organize,
+  FileRequest,
+  FileResult,
+  FileLocation,
+} from './projects.ts'
 import type { SyncAction, SyncStatus, SyncPlan } from './sync.ts'
 import type { Doc } from '../model.ts'
 import type { Access } from './commands.ts'
@@ -11,6 +20,7 @@ export type State = {
   revision: string
   filename: string
   figmaManifest?: string
+  location?: FileLocation
   project: string
   start?: boolean
   hasWorkspace?: boolean
@@ -58,6 +68,8 @@ function postProject(action: string, body: string, revision?: string, folder?: s
   return request('projects' + action, { method: 'POST', headers, body })
 }
 export const projectFiles = {
+  external: (input: FileRequest) =>
+    postProject('/external', JSON.stringify(input)).then(json<FileResult>),
   importDesign: (raw: string, folder: string) =>
     postProject('/import', raw, undefined, folder).then(json<{ id: string }>),
   catalog: () => request('projects/catalog').then(json<Catalog>),

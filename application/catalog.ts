@@ -12,6 +12,7 @@ import {
   write,
   Conflict,
 } from '../store.ts'
+import { diskPath, handle, links, locationOf, isLinked, needsDownload } from './fileLinks.ts'
 import { requireCommand } from './access.ts'
 
 const filename = base + '.catalog.sqlite'
@@ -47,7 +48,7 @@ export function filePath(id: string) {
 }
 
 export function projectSummary(id: string, path: string) {
-  const info = lstatSync(path, { bigint: true })
+  const info = lstatSync(diskPath(path), { bigint: true })
   const stamp = [info.dev, info.ino, info.ctimeNs, info.mtimeNs, info.size].join('/')
   let summary = summaries.get(id)
   if (summary?.stamp !== stamp) {
@@ -122,6 +123,64 @@ export function catalog(cli = false): Catalog {
       })
     }
   }
+  for (const link of links()) {
+    if (link.hidden) continue
+    const path = handle(link.id)
+    if (cli) {
+      try {
+        requireCommand(path, 'get')
+      } catch {
+        continue
+      }
+    }
+    const row = meta.get(link.id)
+    const location = locationOf(link.path)
+    const flags = {
+      folder: String(row?.folder ?? ''),
+      favorite: !!row?.favorite,
+      trash: false,
+      location,
+    }
+    try {
+      const actual = diskPath(path)
+      if (needsDownload(actual)) {
+        files.push({
+          ...flags,
+          id: link.id,
+          name: link.name,
+          pages: link.pages,
+          library: link.library,
+          bytes: 0,
+          modified: 0,
+          error: '다운로드 필요',
+          download: true,
+        })
+        continue
+      }
+      const stat = lstatSync(actual)
+      if (!stat.isFile() || stat.nlink !== 1 || !stat.size) throw Error()
+      files.push({
+        ...flags,
+        id: link.id,
+        name: link.name,
+        pages: link.pages,
+        library: link.library,
+        bytes: stat.size,
+        modified: stat.mtimeMs,
+      })
+    } catch {
+      files.push({
+        ...flags,
+        id: link.id,
+        name: link.name,
+        pages: 0,
+        library: false,
+        bytes: 0,
+        modified: 0,
+        error: '파일을 찾을 수 없음',
+      })
+    }
+  }
   return { folders, files: files.sort((a, b) => b.modified - a.modified) }
 }
 
@@ -154,6 +213,7 @@ export function organize(input: Organize, cli = false): { id: string } {
       return { id }
     }
     const path = filePath(id)
+    if (isLinked(path) && input.action !== 'favorite') throw Error('연결 파일은 Finder에서 관리하세요.')
     if (cli) {
       requireCommand(path, 'get')
       requireCommand(path, 'project')

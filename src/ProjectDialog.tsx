@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Figma, Plus, Package, PackageOpen } from 'lucide-react'
+import { Check, Copy, Figma, Plus, Package, PackageOpen, FolderOpen } from 'lucide-react'
 import { Button, Dialog, Input } from '../packages/design-system/index.ts'
 import { projectFiles, type State } from './api/client.ts'
-import { maxBundleBytes, type BundleInfo, type Catalog } from './api/projects.ts'
+import {
+  maxBundleBytes,
+  type BundleInfo,
+  type Catalog,
+  type FileAction,
+  type DesignFile,
+} from './api/projects.ts'
 import { Workspace } from './Workspace.tsx'
 import { dataURL, download } from './files.ts'
 import { cycleFocus } from './NavigationControls.tsx'
@@ -18,8 +24,13 @@ function recentIds(): string[] {
   }
   return []
 }
-function projectId(state: State) {
+export function projectId(state: State) {
   return state.copy ? 'copy:' + state.copy : state.project
+}
+export function forgetRecent(id: string) {
+  try {
+    localStorage.setItem(recentKey, JSON.stringify(recentIds().filter((v) => v !== id)))
+  } catch {}
 }
 export function rememberProject(state: State) {
   const id = projectId(state)
@@ -68,9 +79,11 @@ function ImagePicker({ id, busy, select }: { id: string; busy: boolean; select: 
 type Preview = { raw: string; info: BundleInfo }
 export function ProjectDialog({
   current,
+  onFile,
   close,
   create,
 }: {
+  onFile?: (action: FileAction, file?: DesignFile) => Promise<void>
   create?: boolean
   current?: State
   close: () => void
@@ -80,7 +93,7 @@ export function ProjectDialog({
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [view, select] = useState('all')
   const folder = data.folders.find((f) => f.id === view)?.id
-  const [recent] = useState(recentIds)
+  const [recent, setRecent] = useState(recentIds)
   const [figma, setFigma] = useState(false)
   const [mode, setMode] = useState<'new' | 'save-as' | 'list'>(create ? 'new' : 'list')
   const [name, setName] = useState('')
@@ -133,6 +146,20 @@ export function ProjectDialog({
     } finally {
       setBusy(false)
     }
+  }
+  function external(action: FileAction, file?: DesignFile) {
+    void run(async () => {
+      if (action === 'forget' && file) {
+        if (file.location) await projectFiles.external({ action, id: file.id })
+        forgetRecent(file.id)
+        setRecent(recentIds())
+      } else if (onFile) await onFile(action, file)
+      else {
+        const result = await projectFiles.external({ action, id: file?.id, revision: file?.revision })
+        if (result.id) navigate(result.id)
+      }
+      if (action === 'forget') setData(await projectFiles.catalog())
+    })
   }
   async function inspect(file: File, asset?: string) {
     let raw: string
@@ -258,10 +285,16 @@ export function ProjectDialog({
         <>
           <Workspace
             data={data}
+            external={data.desktop ? external : undefined}
             catalogState={catalogState}
             utilities={
               <>
-                {' '}
+                {data.desktop && (
+                  <Button disabled={busy} onClick={() => external('open')}>
+                    <FolderOpen />
+                    파일 열기…
+                  </Button>
+                )}
                 {current && (
                   <Button
                     disabled={busy}
@@ -302,7 +335,12 @@ export function ProjectDialog({
             busy={busy}
             view={view}
             select={select}
-            open={(file) => (file === id ? close() : navigate(file))}
+            open={(key) => {
+              if (key === id) return close()
+              const file = data.files.find((f) => f.id === key)
+              if (file?.location) external('resume', file)
+              else navigate(key)
+            }}
             change={(action, done) =>
               void run(async () => {
                 const next = await projectFiles.organize(action)

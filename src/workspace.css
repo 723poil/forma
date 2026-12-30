@@ -447,3 +447,201 @@
     width: auto;
   }
 }
+
+.file-location,
+.file-location small,
+.shared-choice span,
+.shared-choice strong,
+.shared-choice small,
+.shared-summary strong,
+.shared-summary small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.file-location {
+  text-align: left;
+}
+.file-location small,
+.shared-summary small,
+.shared-choice small,
+.shared-head {
+  color: var(--muted);
+  font-size: var(--text-body);
+}
+.shared-row,
+.shared-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border-radius: var(--radius-row);
+}
+.shared-row[data-selected='true'] {
+  background: var(--highlight-fill);
+}
+.shared-row .file-more {
+  position: relative;
+}
+.shared-head,
+.projects .file-home .shared-choice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 90px;
+  gap: var(--space-8);
+  text-align: left;
+}
+.shared-head {
+  padding: 0 212px var(--space-12) var(--space-16);
+  margin-bottom: var(--space-8);
+  border-bottom: 1px solid var(--line);
+}
+.projects .file-home .shared-choice {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  padding: 0 var(--space-8);
+}
+.shared-choice > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+.shared-choice > span svg {
+  vertical-align: middle;
+  flex: none;
+  margin-right: var(--space-6);
+}
+.shared-choice small,
+.shared-summary small {
+  margin-top: var(--space-6);
+}
+.shared-choice small.error {
+  color: var(--warning-ink);
+}
+.shared-row + .shared-row {
+  position: relative;
+  margin-top: var(--space-8);
+}
+.shared-row + .shared-row::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--space-4));
+  inset-inline: var(--space-16);
+  height: var(--line-thin);
+  background: var(--line);
+  pointer-events: none;
+}
+.shared-summary {
+  background: var(--canvas);
+  margin-top: var(--space-24);
+  padding: var(--space-22);
+  flex-wrap: wrap;
+}
+.shared-summary > div {
+  flex: 1;
+  min-width: 190px;
+}
+.shared-summary small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.shared-row > .file-more {
+  margin-left: auto;
+}
+@media (max-width: 1000px) {
+  .shared-head {
+    display: none;
+  }
+  .projects .file-home .shared-choice {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .shared-row .shared-choice > small {
+    display: none;
+  }
+  .shared-choice > span:last-of-type {
+    font-size: var(--text-small);
+    color: var(--muted);
+  }
+}
+.shared-command {
+  width: 146px;
+  display: flex;
+  justify-content: flex-end;
+}
+.file-tools.broken-link {
+  width: auto;
+}
+.shared-choice > span:nth-child(2) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shared-row .shared-choice > small {
+  margin: 0;
+}
+.shared-row .shared-command button {
+  white-space: nowrap;
+}
+.file-location small {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .shared-command:empty {
+    display: none;
+  }
+}
+
+.shared-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-top: var(--space-22);
+}
+.dialog.sharedConflict [role='alert'] {
+  color: var(--warning-ink);
+  background: var(--warning-fill);
+  padding: var(--space-12);
+  border-radius: var(--radius-input);
+}
+
+.dialog.projects .file-header > button.accent {
+  min-width: 144px;
+}
+.dialog.projects .file-header:has(> button.accent) h1 {
+  white-space: nowrap;
+}
+.shared-summary .accent {
+  min-width: 110px;
+}
+.dialog.sharedConflict {
+  width: 562px;
+  padding: 28px;
+  border-radius: var(--radius-card);
+}
+.shared-buttons > .spacer {
+  flex: 1;
+}
+.shared-buttons .quiet {
+  min-width: 100px;
+}
+.shared-buttons .quiet:first-child {
+  min-width: 74px;
+}
+.shared-buttons .accent {
+  min-width: 132px;
+}
+.shared-buttons {
+  flex-wrap: wrap;
+}
+
+/* Keep the name, location and actions on one selection surface. */
+.shared-recent .shared-row:has(.shared-choice:hover):not([data-selected='true']) {
+  background: var(--canvas);
+}
+.shared-recent .shared-row .shared-choice:hover:not(:disabled) {
+  background: transparent;
+}

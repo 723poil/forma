@@ -96,3 +96,28 @@ button.segment[aria-pressed='true']:hover:not(:disabled) {
       color var(--motion-feedback);
   }
 }
+
+button.accent,
+button.quiet {
+  flex: none;
+  width: auto;
+  margin: 0;
+  height: var(--control-action);
+  border-radius: var(--radius-md);
+  padding-inline: var(--space-16);
+  font-size: var(--text-label);
+  font-weight: var(--weight-bold);
+  background: var(--soft);
+  color: var(--ink);
+}
+button.accent {
+  background: var(--accent);
+  color: var(--panel);
+}
+button.accent:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  color: var(--panel);
+}
+button.quiet:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--soft) 85%, var(--line));
+}

@@ -16,7 +16,7 @@ brew trust --cask 723poil/tap/forma
 brew install --cask 723poil/tap/forma
 ```
 
-응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.11.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.12.0)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
 0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
 
@@ -43,6 +43,7 @@ npm start
 
 | 작업 | 시작 방법 |
 | --- | --- |
+| macOS 공유 파일 | **파일 → 공유 폴더로 이동…**에서 iCloud Drive 폴더를 선택하세요. 원본을 남기려면 **파일로 저장…**을 선택하세요. 다른 Mac에서는 동기화 후 [같은 파일을 여세요](docs/usage.md#mac에서-공유-폴더-사용하기). |
 | 프로젝트 열기와 이동 | 문서명 메뉴의 [프로젝트 열기](docs/usage.md#프로젝트-열기와-이동)에서 최근 작업을 열거나 다른 이름으로 저장합니다. 다른 컴퓨터로 옮길 때는 **이동용 파일 저장**으로 이미지와 배포 가능한 글꼴을 함께 받으세요. |
 | 웹과 앱 시안 만들기 | [페이지와 프레임](docs/usage.md#시작하기)에 도형, 텍스트, 이미지를 배치합니다. [펜](docs/usage.md#펜과-경로-점-편집)으로 직선과 곡선을 그리고 경로의 점을 편집합니다. [도형 연산](docs/usage.md#도형-연산)으로 겹친 영역을 합치거나 뺍니다. [레이어 변환](docs/usage.md#레이어-변환)에서 회전, 반전과 피벗을 조절합니다. [이미지 자르기](docs/usage.md#이미지-자르기)에서 레이어마다 초점과 배율을 정하고 [마스크](docs/usage.md#마스크-만들기)로 여러 레이어를 함께 자릅니다. [로컬 SVG 가져오기](docs/usage.md#svg-가져오기)로 도형과 경로를 편집합니다. |
 | 화면 연결 | [전환 안내](docs/usage.md#화면-연결)를 둔 페이지에서 **화면 연결**을 켜고 화살촉이나 목적지 이름으로 이동합니다. |

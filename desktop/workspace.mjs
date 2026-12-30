@@ -7,7 +7,6 @@ import {
   writeFileSync,
   unlinkSync,
 } from 'node:fs'
-import { readExisting } from './application/store.mjs'
 import { homedir } from 'node:os'
 import { basename, isAbsolute, join } from 'node:path'
 
@@ -15,6 +14,8 @@ export const home = process.env.FORMA_HOME || join(homedir(), 'Library/Applicati
 export const documents = join(home, 'designs')
 mkdirSync(documents, { recursive: true, mode: 0o700 })
 process.env.FORMA_FILE = join(documents, 'workspace.json')
+process.env.FORMA_SHARED_DIR = join(home, 'file-links')
+const { readExisting } = await import('./application/store.mjs')
 const setting = join(home, 'design-source.json')
 const personal = join(home, 'forma.json')
 export function setSource(path) {

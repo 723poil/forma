@@ -33,7 +33,13 @@ export function skillLink(root, tool) {
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
 function selection(project, copy) {
-  if (!copy && (project === 'workspace' || project === 'forma' || uuid.test(project)))
+  if (
+    !copy &&
+    (project === 'workspace' ||
+      project === 'forma' ||
+      uuid.test(project) ||
+      (project?.startsWith('shared-') && uuid.test(project.slice(7))))
+  )
     return { FORMA_PROJECT: project }
   if (!project && uuid.test(copy)) return { FORMA_COPY: copy }
   return {}

@@ -1,4 +1,5 @@
 import { lstatSync } from 'node:fs'
+import { diskPath } from './fileLinks.ts'
 import { displayDocument } from '../store.ts'
 
 // Conditional browser reads only. Writes and conflict checks always read the bytes.
@@ -9,7 +10,7 @@ export function createRefreshReader(now = () => performance.now()) {
       recent.delete(path)
     },
     read(path: string, expected?: string) {
-      const info = lstatSync(path, { bigint: true, throwIfNoEntry: false })
+      const info = lstatSync(diskPath(path), { bigint: true, throwIfNoEntry: false })
       const stamp = info?.isFile()
         ? [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join('/')
         : undefined

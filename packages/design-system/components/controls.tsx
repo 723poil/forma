@@ -1,7 +1,9 @@
 import { Tooltip } from './tooltip.tsx'
 import { useState, type ComponentProps } from 'react'
 
-type ButtonProps = ComponentProps<'button'> & { variant?: 'primary' | 'ghost' | 'segment' }
+type ButtonProps = ComponentProps<'button'> & {
+  variant?: 'primary' | 'ghost' | 'segment' | 'accent' | 'quiet'
+}
 export function Button({ variant = 'ghost', className = '', ...props }: ButtonProps) {
   return <button type="button" className={variant + ' ' + className} {...props} />
 }

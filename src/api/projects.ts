@@ -15,6 +15,8 @@ export const maxBundleBytes = 144 * 1024 * 1024
 export type Folder = { id: string; name: string }
 export type DesignFile = ProjectRow & {
   folder: string
+  location?: FileLocation
+  download?: boolean
   favorite: boolean
   trash: boolean
   modified: number
@@ -22,7 +24,7 @@ export type DesignFile = ProjectRow & {
   bytes: number
   library: boolean
 }
-export type Catalog = { folders: Folder[]; files: DesignFile[] }
+export type Catalog = { folders: Folder[]; files: DesignFile[]; desktop?: boolean }
 export type Organize =
   | { action: 'folder'; name: string }
   | { action: 'rename-folder'; id: string; name: string }
@@ -30,3 +32,20 @@ export type Organize =
   | { action: 'move'; id: string; folder: string }
   | { action: 'favorite' | 'trash'; id: string; value: boolean }
   | { action: 'rename' | 'duplicate'; id: string; revision: string; name: string }
+
+export type FileLocation = { folder: string; filename: string }
+export type FileAction =
+  'open' | 'reconnect' | 'save' | 'move' | 'reveal' | 'forget' | 'draft' | 'resume'
+export type FileRequest = {
+  action: FileAction
+  id?: string
+  revision?: string
+  doc?: import('../model.ts').Doc
+}
+export type FileResult = {
+  id?: string
+  name?: string
+  notice?: string
+  location?: FileLocation
+  systemFonts?: string[]
+}

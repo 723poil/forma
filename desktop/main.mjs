@@ -1,6 +1,6 @@
 import { inProgress, setupUpdates } from './updater/main.mjs'
 import { app, BrowserWindow, dialog, Menu, shell } from 'electron'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { homedir } from 'node:os'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -60,7 +60,60 @@ async function start() {
     if (e.code !== 'ENOENT') throw e
   }
   process.env.PORT = String(Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 0)
-  const { address, desktopKey } = await load('application/server.mjs')
+  const { address, desktopKey, enableNativeFiles, acknowledgeMove } =
+    await load('application/server.mjs')
+  const filters = [{ name: 'Forma 문서 (.forma.json)', extensions: ['json'] }]
+  const interrupted = enableNativeFiles({
+    async open(previous) {
+      const result = await dialog.showOpenDialog(win, {
+        title: previous ? '파일 다시 찾기' : '파일 열기',
+        properties: ['openFile'],
+        filters,
+        ...(previous
+          ? {
+              defaultPath: dirname(previous),
+              message: basename(previous) + ' 파일의 새 위치를 선택하세요.',
+            }
+          : {}),
+      })
+      return result.canceled ? undefined : result.filePaths[0]
+    },
+    async save(suggested, move) {
+      const result = await dialog.showSaveDialog(win, {
+        title: move ? '공유 폴더로 이동' : '파일로 저장',
+        buttonLabel: move ? '위치 선택' : '저장',
+        defaultPath: suggested,
+        filters,
+        message: suggested.startsWith('/')
+          ? '같은 이름의 파일이 있습니다. 다른 이름이나 폴더를 선택하세요.'
+          : move
+            ? 'iCloud Drive 등 이동할 폴더를 선택하세요.'
+            : '선택한 파일에 자동 저장합니다. 기존 문서는 그대로 남습니다.',
+        properties: ['createDirectory'],
+      })
+      return result.canceled ? undefined : result.filePath
+    },
+    async confirm(from, to, external) {
+      const result = await dialog.showMessageBox(win, {
+        type: 'question',
+        message: '공유 폴더로 이동할까요?',
+        detail: [
+          '현재 위치  ' + from,
+          '새 위치  ' + to,
+          '',
+          '이후 새 위치에만 자동 저장합니다. 기존 문서는 ' +
+            (external ? 'Mac' : 'Forma') +
+            ' 휴지통으로 이동합니다.',
+        ].join('\n'),
+        buttons: ['이동', '취소'],
+        defaultId: 0,
+        cancelId: 1,
+      })
+      return result.response === 0
+    },
+    reveal: (path) => shell.showItemInFolder(path),
+    trash: (path) => shell.trashItem(path),
+  })
   writeFileSync(path, address.split(':')[1], { mode: 0o600 })
   const origin = 'http://' + address
   await opening
@@ -175,6 +228,13 @@ async function start() {
       dialog.showErrorBox('디자인 원본 열기 실패', error.message)
     }
   }
+  const fileMenu = (label, action) => ({
+    label,
+    click: () =>
+      wc.executeJavaScript(
+        "window.dispatchEvent(new CustomEvent('forma:file',{detail:" + JSON.stringify(action) + '}))',
+      ),
+  })
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -196,6 +256,11 @@ async function start() {
             accelerator: 'Cmd+O',
             click: () => wc.executeJavaScript("window.dispatchEvent(new Event('forma:projects'))"),
           },
+          fileMenu('파일 열기…', 'open'),
+          fileMenu('파일로 저장…', 'save'),
+          fileMenu('공유 폴더로 이동…', 'move'),
+          fileMenu('Finder에서 보기', 'reveal'),
+          { type: 'separator' },
           { label: '디자인 원본 열기…', accelerator: 'Cmd+Shift+O', click: chooseSource },
           ...(source
             ? [{ label: '디자인 원본 위치 보기', click: () => shell.showItemInFolder(source) }]
@@ -212,6 +277,22 @@ async function start() {
     ]),
   )
   await win.loadURL(origin + (source ? '/?project=forma' : '/?start'))
+  if (interrupted) {
+    const result = await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: '이전 파일 이동을 확인하세요.',
+      detail:
+        (interrupted.verified && interrupted.phase === 'connected'
+          ? '새 파일을 연결했습니다. 원본과 휴지통을 확인하세요.'
+          : '이동이 끝나지 않았습니다. 원본과 새 위치를 확인하세요.') +
+        '\n' +
+        interrupted.dest,
+      buttons: ['Finder에서 보기', '확인'],
+      cancelId: 1,
+    })
+    if (!result.response) shell.showItemInFolder(interrupted.dest)
+    acknowledgeMove()
+  }
   if (sourceError)
     dialog.showErrorBox(
       '디자인 원본을 열 수 없어 개인 작업을 열었습니다',

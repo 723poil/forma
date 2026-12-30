@@ -104,6 +104,22 @@ macOS arm64, Node.js 24.24.0, Chrome 159.0.8154.113. 구버전용 사본을 먼�
 - 별도 작업 경로와 원본 사본에서 `node cli.ts export-batch`에 최상위 프레임 ID 64개를 지정했다. 기본 모드와 `--mode dark`로 각각 PNG 64장을 출력했다. 첫 다크 출력에서 탭과 모드 버튼의 글자가 묻혔다. 문서 예시의 흰색과 편집기 버튼 글자색을 분리한 뒤 [다크 편집기](evidence/editor-tokens/dark-editor.png)와 [두 모드 비교](evidence/editor-tokens/modes.png)를 확인했다. 128장을 모두 육안으로 검사하지는 않았다.
 - `desktop`에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never -c.directories.output=dist/token-preview`로 로컬 앱을 만들었다. `codesign --verify --deep --strict dist/token-preview/mac-arm64/Forma.app` 통과. 같은 앱 경로를 인자로 [앱 검사](../../desktop/test.mjs)와 [원본 연결 검사](../../desktop/design-source.test.mjs)를 실행했다. 임시 프로필에서 연결, 저장, 재실행, 개인 파일 보존과 연결 해제를 확인했다. 내장 원본과 저장소 파일의 바이트가 같았다. 기존 설치본 교체와 배포는 하지 않았다.
 
+### 편집기 시안 하나로 모드 전환
+
+별도 다크 모드 페이지에는 최신 편집기의 문서 탭과 모드 버튼이 없었다. 편집기 시안의 모드 버튼 문구는 다크로 바꿔도 라이트로 표시됐다.
+
+1. [디자인 원본](../../projects/forma.json)에서 편집기를 열고 **시안 모드**로 라이트와 다크를 전환한다. 같은 `editor-screen` 프레임에서 문구와 배치는 유지되고 배경, 글자, 아이콘과 테두리는 해당 모드의 토큰을 따른다.
+2. 저장 후 다시 열면 선택한 모드가 유지된다. 다른 모드로 내보내도 문서의 모드는 바뀌지 않는다. 디자인 시스템의 라이트와 다크 비교 견본은 지정한 모드를 유지한다.
+3. `night` 페이지와 그 안의 레이어만 제거한다. 편집기 안의 고정된 라이트 표시를 중립적인 문구로 바꾼다. 리비전이 다르거나 검증에 실패하면 원본을 교체하지 않는다.
+
+#### 2026-12-30 편집기 모드 통합 검증
+
+macOS arm64, Node.js 24.24.0, Chrome 159.0.8154.113. 별도 작업 폴더에서 Forma로 원본 사본을 열고 **다크 모드 → 페이지 메뉴 → 페이지 삭제**를 실행했다. 삭제한 페이지의 214개 레이어를 제외한 나머지가 모두 같은지 비교했다. 편집기 안의 모드 버튼은 `design-mode` 텍스트만 수정했다. 리비전을 확인하고 원본에 반영한 뒤 `FORMA_PROJECT=forma node cli.ts validate`로 14개 페이지, 63개 최상위 프레임, 2,933개 레이어와 기존 다크 선택을 확인했다.
+
+- [브라우저 검사](../../tests/library.mjs)에서 **편집기 → 시안 모드**로 라이트와 다크를 전환했다. 명령 검색 아이콘의 선이 `#2b252a`에서 `#f3edf0`으로 바뀌었고 새로고침한 뒤에도 다크를 유지했다. 프레임에서 라이트를 지정한 뒤 상속으로 돌렸다.
+- 사본에서 `node cli.ts export-batch`에 `--ids editor-screen --formats png,svg`를 지정하고 `--mode light`, `--mode dark`로 각각 출력했다. [라이트](evidence/editor-tokens/editor-light.png)와 [다크](evidence/editor-tokens/editor-dark.png)는 같은 1440 × 900 화면이고 출력 전후 문서 리비전이 같았다.
+- `npm run build`, `npm test` 210개, `node tests/library.mjs`, `node tests/forma.mjs`를 통과했다. 이번 변경은 연결된 디자인 원본과 검증, 안내 문서에 적용했다. 배포된 앱의 내장 파일은 변경하지 않았다.
+
 ### F34 검증 기록
 
 2026-12-27, macOS, Node.js 24.6.0, Chrome 159.0.8154.113. [자체 시안](../../projects/forma.json)을 임시 폴더에 복사하고 기본 작업과 시안에 각각 별도 `FORMA_FILE`, `FORMA_DESIGN_FILE`을 지정했다. F34는 로컬 4407 포트를 사용했다.

@@ -1,5 +1,7 @@
 import {
   mkdirSync,
+  copyFileSync,
+  constants,
   readdirSync,
   readFileSync,
   writeFileSync,
@@ -12,6 +14,16 @@ import {
   lstatSync,
   fsyncSync,
 } from 'node:fs'
+import {
+  bundleBytes,
+  decodeBundle,
+  diskPath,
+  handle,
+  isLinked,
+  linkInfo,
+  saveLocal,
+} from './application/fileLinks.ts'
+import { pack } from './application/bundle.ts'
 import { dirname, resolve, join } from 'node:path'
 import { automatic, digest as rev, preserve, preserveConflict } from './application/versions.ts'
 import type { ConflictPair } from './src/api/history.ts'
@@ -35,6 +47,7 @@ export const copyPath = (id: string) => managed('copy', id)
 export function projectPath(project: string | null, copy: string | null) {
   if (copy !== null && project === null) return copyPath(copy)
   if (copy === null && project !== null) {
+    if (typeof project === 'string' && project.startsWith('shared-')) return handle(project)
     if (project === 'forma') return designFile
     if (project === 'workspace') return base
     return managed('project', project)
@@ -63,6 +76,10 @@ export class Conflict extends Error {
 }
 
 function snapshot(path: string) {
+  if (isLinked(path)) {
+    const raw = bundleBytes(diskPath(path))
+    return { raw, revision: rev(raw) }
+  }
   const info = lstatSync(path, { throwIfNoEntry: false })
   if (!info) throw new FileIssue('missing', '파일이 없습니다.')
   if (!info.isFile()) throw new FileIssue('file_type', '일반 파일을 선택하세요.')
@@ -72,6 +89,12 @@ function snapshot(path: string) {
   return { raw, revision: rev(raw) }
 }
 
+function storedDoc(path: string, raw: Buffer) {
+  return isLinked(path) ? decodeBundle(raw).doc : parseDocument(raw)
+}
+function localBytes(path: string, raw: Buffer) {
+  return isLinked(path) ? Buffer.from(serialize(decodeBundle(raw).doc)) : raw
+}
 export function revision(path = file) {
   return snapshot(path).revision
 }
@@ -99,7 +122,9 @@ export function displayDocument(path: string, expected?: string) {
         },
       }
     }
-    const { doc, json } = parseForDisplay(raw)
+    const result = isLinked(path) ? decodeBundle(raw) : parseForDisplay(raw)
+    const { doc } = result
+    const json = 'json' in result ? result.json : serialize(doc)
     validatedRevision = revision
     // The editor's theme request races the project read on startup.
     if (path !== designFile && raw.length >= 1024 * 1024 && json.length <= 16 * 1024 * 1024) {
@@ -124,7 +149,7 @@ export function inspectIfChanged(path: string, expected?: string) {
   const { raw, revision } = snapshot(path)
   if (revision === expected) return undefined
   try {
-    const doc = parseDocument(raw)
+    const doc = storedDoc(path, raw)
     validatedRevision = revision
     return { doc, revision }
   } catch (error) {
@@ -176,24 +201,57 @@ function locked<T>(path: string, run: (fd: number, commit: () => void) => T) {
     throw e
   }
   let moved = false
+  let deferred = false
+  const release = () => {
+    closeSync(fd)
+    if (!moved) unlinkSync(lock)
+  }
   try {
-    return run(fd, () => {
+    const result = run(fd, () => {
       renameSync(lock, path)
       moved = true
     })
+    if (result instanceof Promise) {
+      deferred = true
+      return result.finally(release) as T
+    }
+    return result
   } finally {
-    closeSync(fd)
-    if (!moved) unlinkSync(lock)
+    if (!deferred) release()
   }
 }
 const changed = () => new Conflict('파일이 변경되었습니다. 최신 버전을 확인하세요.')
 export function checkpoint(path: string, expected: string, label: string) {
-  return locked(path, () => {
+  return locked(diskPath(path), () => {
     const state = snapshot(path)
     if (state.revision !== expected) throw changed()
-    parseDocument(state.raw)
-    const id = preserve(path, 'manual', state.raw, label)
+    const local = localBytes(path, state.raw)
+    parseDocument(local)
+    const id = preserve(path, 'manual', local, label)
     return { id, revision: state.revision }
+  })
+}
+
+// The source lock spans verification and catalog changes, but never a user dialog.
+export function withSource<T>(path: string, expected: string, run: (doc: Doc) => T) {
+  return locked(diskPath(path), () => {
+    const state = readExisting(path)
+    if (state.revision !== expected) throw changed()
+    return run(state.doc)
+  })
+}
+export function publishBundle(dest: string, data: Buffer) {
+  return locked(dest, (fd) => {
+    writeFileSync(fd, data)
+    fsyncSync(fd)
+    try {
+      linkSync(dest + '.lock.tmp', dest)
+    } catch (e) {
+      // Some File Provider volumes do not support hard links. Never replace a competing file.
+      if (!['EXDEV', 'EPERM', 'ENOTSUP', 'EOPNOTSUPP'].includes((e as NodeJS.ErrnoException).code ?? ''))
+        throw e
+      copyFileSync(dest + '.lock.tmp', dest, constants.COPYFILE_EXCL)
+    }
   })
 }
 
@@ -204,16 +262,21 @@ export function write(
   path = file,
   restore: boolean | 'version' = false,
 ) {
-  const data = serialize(prepare(doc))
+  const local = serialize(prepare(doc))
+  const linked = isLinked(path)
+  const dest = diskPath(path)
+  const data = linked ? pack(doc) : local
+  if (linked && !expected) throw Error('공유 파일을 먼저 여세요.')
   const writtenRevision = rev(data)
   if (restore && !expected) throw new Conflict('복구 대상 리비전이 필요합니다.')
-  mkdirSync(dirname(path), { recursive: true })
-  return locked(path, (fd, commit) => {
+  if (!linked) mkdirSync(dirname(path), { recursive: true })
+  return locked(dest, (fd, commit) => {
     function mismatch(raw: Buffer) {
       if (restore || !expected || !/^([0-9a-f]{64})$/.test(expected)) throw changed()
-      parseDocument(raw)
+      const disk = localBytes(path, raw)
+      parseDocument(disk)
       const conflict = new Conflict('파일이 변경되어 두 버전을 보관했습니다.')
-      conflict.pair = preserveConflict(path, raw, data)
+      conflict.pair = preserveConflict(path, disk, local)
       throw conflict
     }
     if (expected === null && existsSync(path)) throw new Conflict('이미 있는 파일입니다.')
@@ -224,7 +287,7 @@ export function write(
     let backup
     if (previous && (restore || previous.revision !== validatedRevision)) {
       try {
-        parseDocument(previous.raw)
+        storedDoc(path, previous.raw)
       } catch (error) {
         if (restore !== true || !(error instanceof FileIssue) || !recoverable(error)) throw error
       }
@@ -233,7 +296,7 @@ export function write(
       backup = backupPath(path, previous.revision)
       try {
         writeFileSync(backup, previous.raw, { flag: 'wx', mode: 0o600, flush: true })
-        if (revision(backup) !== expected) throw Error()
+        if (rev(readFileSync(backup)) !== expected) throw Error()
       } catch {
         throw new FileIssue(
           'backup',
@@ -243,9 +306,13 @@ export function write(
     }
     let prior: string | undefined
     if (previous) {
-      if (restore === 'version') prior = preserve(path, 'restore', previous.raw, '복원 직전')
+      if (restore === 'version')
+        prior = preserve(path, 'restore', localBytes(path, previous.raw), '복원 직전')
       const cleanup =
-        !restore && previous.revision !== writtenRevision ? automatic(path, previous.raw) : undefined
+        !restore && previous.revision !== writtenRevision
+          ? automatic(path, localBytes(path, previous.raw))
+          : undefined
+      if (diskPath(path) !== dest) throw changed()
       const last = snapshot(path)
       if (last.revision !== expected) mismatch(last.raw)
       commit()
@@ -253,7 +320,17 @@ export function write(
     } else {
       linkSync(path + '.lock.tmp', path)
     }
-    // These exact bytes came from serialize(prepare(doc)) above.
+    // Both serialization paths validated the bytes before publication.
+    if (linked) {
+      // A catalog refresh must never turn a completed save into a failed edit.
+      try {
+        const info = linkInfo(path)
+        if (info.name !== doc.name || info.pages !== doc.pages.length || info.library !== !!doc.library)
+          saveLocal(path, { ...info, name: doc.name, pages: doc.pages.length, library: !!doc.library })
+      } catch {
+        /* Reopening through Finder also refreshes these display values. */
+      }
+    }
     validatedRevision = writtenRevision
     return { doc, revision: writtenRevision, backup, prior }
   })

@@ -1,4 +1,6 @@
-import { projectURL } from './ProjectDialog.tsx'
+import { projectURL, projectId } from './ProjectDialog.tsx'
+import { resumeFile, switchFile } from './fileHandoff.ts'
+import type { DesignFile, FileAction } from './api/projects.ts'
 import { AuditPanel } from './AuditPanel.tsx'
 import { appendDesign } from './figmaScope.ts'
 import { FigmaTransfer, FigmaMark } from './FigmaExport.tsx'
@@ -80,7 +82,7 @@ import { arrange } from './guides.ts'
 import { LayerList, type LayerRow } from './LayerList.tsx'
 import { useTreeDrag } from './treeDrag.ts'
 import { useStorage } from './storage.ts'
-import { documents, type State } from './api/client.ts'
+import { documents, projectFiles, type State } from './api/client.ts'
 import { CliSettings } from './CliSettings.tsx'
 import { icons, Inspector } from './Inspector.tsx'
 import { InlineText } from './InlineText.tsx'
@@ -136,6 +138,7 @@ type Modal =
   | 'layer'
   | 'page'
   | 'sourceRemoval'
+  | 'sharedConflict'
   | 'deletePage'
   | ''
 function ExportField({ label, ...props }: React.ComponentProps<typeof Select> & { label: string }) {
@@ -152,7 +155,10 @@ function ExportField({ label, ...props }: React.ComponentProps<typeof Select> & 
 
 type Controls = { name: string; disabled: boolean; home: () => void; create: () => void }
 function Editor({ initial, publish }: { initial: State; publish: (value: Controls) => void }) {
-  const [pid, setPage] = useState(initial.doc.pages[0].id)
+  const [handoff] = useState(() => resumeFile(initial))
+  const [pid, setPage] = useState(handoff?.page ?? initial.doc.pages[0].id)
+  const [working, setWorking] = useState(false)
+  const [dismissed, dismiss] = useState(false)
   const [id, selectOne] = useState(initial.doc.pages[0].children[0]?.id || '')
   const [extra, setExtra] = useState<string[]>([])
   function select(key: string) {
@@ -184,7 +190,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
   function notify(msg: string) {
     say(msg)
     clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => say(''), 2600)
+    timer.current = window.setTimeout(() => say(''), handoff?.notice === msg ? 7000 : 2600)
   }
   const {
     doc,
@@ -200,6 +206,9 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
     saving,
     retry,
     pair,
+    allowLeave,
+    hasDraft,
+    disconnected,
     afterRestore,
     canUndo,
     canRedo,
@@ -313,6 +322,85 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
     reveal(key, pageEntries(p))
   })
   const { setView, fit, visit, latest } = viewport
+  useEffect(() => {
+    if (handoff?.notice) notify(handoff.notice)
+    if (handoff?.ids?.length) selectMany(handoff.ids)
+  }, [handoff])
+  useEffect(() => {
+    if (!error) dismiss(false)
+    else if (initial.location && !modal && !dismissed) {
+      dismiss(true)
+      open('sharedConflict')
+    }
+  }, [error, modal, dismissed, initial.location])
+  const displayed = useRef(committedDoc)
+  displayed.current = committedDoc
+  async function external(action: FileAction, file?: DesignFile) {
+    if (!initial.figmaManifest || working || saving || drag.source.current.length)
+      throw Error('편집과 저장을 마친 뒤 다시 시도하세요.')
+    if (
+      error &&
+      !['draft', 'reveal', 'resume'].includes(action) &&
+      !(action === 'reconnect' && !hasDraft)
+    )
+      throw Error('현재 변경을 먼저 사본으로 저장하세요.')
+    const here = projectId(initial)
+    const active = !file || file.id === here
+    setMenu('')
+    setWorking(true)
+    try {
+      const result = await projectFiles.external({
+        action,
+        id: file?.id ?? (action === 'reconnect' ? here : undefined),
+        revision: active ? revision : file?.revision,
+        ...(action === 'draft' ? { doc: committedDoc } : {}),
+      })
+      if (!result.id) return
+      if (result.id === here && action === 'reconnect' && !hasDraft) {
+        afterRestore()
+        return
+      }
+      if (result.id === here && !error) {
+        setModal('')
+        return
+      }
+      if (displayed.current !== committedDoc)
+        throw Error('편집 내용이 변경되어 창을 유지합니다. 최근 작업에서 저장한 파일을 확인하세요.')
+      const replace = action === 'move' || action === 'reconnect' ? (file?.id ?? here) : undefined
+      const selection =
+        active && ['move', 'save', 'draft', 'reconnect'].includes(action) && main.current
+          ? {
+              page: page.id,
+              ids,
+              snapshot: {
+                id,
+                view: viewport.store.read(),
+                w: main.current.clientWidth,
+                h: main.current.clientHeight,
+              },
+            }
+          : undefined
+      if (action === 'draft') allowLeave()
+      switchFile(result, replace, selection)
+    } finally {
+      setWorking(false)
+    }
+  }
+  function fileAction(action: FileAction) {
+    void external(action).catch((e) => {
+      if (modal) window.alert(e.message)
+      else notify(e.message)
+    })
+  }
+  async function reopenShared() {
+    if (!window.confirm('저장하지 않은 변경을 버리고 파일을 다시 열까요?')) return
+    try {
+      await projectFiles.external({ action: 'resume' })
+      if (displayed.current === committedDoc) afterRestore()
+    } catch (e) {
+      window.alert((e as Error).message)
+    }
+  }
   useEffect(() => {
     document.querySelector('.page-scroll .current')?.scrollIntoView({ block: 'nearest' })
   }, [page.id, left, drawer])
@@ -757,6 +845,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
       !!drag.source.current.length ||
       (!!modal && modal !== 'cli' && modal !== 'help' && modal !== 'library')
     function key(e: KeyboardEvent) {
+      if (working) return
       if (e.defaultPrevented || drag.source.current.length || e.isComposing || e.keyCode === 229) return
       const k = e.key.toLowerCase(),
         mod = e.ctrlKey || e.metaKey
@@ -899,12 +988,20 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
     const projects = () => {
       if (!modal && !saving && !error && !drag.source.current.length) open('projects')
     }
+    const fileEvent = (event: Event) => {
+      const action = (event as CustomEvent<FileAction>).detail
+      if (modal && modal !== 'projects') return
+      if (modal === 'projects' && action !== 'open') return
+      fileAction(action)
+    }
+    window.addEventListener('forma:file', fileEvent)
     window.addEventListener('forma:projects', projects)
     const up = () => setHand(false)
     window.addEventListener('keydown', key)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', up)
     return () => {
+      window.removeEventListener('forma:file', fileEvent)
       window.removeEventListener('forma:projects', projects)
       window.removeEventListener('keydown', key)
       window.removeEventListener('keyup', up)
@@ -1024,6 +1121,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
     layer: '레이어 이름 변경',
     page: '페이지 이름 변경',
     sourceRemoval: '원본 자식 삭제',
+    sharedConflict: '자동 저장을 멈췄습니다',
     deletePage: '페이지 삭제',
     '': '',
   }
@@ -1069,7 +1167,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
     : sel?.hidden
       ? page.name
       : l?.name || page.name
-  const disabled = !!modal || popup || !!drawer || saving || !!error
+  const disabled = !!modal || popup || !!drawer || saving || !!error || working
   useLayoutEffect(() => {
     publish({
       name: doc.name,
@@ -1081,6 +1179,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
   return (
     <div
       style={{ display: 'contents' }}
+      inert={working}
       onKeyDownCapture={(e) => {
         if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) {
           // A composing Enter must not also insert a newline or submit a form.
@@ -1110,30 +1209,93 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
               setMenu(menu === 'file' ? '' : 'file')
             }}
           >
-            <span className="project-caption" title={copyId ? initial.filename : doc.name}>
+            <span
+              className="project-caption"
+              title={
+                initial.location
+                  ? initial.location.folder + '/' + initial.filename
+                  : copyId
+                    ? initial.filename
+                    : doc.name
+              }
+            >
               <span>
                 {copyId && '[사본] '}
                 {doc.name}
               </span>
-              {!['workspace', 'copy', 'forma'].includes(initial.project) && (
-                <small>프로젝트 ID {initial.project.slice(0, 8)}</small>
+              {initial.location ? (
+                <small>{initial.location.folder}</small>
+              ) : (
+                !['workspace', 'copy', 'forma'].includes(initial.project) && (
+                  <small>프로젝트 ID {initial.project.slice(0, 8)}</small>
+                )
               )}
             </span>
             <ChevronDown />
           </Button>
-          <span title={error || '이 컴퓨터에 자동 저장됩니다.'} className={error ? 'error' : 'saved'}>
+          <span
+            title={
+              error ||
+              (initial.location
+                ? '이 Mac에 저장됨. Finder에서 동기화를 확인하세요.'
+                : '이 컴퓨터에 자동 저장됩니다.')
+            }
+            className={error ? 'error' : 'saved'}
+          >
             {error ? (
-              '저장 실패'
+              initial.location ? (
+                '저장 중지'
+              ) : (
+                '저장 실패'
+              )
             ) : saving ? (
               '저장 중'
             ) : (
               <>
-                <Check /> 로컬 저장됨
+                <Check /> {initial.location ? '이 Mac에 저장됨' : '로컬 저장됨'}
               </>
             )}
           </span>
           {menu === 'file' && (
             <Menu anchor={menuAnchor.current} className="document-menu">
+              {initial.location && (
+                <Button
+                  title={initial.location.folder + '/' + initial.filename}
+                  onClick={() => fileAction('reveal')}
+                >
+                  <FolderOpen />
+                  <span className="file-location">
+                    {initial.filename}
+                    <small>{initial.location.folder}</small>
+                  </span>
+                </Button>
+              )}
+              {initial.figmaManifest && (
+                <>
+                  <Button disabled={saving || !!error} onClick={() => fileAction('open')}>
+                    <FolderOpen />
+                    파일 열기…
+                  </Button>
+                  {initial.project !== 'forma' && (
+                    <>
+                      <Button disabled={saving || !!error} onClick={() => fileAction('save')}>
+                        <Copy />
+                        파일로 저장…
+                      </Button>
+                      <Button disabled={saving || !!error} onClick={() => fileAction('move')}>
+                        <FileInput />
+                        공유 폴더로 이동…
+                      </Button>
+                    </>
+                  )}
+                  {initial.location && (
+                    <Button onClick={() => fileAction('reveal')}>
+                      <FolderOpen />
+                      Finder에서 보기
+                    </Button>
+                  )}
+                </>
+              )}
               <Button onClick={() => open('name', doc.name)}>
                 <Pencil />
                 문서 이름 변경
@@ -1588,8 +1750,21 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
           <div ref={pageStatus} hidden className="page-pending" role="status">
             페이지 여는 중…
           </div>
-          {toast && <Notice>{toast}</Notice>}
-          {error && (
+          {toast && (
+            <Notice>
+              {toast}
+              {initial.location && handoff?.notice === toast && (
+                <Button onClick={() => fileAction('reveal')}>Finder에서 보기</Button>
+              )}
+            </Notice>
+          )}
+          {error && initial.location && modal !== 'sharedConflict' && (
+            <Notice warning>
+              자동 저장 중지
+              <Button onClick={() => open('sharedConflict')}>저장 옵션</Button>
+            </Notice>
+          )}
+          {error && !initial.location && (
             <Notice warning>
               {error}
               <Button onClick={() => json(doc)}>현재 작업 백업</Button>
@@ -1682,6 +1857,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
         <ProjectDialog
           create={value === 'new'}
           current={{ ...initial, doc, revision }}
+          onFile={external}
           close={() => setModal('')}
         />
       ) : modal === 'figmaImport' ? (
@@ -1719,7 +1895,32 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
             className={modal}
             close={() => setModal('')}
           >
-            {modal === 'commands' ? (
+            {modal === 'sharedConflict' ? (
+              <>
+                <p role="alert">{error}</p>
+                <p>
+                  현재 변경을 유지하려면 사본을 저장하세요. 다시 열면 저장하지 않은 변경이 사라집니다.
+                </p>
+                <div className="shared-buttons">
+                  <Button variant="quiet" onClick={() => setModal('')}>
+                    취소
+                  </Button>
+                  <span className="spacer" />
+                  {disconnected && !hasDraft ? (
+                    <Button variant="quiet" onClick={() => fileAction('reconnect')}>
+                      다시 찾기…
+                    </Button>
+                  ) : (
+                    <Button variant="quiet" onClick={() => void reopenShared()}>
+                      다시 열기
+                    </Button>
+                  )}
+                  <Button variant="accent" autoFocus onClick={() => fileAction('draft')}>
+                    사본 저장…
+                  </Button>
+                </div>
+              </>
+            ) : modal === 'commands' ? (
               <CommandSearch commands={commands} execute={runCommand} />
             ) : modal === 'preview' ? (
               <Preview

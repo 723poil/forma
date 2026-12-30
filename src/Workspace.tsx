@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import {
   Ellipsis,
+  History,
+  FolderOpen,
+  FileJson,
   ChevronUp,
   ChevronDown,
   Folder,
@@ -18,7 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Input, Select } from '../packages/design-system/index.ts'
-import type { Catalog, DesignFile, Organize } from './api/projects.ts'
+import type { Catalog, DesignFile, Organize, FileAction } from './api/projects.ts'
 import './workspace.css'
 
 type Editor =
@@ -34,6 +37,7 @@ type Props = {
   select: (id: string) => void
   open: (id: string) => void
   change: (input: Organize, done?: (id: string) => void) => void
+  external?: (action: FileAction, file?: DesignFile) => void
   utilities: ReactNode
   children: ReactNode
 }
@@ -73,6 +77,7 @@ export function Workspace({
   select,
   open,
   change,
+  external,
   utilities,
   children,
 }: Props) {
@@ -84,22 +89,30 @@ export function Workspace({
   const [sort, order] = useState('최근 수정순')
   const [more, menu] = useState('')
   const [below, setBelow] = useState(false)
-  const folderName = (f: DesignFile) => data.folders.find((p) => p.id === f.folder)?.name ?? '미분류'
+  const [selected, setSelected] = useState('')
+  const folderName = (f: DesignFile) =>
+    f.location?.folder ?? data.folders.find((p) => p.id === f.folder)?.name ?? '미분류'
   const visible = data.files.filter(
     (f) =>
       (view === 'trash'
         ? f.trash
         : !f.trash &&
           (view === 'all' ||
+            (view === 'recent' && recent.includes(f.id)) ||
             view === f.folder ||
             (view === 'favorite' && f.favorite) ||
             (view === 'library' && f.library) ||
-            (view === 'loose' && !f.folder))) &&
-      (f.name + ' ' + folderName(f)).toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+            (view === 'loose' && !f.folder && !f.location))) &&
+      [f.name, folderName(f), f.location?.filename]
+        .join(' ')
+        .toLocaleLowerCase()
+        .includes(search.trim().toLocaleLowerCase()),
   )
   visible.sort((a, b) =>
     sort === '이름순' ? a.name.localeCompare(b.name, 'ko') : b.modified - a.modified,
   )
+  if (view === 'recent') visible.sort((a, b) => recent.indexOf(a.id) - recent.indexOf(b.id))
+  const active = visible.find((f) => f.id === selected) ?? visible[0]
   const recentFiles =
     view === 'all' && !search ? recent.flatMap((id) => visible.filter((f) => f.id === id)) : []
   function choose(id: string) {
@@ -129,6 +142,18 @@ export function Workspace({
       else change({ action: edit.mode, id, name: value, revision: edit.file.revision! }, done)
     }
   }
+  function recoverFile(f: DesignFile) {
+    if (!external) return null
+    return (
+      <Button
+        variant="quiet"
+        disabled={busy}
+        onClick={() => external(f.download ? 'resume' : 'reconnect', f)}
+      >
+        {f.download ? '다시 시도' : '다시 찾기…'}
+      </Button>
+    )
+  }
   function actions(f: DesignFile, key: string) {
     const expanded = more === key
     return (
@@ -149,7 +174,7 @@ export function Workspace({
           title="더보기"
           aria-expanded={expanded}
           onClick={(e) => {
-            setBelow(e.currentTarget.getBoundingClientRect().top < 190)
+            setBelow(e.currentTarget.getBoundingClientRect().top < (external ? 285 : 190))
             menu(expanded ? '' : key)
           }}
         >
@@ -157,37 +182,177 @@ export function Workspace({
         </Button>
         {expanded && (
           <div className={below ? 'file-popup below' : 'file-popup'}>
-            <Button disabled={busy} onClick={() => start({ mode: 'move', file: f }, f.folder)}>
-              <FolderInput />
-              파일 이동
-            </Button>
-            <Button
-              disabled={busy || !!f.error}
-              onClick={() => start({ mode: 'rename', file: f }, f.name)}
-            >
-              <Pencil />
-              파일 이름 변경
-            </Button>
-            <Button
-              disabled={busy || !!f.error}
-              onClick={() => start({ mode: 'duplicate', file: f }, f.name + ' 사본')}
-            >
-              <Copy />
-              파일 복제
-            </Button>
-            <Button
-              disabled={busy || (f.id === current && f.id !== 'workspace')}
-              onClick={() => {
-                menu('')
-                change({ action: 'trash', id: f.id, value: true })
-              }}
-            >
-              <Trash2 />
-              휴지통으로 이동
-            </Button>
+            {external && (
+              <>
+                {f.location && (
+                  <Button
+                    disabled={busy || !!f.error}
+                    onClick={() => {
+                      menu('')
+                      external('reveal', f)
+                    }}
+                  >
+                    <FolderOpen />
+                    Finder에서 보기
+                  </Button>
+                )}
+                {f.location && (
+                  <Button
+                    disabled={busy || current === f.id}
+                    onClick={() => {
+                      menu('')
+                      external('reconnect', f)
+                    }}
+                  >
+                    <FolderInput />
+                    다시 찾기…
+                  </Button>
+                )}
+                {!f.location && (
+                  <Button
+                    disabled={busy || !!f.error}
+                    onClick={() => {
+                      menu('')
+                      external('move', f)
+                    }}
+                  >
+                    <FolderInput />
+                    공유 폴더로 이동…
+                  </Button>
+                )}
+                {(recent.includes(f.id) || f.location) && (
+                  <Button
+                    disabled={busy}
+                    onClick={() => {
+                      menu('')
+                      external('forget', f)
+                    }}
+                  >
+                    <X />
+                    최근 작업에서 지우기
+                  </Button>
+                )}
+              </>
+            )}
+            {!f.location && (
+              <>
+                <Button disabled={busy} onClick={() => start({ mode: 'move', file: f }, f.folder)}>
+                  <FolderInput />
+                  파일 이동
+                </Button>
+                <Button
+                  disabled={busy || !!f.error}
+                  onClick={() => start({ mode: 'rename', file: f }, f.name)}
+                >
+                  <Pencil />
+                  파일 이름 변경
+                </Button>
+                <Button
+                  disabled={busy || !!f.error}
+                  onClick={() => start({ mode: 'duplicate', file: f }, f.name + ' 사본')}
+                >
+                  <Copy />
+                  파일 복제
+                </Button>
+                <Button
+                  disabled={busy || (f.id === current && f.id !== 'workspace')}
+                  onClick={() => {
+                    menu('')
+                    change({ action: 'trash', id: f.id, value: true })
+                  }}
+                >
+                  <Trash2 />
+                  휴지통으로 이동
+                </Button>
+              </>
+            )}
           </div>
         )}
       </div>
+    )
+  }
+  function recentList() {
+    if (!active || !external) return null
+    return (
+      <section className="shared-recent" aria-label="최근 작업 목록">
+        {visible.some((f) => f.download) && (
+          <p role="status">Finder에서 다운로드를 마친 뒤 다시 시도하세요.</p>
+        )}
+        <div className="shared-head">
+          <span>문서</span>
+          <span>저장 위치</span>
+          <span>수정일</span>
+        </div>
+        {visible.map((f) => (
+          <div key={f.id} className="shared-row" data-selected={active.id === f.id}>
+            <Button
+              className="shared-choice"
+              disabled={busy}
+              aria-pressed={active.id === f.id}
+              onClick={() => setSelected(f.id)}
+              onDoubleClick={() => !f.error && open(f.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !f.error) {
+                  e.preventDefault()
+                  open(f.id)
+                }
+              }}
+            >
+              <span>
+                {f.location ? <FileJson /> : <FileText />}
+                <span>
+                  <strong>{f.name}</strong>
+                  <small className={f.error ? 'error' : ''}>
+                    {f.error || f.location?.filename || '로컬 프로젝트'}
+                  </small>
+                </span>
+              </span>
+              <span title={folderName(f)}>
+                <Folder />
+                {f.location ? '' : '이 Mac / '}
+                {folderName(f)}
+              </span>
+              <small>{modified(f.modified)}</small>
+            </Button>
+            <div className="shared-command">
+              {!f.location && !f.error && (
+                <Button
+                  variant="quiet"
+                  className="move-to-file"
+                  disabled={busy}
+                  onClick={() => external('move', f)}
+                >
+                  공유 폴더로 이동…
+                </Button>
+              )}
+              {f.location && f.error && recoverFile(f)}
+            </div>
+            {actions(f, 'location-' + f.id)}
+          </div>
+        ))}
+        <div className="shared-summary">
+          <div>
+            <strong>{active.location?.filename || active.name}</strong>
+            <small>
+              {active.location ? '' : '이 Mac / '}
+              {folderName(active)}
+            </small>
+            {active.location && <small>최근 작업에서 지워도 Finder의 파일은 남습니다.</small>}
+          </div>
+          {active.location && (
+            <Button
+              variant="quiet"
+              disabled={busy || !!active.error}
+              onClick={() => external('reveal', active)}
+            >
+              Finder에서 보기
+            </Button>
+          )}
+          <Button variant="accent" disabled={busy || !!active.error} onClick={() => open(active.id)}>
+            열기
+          </Button>
+        </div>
+      </section>
     )
   }
   function list() {
@@ -203,7 +368,7 @@ export function Workspace({
         </div>
         <div className="file-columns">
           <span>파일 이름</span>
-          <span>프로젝트</span>
+          <span>{external ? '저장 위치' : '프로젝트'}</span>
           <span>페이지</span>
           <span>크기</span>
           <span>수정일</span>
@@ -213,7 +378,7 @@ export function Workspace({
             <Button
               className="project-row"
               data-project={f.id}
-              title={f.id}
+              title={f.location ? f.location.folder + '/' + f.location.filename : f.id}
               disabled={busy || !!f.error || f.trash}
               onClick={() => open(f.id)}
             >
@@ -222,7 +387,7 @@ export function Workspace({
                 <strong>{f.name}</strong>
                 {f.id === current && <em>열려 있음</em>}
               </span>
-              <small>{folderName(f)}</small>
+              <small title={folderName(f)}>{folderName(f)}</small>
               <small>{f.error ?? f.pages + '개'}</small>
               <small>
                 {f.bytes < 1048576
@@ -231,7 +396,7 @@ export function Workspace({
               </small>
               <small>{modified(f.modified)}</small>
             </Button>
-            <div className="file-tools">
+            <div className={f.location && f.error ? 'file-tools broken-link' : 'file-tools'}>
               {f.trash ? (
                 <Button
                   title="복원"
@@ -243,14 +408,18 @@ export function Workspace({
                 </Button>
               ) : (
                 <>
-                  <Button
-                    title="즐겨찾기"
-                    aria-pressed={f.favorite}
-                    disabled={busy}
-                    onClick={() => change({ action: 'favorite', id: f.id, value: !f.favorite })}
-                  >
-                    <Star fill={f.favorite ? 'currentColor' : 'none'} />
-                  </Button>
+                  {external && f.location && f.error ? (
+                    recoverFile(f)
+                  ) : (
+                    <Button
+                      title="즐겨찾기"
+                      aria-pressed={f.favorite}
+                      disabled={busy}
+                      onClick={() => change({ action: 'favorite', id: f.id, value: !f.favorite })}
+                    >
+                      <Star fill={f.favorite ? 'currentColor' : 'none'} />
+                    </Button>
+                  )}
                   {actions(f, 'row' + f.id)}
                 </>
               )}
@@ -265,6 +434,7 @@ export function Workspace({
     (
       {
         all: '전체 파일',
+        recent: '최근 작업',
         favorite: '즐겨찾기',
         library: '라이브러리',
         loose: '미분류',
@@ -285,6 +455,12 @@ export function Workspace({
           <Files />
           전체 파일
         </Button>
+        {external && (
+          <Button aria-pressed={view === 'recent'} onClick={() => choose('recent')}>
+            <History />
+            최근 작업
+          </Button>
+        )}
         <Button aria-pressed={view === 'favorite'} onClick={() => choose('favorite')}>
           <Star />
           즐겨찾기
@@ -363,7 +539,13 @@ export function Workspace({
           <>
             <div className="file-header">
               <h1>{heading}</h1>
-              {view !== 'trash' && children}
+              {view === 'recent' && external ? (
+                <Button disabled={busy} variant="accent" onClick={() => external('open')}>
+                  파일 열기…
+                </Button>
+              ) : (
+                view !== 'trash' && children
+              )}
             </div>
             {folder && (
               <div className="folder-head">
@@ -384,7 +566,7 @@ export function Workspace({
               <Search />
               <Input
                 type="search"
-                placeholder="파일이나 프로젝트 검색"
+                placeholder={external ? '파일 이름이나 저장 위치로 검색' : '파일이나 프로젝트 검색'}
                 aria-label="파일 검색"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -425,7 +607,7 @@ export function Workspace({
                 )}
               </section>
             )}
-            {list()}
+            {view === 'recent' ? recentList() : list()}
             {catalogState === 'loading' && (
               <div className="pending-files" role="status">
                 파일 목록 불러오는 중…

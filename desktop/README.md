@@ -21,6 +21,10 @@ bash desktop/check-tap.sh
 
 앱 빌드 뒤 저장소 루트에서 `(cd desktop && node design-source.test.mjs)`를 실행한다. [절차와 결과](../docs/pdd/forma.md#디자인-원본-연결)를 확인한다.
 
+## 공유 폴더 검사
+
+패키지 빌드 후 `desktop` 폴더에서 `node shared-files.test.mjs dist/mac-arm64/Forma.app`을 실행한다. 임시 홈에 iCloud Drive와 같은 구조의 폴더를 만들고 파일 선택 창과 Mac 휴지통 호출을 대체한다. 실제 계정이나 사용자 문서는 사용하지 않는다. [검증 범위](../docs/pdd/workspace.md#구현-검사)
+
 ## 업데이트 검사
 
 `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`로 가상 시계를 돌려 30분 주기와 조회 실패 후 복구를 확인한다. 기본 앱 검사는 임시 프로필에서 외부 조회를 차단하고 가상 새 버전으로 알림 배치와 조작을 확인한다.

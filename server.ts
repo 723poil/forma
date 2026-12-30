@@ -1,3 +1,10 @@
+import { diskPath, isLinked, locationOf } from './application/fileLinks.ts'
+import {
+  sharedActions,
+  interruptedMove,
+  acknowledgeMove,
+  type NativeFiles,
+} from './application/sharedFiles.ts'
 import { createRefreshReader } from './application/refresh.ts'
 import { catalog, organize, workspaceAvailable } from './application/catalog.ts'
 import { historyAction, listHistory } from './application/history.ts'
@@ -30,6 +37,13 @@ import { FileIssue } from './src/model.ts'
 import { maxBytes, parseDocument } from './src/format.ts'
 if (!process.versions.electron) await import('./scripts/build.mjs')
 export const desktopKey = process.versions.electron ? randomUUID() : undefined
+let fileActions: ReturnType<typeof sharedActions> | undefined
+export function enableNativeFiles(native: NativeFiles) {
+  if (!desktopKey) throw Error('macOS 앱에서 파일을 여세요.')
+  fileActions = sharedActions(native)
+  return interruptedMove()
+}
+export { acknowledgeMove }
 const publicDir = desktopKey ? join(import.meta.dirname, '../dist') : 'dist'
 const defaultLaunch =
   file === base && (desktopKey || !process.env.FORMA_FILE) && !process.env.FORMA_PROJECT
@@ -127,10 +141,11 @@ const server = createServer(async (req, res) => {
         return
       }
       let timer: ReturnType<typeof setTimeout> | undefined
-      const name = basename(target)
+      const watchedFile = diskPath(target)
+      const name = basename(watchedFile)
       // Atomic saves replace the inode. Watch the directory, not the old file.
       try {
-        const watcher = watch(dirname(target), (_event, changed) => {
+        const watcher = watch(dirname(watchedFile), (_event, changed) => {
           if (changed !== name) return
           refresh.invalidate(target)
           if (timer) return
@@ -171,7 +186,7 @@ const server = createServer(async (req, res) => {
           : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 70"><rect x="37" y="6" width="46" height="58" rx="4" fill="white" stroke="#d8d0d4"/></svg>',
       )
     } else if (key === 'api/projects/catalog' && req.method === 'GET') {
-      send(catalog())
+      send({ ...catalog(), desktop: !!fileActions })
     } else if (key === 'api/projects' && req.method === 'GET') {
       send(listProjects())
     } else if (key === 'api/document' && req.method === 'GET') {
@@ -181,7 +196,7 @@ const server = createServer(async (req, res) => {
         return
       }
       if (!state.error) watched.add(target)
-      const filename = basename(target)
+      const filename = basename(diskPath(target))
       if (state.error) {
         res.writeHead(400).end(
           JSON.stringify({
@@ -194,6 +209,7 @@ const server = createServer(async (req, res) => {
         const metadata = JSON.stringify({
           revision: state.revision,
           filename,
+          location: isLinked(target) ? locationOf(diskPath(target)) : undefined,
           hasWorkspace: target === base || workspaceAvailable(),
           figmaManifest: desktopKey ? join(publicDir, 'figma/manifest.json') : undefined,
           project:
@@ -283,6 +299,7 @@ const server = createServer(async (req, res) => {
         ([
           'api/projects',
           'api/projects/catalog',
+          'api/projects/external',
           'api/projects/pack',
           'api/projects/check',
           'api/projects/open',
@@ -312,11 +329,14 @@ const server = createServer(async (req, res) => {
         chunks.push(chunk)
       }
       const raw = Buffer.concat(chunks)
-      if (key === 'api/history') {
+      if (key === 'api/projects/external') {
+        if (!fileActions) throw Error('macOS 앱에서 파일을 여세요.')
+        send(await fileActions(target, JSON.parse(raw.toString())))
+      } else if (key === 'api/history') {
         send(historyAction(target, JSON.parse(raw.toString())))
       } else if (key === 'api/projects/catalog') {
         const result = organize(JSON.parse(raw.toString()))
-        send({ ...result, ...catalog() })
+        send({ ...result, ...catalog(), desktop: !!fileActions })
       } else if (key === 'api/projects') {
         send(startProject(target, JSON.parse(raw.toString())))
       } else if (key === 'api/projects/pack') {

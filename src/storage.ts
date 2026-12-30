@@ -21,12 +21,14 @@ export function useStorage(
     revision = useRef(initial.revision)
   const busy = useRef(false),
     editing = useRef(false)
+  const paused = useRef(false)
+  const [disconnected, setDisconnected] = useState(false)
   const past = useRef<Snapshot[]>([]),
     future = useRef<Snapshot[]>([])
   const external = useRef(onExternal)
   external.current = onExternal
   async function flush() {
-    if (busy.current || error) return
+    if (busy.current || error || paused.current) return
     busy.current = true
     setSaving(true)
     let snapshot = current.current
@@ -112,7 +114,8 @@ export function useStorage(
         '.board:active,input:focus,textarea:focus,select:focus,[data-library-draft]',
       )
     async function sync(explicit = false) {
-      if ((loading && !explicit) || !idle() || current.current !== saved.current) return
+      if (paused.current || (loading && !explicit) || !idle() || current.current !== saved.current)
+        return
       loading = true
       const rev = revision.current
       try {
@@ -124,6 +127,11 @@ export function useStorage(
           rev === revision.current &&
           data.revision !== rev
         ) {
+          if (initial.location) {
+            paused.current = true
+            fail('파일이 다른 곳에서 변경됐습니다. 현재 편집 내용은 그대로 남아 있습니다.')
+            return
+          }
           current.current = saved.current = data.doc
           revision.current = data.revision
           past.current = []
@@ -133,8 +141,12 @@ export function useStorage(
           external.current(data.doc)
           notify('로컬 파일의 변경 사항을 반영했습니다.')
         }
-      } catch {
-        notify('로컬 파일과 연결할 수 없습니다.')
+      } catch (e) {
+        if (initial.location && rev === revision.current && !busy.current) {
+          paused.current = true
+          setDisconnected(true)
+          fail((e as Error).message || '파일에 연결할 수 없어 자동 저장을 멈췄습니다.')
+        } else notify('로컬 파일과 연결할 수 없습니다.')
       } finally {
         loading = false
       }
@@ -166,10 +178,15 @@ export function useStorage(
     undo,
     editing,
     error:
-      conflict && conflict.snapshot !== doc
+      !initial.location && conflict && conflict.snapshot !== doc
         ? '초안을 더 편집했습니다. 다시 저장해 최신 초안을 보관하세요.'
         : error,
     pair: conflict?.snapshot === doc ? conflict.pair : undefined,
+    disconnected,
+    hasDraft: saved.current !== current.current,
+    allowLeave: () => {
+      saved.current = current.current
+    },
     afterRestore: () => {
       saved.current = current.current
       location.reload()

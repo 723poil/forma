@@ -257,6 +257,12 @@ SVG에서는 최상위 프레임과 그룹을 각각 묶음 하나로, 연속된
 
 이동용 파일은 `format`이 `forma-project`이고 `version`이 1인 JSON이다. `document`의 이미지 참조 `asset:image-N`을 `images`의 데이터 URL로 바꾼다. 페이지와 컴포넌트 정의를 함께 순회한다. `fonts`의 글꼴과 라이선스는 설치본과 대조하고 `systemFonts`에는 시스템 글꼴 이름을 둔다. 포함된 글꼴 파일을 실행하지 않는다. 이동용 입력은 144MiB, 복원한 v1 문서는 128MiB로 제한한다. [CLI 사용법](usage.md#cli로-프로젝트-다루기)과 [검증 기록](pdd/workspace.md#f10)을 참고한다.
 
+### macOS 공유 파일
+
+[파일 메뉴](../desktop/main.mjs)와 프로젝트 홈은 같은 [파일 작업](../application/sharedFiles.ts)을 사용한다. 설치 앱의 요청 키와 출처가 일치할 때만 `POST /api/projects/external`에서 열기, 저장, 이동, 사본 저장, 다시 찾기, 최근 작업 정리와 Finder 표시를 실행한다. 요청 본문에서 경로를 받지 않는다. 파일 선택과 휴지통 이동은 메인 프로세스가 맡는다.
+
+[연결 정보](../application/fileLinks.ts)는 Mac별 `file-links/shared-UUID.link`에 저장한다. `FORMA_PROJECT=shared-UUID`로 설치 CLI도 같은 ID를 사용한다. [저장 모듈](../store.ts)은 디스크의 묶음 바이트로 리비전을 계산하고 편집과 버전 기록에는 자산을 복원한 문서를 전달한다. 잠금과 교체는 대상 경로에서 수행한다. 버전 기록과 CLI 설정은 로컬 ID 옆에 남긴다. [저장 위치 변경과 실패 시 처리](adr/0048-shared-file.md)
+
 ## 파일 검사와 복구
 
 [ADR 0006](adr/0006-format.md)에 따라 [가져오기 화면](../src/ImportDialog.tsx), 서버, CLI가 [공통 파서](../src/format.ts)를 사용한다. 원문 128MiB, UTF-8, JSON, 버전을 확인한 뒤 소유한 문서에 `prepare`를 실행하고 저장할 바이트 수도 검사한다. v1은 변환하지 않는다. 지원하는 이전 형식이 생기면 `upgrade`에 연속된 변환 단계를 등록한다. 실제 변환과 가상 검증은 [F09 기록](pdd/workspace.md#f09)에 구분한다.
