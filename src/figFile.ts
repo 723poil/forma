@@ -1,4 +1,4 @@
-import { figFace, type Faces } from './figFonts.ts'
+import { fileFamily, figFace, type Faces } from './figFonts.ts'
 import { isLocalFont } from './fontNames.ts'
 import { deflateSync } from 'fflate'
 import { figArchiveMetaJSON, materializeFigArchive, writeFigArchive } from '@open-pencil/fig'
@@ -12,7 +12,7 @@ import {
 } from '@open-pencil/fig/node-change'
 import { initCodec, encodeMessage, getSchemaBytes, type NodeChange } from '@open-pencil/kiwi/fig/codec'
 import { SceneGraph, type SceneNode, type Fill } from '@open-pencil/scene-graph'
-import { computeImageHash } from '@open-pencil/scene-graph/images'
+import { figImages } from './figImages.ts'
 import { fractionalPosition } from '@open-pencil/scene-graph/order-keys'
 import { parseVectorPathData } from '@open-pencil/scene-graph/parse-path'
 import { vectorNetworkToSVGPaths } from '@open-pencil/scene-graph/vector-network'
@@ -80,13 +80,10 @@ function fillPaint(p: Paint, l: Layer): Fill {
     })),
   }
 }
-function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, knot?: Uint8Array) {
+function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: Map<Layer, string>) {
   const fills = l.type === 'image' ? [] : (l.fills?.map((p) => fillPaint(p, l)) ?? solid(l.fill))
   if (l.type === 'image' && l.src) {
-    const data = l.src === 'knot.png' ? knot : base64(l.src.split(',')[1])
-    if (!data) throw Error('기본 이미지를 읽을 수 없습니다.')
-    const imageHash = computeImageHash(data)
-    graph.images.set(imageHash, data)
+    const imageHash = hashes.get(l)!
     fills.push({
       ...solid('#FFFFFF')[0],
       type: 'IMAGE',
@@ -167,11 +164,12 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, knot?: U
     props.vectorNetwork = result.network
   }
   const n = graph.createNode(l.glyph ? 'VECTOR' : types[l.type], parent, props)
-  for (const child of l.children ?? []) add(graph, n.id, child, faces, knot)
+  for (const child of l.children ?? []) add(graph, n.id, child, faces, hashes)
 }
 export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new Map()) {
   await initCodec()
   const graph = new SceneGraph()
+  const hashes = await figImages(doc, graph.images, knot)
   const root = { sessionID: 0, localID: 0 }
   const changes: NodeChange[] = [makeDocumentNodeChange(root, 'srgb')]
   const blobs = new FigBlobTable()
@@ -187,7 +185,7 @@ export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new M
         backgroundOpacity: 1,
       }),
     )
-    for (const layer of p.children) add(graph, page.id, layer, faces, knot)
+    for (const layer of p.children) add(graph, page.id, layer, faces, hashes)
     for (const [i, node] of graph.getChildren(page.id).entries()) {
       for (const record of sceneNodeToKiwi(node, guid, i, counter, graph, blobs)) changes.push(record)
     }
@@ -308,7 +306,9 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces): Layer {
     l.text = n.text
     l.fontSize = Math.max(1, Math.min(n.fontSize, 2000))
     function local(family: string, style?: string | null) {
-      return [...faces.values()].find((f) => f.family === family && (f.range || f.style === style))?.name
+      const matches = [...faces.values()].filter((f) => f.range || f.style === style)
+      return (matches.find((f) => f.family === family) ?? matches.find((f) => fileFamily(f) === family))
+        ?.name
     }
     l.font = local(n.fontFamily, n.fontStyle) ?? (fonts.includes(n.fontFamily) ? n.fontFamily : 'Inter')
     const runs = n.styleRuns.flatMap(({ start, length, style }) => {

@@ -6,7 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { make } from '../src/model.ts'
-import { write } from '../store.ts'
+import { revision, write } from '../store.ts'
+import { readFig } from '../src/figFile.ts'
+import { unzipSync } from 'fflate'
+import upng from '@pdf-lib/upng'
 import { pngURL } from '../src/batch.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'forma-image-'))
@@ -268,6 +271,46 @@ try {
   await snap('mask-mobile')
   assert.deepEqual(errors, [])
   console.log('F18 passed')
+
+  // Lossless 3x1 WebP with partially transparent, opaque and transparent pixels.
+  const webp =
+    'data:image/webp;base64,UklGRjgAAABXRUJQVlA4TCsAAAAvAgAAEBcgEEhxIPssEEgS2F9mOIFAktf+ABsRSNos+fY3D3C/E02I6H8AAA=='
+  const images = [undefined, [1, 0, 0, 0.5], [1, 0, 0, 0.5]].map((imageTint, i) =>
+    make('image', { id: 'webp' + i, x: i * 150, src: webp, imageTint }),
+  )
+  await page.goto('about:blank')
+  write(
+    { version: 1, name: '사진', pages: [{ id: 'p', name: '색상', children: images }] },
+    revision(file),
+    file,
+  )
+  const source = raw()
+  await page.setViewportSize({ width: 1360, height: 860 })
+  await page.goto(origin)
+  await button('내보내기').click()
+  await button('Figma로 내보내기').click()
+  await field('전체 문서').check()
+  const [fig] = await Promise.all([
+    page.waitForEvent('download'),
+    button('Figma 파일 저장 (.fig)').click(),
+  ])
+  const bytes = new Uint8Array(readFileSync(await fig.path()))
+  assert.equal(Object.keys(unzipSync(bytes)).filter((k) => /^images\/[^/]+$/.test(k)).length, 2)
+  const result = await readFig(bytes.buffer, '사진.fig')
+  const [plain, red, copy] = result.pages[0].children
+  assert.equal(red.src, copy.src)
+  function rgba(layer) {
+    assert.match(layer.src, /^data:image\/png;base64,/)
+    const png = Uint8Array.from(Buffer.from(layer.src.split(',')[1], 'base64'))
+    const data = new Uint8Array(upng.default.toRGBA8(upng.default.decode(png.buffer))[0])
+    assert.equal(data[11], 0)
+    return [...data.slice(0, 8)]
+  }
+  assert.deepEqual(rgba(plain), [13, 71, 209, 129, 201, 99, 12, 255])
+  assert.deepEqual(rgba(red), [134, 36, 105, 129, 228, 50, 6, 255])
+  assert.equal(raw(), source)
+  assert.deepEqual(errors, [])
+  console.log('F41 WebP, alpha, tint and duplicate references passed')
 } catch (e) {
   await page?.screenshot({ path: join(dir, 'failure.png') }).catch(() => {})
   throw e

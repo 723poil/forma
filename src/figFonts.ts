@@ -2,13 +2,18 @@ import type { Doc } from './model.ts'
 import { eachText, fontName, isLocalFont, fontUsage, type FontInfo } from './fontNames.ts'
 
 export type Faces = Map<string, FontInfo>
-export function figFace(font: string, weight: number, faces: Faces) {
+export function fileFamily(face: FontInfo) {
+  const name = fontName(face.name)
+  return face.family.replace(/ (TTF|OTF)$/i, '') === name ? name : face.family
+}
+
+export function figFace(font: string, weight: number, faces: Faces, familyFor = fileFamily) {
   const face = faces.get(font)
   if (face) {
     const fontWeight = face.range
       ? Math.min(face.range[1], Math.max(face.range[0], weight))
       : face.weight
-    return { fontFamily: face.family, fontWeight, fontStyle: face.range ? null : face.style }
+    return { fontFamily: familyFor(face), fontWeight, fontStyle: face.range ? null : face.style }
   }
   const family = fontName(font)
   return {
@@ -33,7 +38,7 @@ export function pluginDocument(doc: Doc, faces: Faces) {
     function apply(target: { font?: string; weight?: number }) {
       const name = target.font ?? base
       if (!faces.has(name)) return
-      const face = figFace(name, target.weight ?? weight, faces)
+      const face = figFace(name, target.weight ?? weight, faces, (face) => face.family)
       const ref = 'local:' + face.fontFamily
       if (isLocalFont(ref) && target.font) target.font = ref
       target.weight = Math.max(100, Math.min(900, face.fontWeight))

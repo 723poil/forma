@@ -189,3 +189,41 @@ test('F41 .fig에서 편집 가능한 한글의 선 위치, 색상, 두께, 불�
     assert(Math.abs(l.opacity - 0.7) < 1e-6)
   }
 })
+
+test('F41 등록명과 형식 접미사만 다른 패밀리를 .fig에서 맞추고 스타일을 유지한다', async () => {
+  const { parseFigBuffer } = await import('@open-pencil/fig')
+  const faces = new Map([
+    ['local:Sample', { name: 'local:Sample', family: 'Sample TTF', weight: 400, style: 'Regular' }],
+    ['local:Label', { name: 'local:Label', family: 'Other OTF', weight: 700, style: 'Bold' }],
+  ] as const)
+  const before = structuredClone(faces)
+  const children = [...faces.keys()].map((font) => make('text', { font, text: '가나' }))
+  const doc = prepare({ version: 1, name: '검사', pages: [{ id: 'p', name: '문구', children }] })
+  const file = await writeFig(doc, undefined, faces)
+  const text = parseFigBuffer(file.slice().buffer).nodeChanges.filter((n) => n.type === 'TEXT')
+  assert.deepEqual(
+    text.map((n) => [n.fontName?.family, n.fontName?.style]),
+    [
+      ['Sample', 'Regular'],
+      ['Other OTF', 'Bold'],
+    ],
+  )
+  const result = await readFig(file.slice().buffer, 'test.fig', faces)
+  assert.deepEqual(
+    result.pages[0].children.map((n) => n.font),
+    [...faces.keys()],
+  )
+  assert.deepEqual(faces, before)
+})
+
+test('F41 손상된 WebP를 참조만 있는 파일로 내보내지 않는다', async () => {
+  const image = make('image', { name: '테스트 사진', src: 'data:image/webp;base64,UklGRg==' })
+  const doc = prepare({
+    version: 1,
+    name: '검사',
+    pages: [{ id: 'p', name: '사진', children: [image] }],
+  })
+  const before = structuredClone(doc)
+  await assert.rejects(writeFig(doc), /테스트 사진.*변환할 수 없습니다/)
+  assert.deepEqual(doc, before)
+})
