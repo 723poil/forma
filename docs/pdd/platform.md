@@ -205,6 +205,10 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 
 ### Forma 0.14.3 Figma 내보내기 배포
 
-[이미지와 서체](delivery.md#f41-webp와-등록-서체-내보내기)를 검사한 앱을 배포한다. 서명과 공개 파일 해시가 맞아야 교체한다. 실행 중인 앱이 정상 종료되지 않으면 설치를 중단한다. 설치 후 버전과 변환 워커를 대조하고 임시 프로필에서 앱을 다시 연다.
+[이미지와 서체](delivery.md#f41-webp와-등록-서체-내보내기)를 검사한 앱을 배포한다. 서명과 공개 파일 해시가 맞으면 기존 Homebrew 앱을 업데이트한다. 실행 중인 앱이 정상 종료되지 않으면 업데이트를 중단한다. 업데이트 후 버전과 변환 워커를 대조하고 임시 프로필에서 앱을 다시 연다.
 
 2026-12-31, Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. `npm run desktop`, `python3.13 desktop/codec_sources.py`, `npm run test:desktop` 통과. desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 실행했다. 읽기 전용으로 연 DMG와 빌드 결과의 서명, 버전과 787개 항목을 대조했다. 기존 Forma가 설치돼 있어 빈 Mac 전용 check-tap.sh는 실행하지 않았다.
+
+[소스 커밋](https://github.com/723poil/forma/commit/5376bec915b80b763d8eb3b30e886b3f0029e77d)의 [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.3)과 로컬 SHA256이 일치했다. DMG는 `c776fad18b02cb96cfb4d364781761e8521729008a9079be430e987833250e6d`, ZIP은 `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다.
+
+탭 `268d47f`에서 `brew upgrade --cask 723poil/tap/forma`로 0.14.2에서 0.14.3으로 업데이트했다. Homebrew 영수증, 서명, 앱 버전, 업데이트 기록과 figWorker.js를 확인했다. `(cd desktop && node test.mjs /Applications/Forma.app)`에서 임시 프로필로 두 번 열고 760, 1061, 1440px에서 가려진 버튼 0개를 확인했다. 업데이트한 앱으로 [WebP 검사](delivery.md#f41-webp와-등록-서체-내보내기)를 반복했다. CLI의 PNG와 SVG 1배, 2배 출력은 배포용 앱과 일치했다. Apple 공증과 이전 버전 복구는 진행하지 않았다.
