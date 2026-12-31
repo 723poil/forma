@@ -1,3 +1,4 @@
+import { listFonts } from './fonts.ts'
 import { componentImpact } from '../src/componentImpact.ts'
 import { localReferences, fontName } from '../src/fontNames.ts'
 import { forExport } from '../src/transform.ts'
@@ -13,16 +14,17 @@ import { textLayout } from '../src/text.ts'
 import { previewFrame, type Operation } from '../src/ops.ts'
 import { copyPath, inspect, readExisting, replacement, revision, write, Conflict } from '../store.ts'
 
-function textInfo(layer: Layer) {
+function textInfo(layer: Layer, registered: Set<string>) {
   if (layer.type !== 'text') return
   const refs = localReferences(layer)
   if (layer.textWrap !== 'word' && !refs.length) return
+  const missing = refs.filter((name) => !registered.has(name))
   const { font, lines, height } = textLayout(layer)
   return {
-    ...(refs.length
-      ? { fontFallbacks: refs.map((value) => ({ name: fontName(value), displayFont: 'Pretendard' })) }
+    ...(missing.length
+      ? { fontFallbacks: missing.map((value) => ({ name: fontName(value), displayFont: 'Pretendard' })) }
       : {}),
-    displayFont: font,
+    displayFont: layer.font && registered.has(layer.font) ? fontName(layer.font) : font,
     lineCount: lines.length,
     textClipped: height > layer.h,
   }
@@ -30,6 +32,7 @@ function textInfo(layer: Layer) {
 
 type Filter = { page?: string; parent?: string; type?: string; name?: string }
 function outline({ doc, revision }: { doc: Doc; revision: string }, filter: Filter = {}) {
+  const registered = new Set<string>(listFonts().map((f) => f.name))
   return {
     revision,
     name: doc.name,
@@ -77,7 +80,7 @@ function outline({ doc, revision }: { doc: Doc; revision: string }, filter: Filt
             maxH: l.maxH,
             overflow: layoutOverflow(l),
             textWrap: l.textWrap,
-            ...textInfo(l),
+            ...textInfo(l, registered),
           })),
       })),
   }
@@ -92,9 +95,7 @@ type ExportSelection = {
   h?: number
 }
 export interface DesignQueries {
-  library(
-    component?: string,
-  ): ReturnType<typeof describeLibrary> & {
+  library(component?: string): ReturnType<typeof describeLibrary> & {
     revision: string
     impact?: ReturnType<typeof componentImpact>
   }

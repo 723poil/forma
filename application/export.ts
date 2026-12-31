@@ -13,9 +13,9 @@ function bundledCSS(font: string) {
   }
   return css
 }
-export function renderSVG(layers: Layer[], extent?: Extent) {
+export function renderSVG(layers: Layer[], extent?: Extent, rasterFonts = '') {
   const families = ['Inter', 'Space Grotesk']
   if (needsPretendard(layers)) families.push('Pretendard')
   const art = needsKnot(layers) ? 'data:image/png;base64,' + knot() : 'knot.png'
-  return svg(layers, art, families.map(bundledCSS).join(''), extent)
+  return svg(layers, art, families.map(bundledCSS).join('') + rasterFonts, extent)
 }

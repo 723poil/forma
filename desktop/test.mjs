@@ -22,6 +22,7 @@ mkdirSync(join(profile, 'updates'))
 writeFileSync(join(profile, 'updates/manual'), 'off')
 const contents = realpathSync(resolve(process.argv[2] || 'dist/mac-arm64/Forma.app', 'Contents'))
 const executablePath = join(contents, 'MacOS/Forma')
+assert(readFileSync(join(contents, 'Resources/runtime/playwright-core/index.mjs')).length > 0)
 const env = { ...process.env, FORMA_HOME: profile }
 if (!process.env.FORMA_TEST_LIVE) {
   env.HTTPS_PROXY = env.https_proxy = 'http://127.0.0.1:1'

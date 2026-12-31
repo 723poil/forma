@@ -12,6 +12,7 @@ export const features = {
       'links',
       'inspect',
       'audit',
+      'font-check',
     ],
   },
   create: { label: '페이지와 레이어 추가', commands: ['page', 'add'] },
@@ -22,6 +23,7 @@ export const features = {
   projects: { label: '프로젝트 관리', commands: ['project'] },
   history: { label: '버전 기록', commands: ['history'] },
   transfer: { label: '파일 가져오기와 복구', commands: ['import', 'restore'] },
+  fonts: { label: '로컬 글꼴 관리', commands: ['font-list', 'font-add', 'font-remove'] },
 } as const
 export type Feature = keyof typeof features
 export const keys = Object.keys(features) as Feature[]

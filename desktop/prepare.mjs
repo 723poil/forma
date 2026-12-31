@@ -48,7 +48,7 @@ writeFileSync(
   'runtime/dist/launch.html',
   readFileSync('../dist/index.html', 'utf8').replace(/<script[^>]*><\/script>/g, ''),
 )
-cpSync('../node_modules/playwright-core', 'runtime/node_modules/playwright-core', { recursive: true })
+cpSync('../node_modules/playwright-core', 'runtime/playwright-core', { recursive: true })
 const notices = [
   ...[
     'pdf-lib/LICENSE.md',
@@ -81,7 +81,18 @@ await build({
   bundle: true,
   format: 'esm',
   platform: 'node',
-  external: ['playwright-core'],
+  // electron-builder excludes node_modules from extraResources.
+  plugins: [
+    {
+      name: 'packaged-playwright',
+      setup(build) {
+        build.onResolve({ filter: /^playwright-core$/ }, () => ({
+          path: '../playwright-core/index.mjs',
+          external: true,
+        }))
+      },
+    },
+  ],
   target: 'node24',
   outdir: 'runtime/application',
   outExtension: { '.js': '.mjs' },

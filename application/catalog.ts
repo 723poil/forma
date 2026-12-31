@@ -1,3 +1,4 @@
+import { fontUsage, isLocalFont, type FontImpact } from '../src/fontNames.ts'
 import { randomUUID } from 'node:crypto'
 import { lstatSync, chmodSync } from 'node:fs'
 import { createRequire as loadModule } from 'node:module'
@@ -266,4 +267,25 @@ export function assignNew<T>(id: string, folder: string | undefined, create: () 
     db.prepare('INSERT INTO files(id,folder) VALUES(?,?)').run(id, folder)
     return create()
   })
+}
+
+// Only inspect available workspace documents on demand. Never open a placeholder
+// or use read(), which may create a missing workspace.
+export function fontImpact(name: string): FontImpact {
+  if (!isLocalFont(name)) throw Error('등록 이름을 확인하세요.')
+  const impact: FontImpact = { projects: [], unchecked: [] }
+  for (const row of catalog().files) {
+    if (row.trash) continue
+    if (row.error || row.download) {
+      impact.unchecked.push(row.id)
+      continue
+    }
+    try {
+      const { doc } = readExisting(filePath(row.id))
+      if (fontUsage(doc).has(name)) impact.projects.push({ id: row.id, name: doc.name })
+    } catch {
+      impact.unchecked.push(row.id)
+    }
+  }
+  return impact
 }

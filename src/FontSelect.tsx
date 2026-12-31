@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Input, Select } from '../packages/design-system/index.ts'
 import { fontName, isLocalFont, type LocalFont } from './fontNames.ts'
-import { registerFont, registeredFonts, removeFont } from './localFonts.ts'
+import {
+  fontFiles,
+  fontImpact,
+  registerFiles,
+  registeredFonts,
+  removeFont,
+  snapshotFonts,
+} from './localFonts.ts'
 
 export function FontSelect({
   value,
@@ -42,17 +49,20 @@ export function FontSelect({
     if (next === 'register') return file.current?.click()
     if (next.startsWith('remove:')) {
       const name = next.slice(7)
-      if (
-        isLocalFont(name) &&
-        window.confirm(
-          fontName(name) + ' 등록을 해제할까요? 이 글꼴을 쓰는 문서는 Pretendard로 표시됩니다.',
-        )
-      ) {
-        try {
-          await removeFont(name)
-        } catch {
-          setMessage('글꼴 등록을 해제할 수 없습니다.')
-        }
+      if (!isLocalFont(name)) return
+      const info = snapshotFonts().get(name)?.info
+      if (!info) return
+      try {
+        const { projects, unchecked } = await fontImpact(name)
+        const details = [
+          fontName(name) + ' 등록을 해제할까요?',
+          projects.length ? '사용 중인 문서: ' + projects.map((p) => p.name).join(', ') : '',
+          unchecked.length ? '확인하지 못한 문서 ' + unchecked.length + '개' : '',
+          '이 컴퓨터의 모든 프로젝트에서 이 글꼴을 Pretendard로 표시합니다.',
+        ]
+        if (window.confirm(details.filter(Boolean).join('\n'))) await removeFont(info)
+      } catch {
+        setMessage('사용 문서와 글꼴 등록을 다시 확인하세요.')
       }
       return
     }
@@ -107,21 +117,17 @@ export function FontSelect({
         hidden
         tabIndex={-1}
         ref={file}
-        accept=".otf,.ttf,.woff,.woff2"
+        multiple
+        accept={fontFiles}
         onChange={async (e) => {
-          const chosen = e.currentTarget.files?.[0]
+          const files = Array.from(e.currentTarget.files ?? [])
           e.currentTarget.value = ''
-          if (!chosen) return
-          try {
-            const name = await registerFont(chosen)
-            setMessage(fontName(name) + ' 등록 완료. 서체 목록에서 선택하세요.')
-          } catch (error) {
-            setMessage(
-              error instanceof DOMException
-                ? '글꼴을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.'
-                : (error as Error).message,
-            )
-          }
+          const { added, errors } = await registerFiles(files)
+          setMessage(
+            [added.length ? added.join(', ') + ' 등록 완료. 서체 목록에서 선택하세요.' : '', ...errors]
+              .filter(Boolean)
+              .join(' '),
+          )
         }}
       />
       {notice && (

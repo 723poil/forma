@@ -85,7 +85,7 @@ export function CliSettings({
     if (commands(saved.allowed).includes('plan')) {
       examples.push('plan 작업.json', 'apply 작업.json --revision 기준값 --plan 계획ID')
     }
-    examples.push('tokens', 'components', 'audit')
+    examples.push('tokens', 'components', 'audit', 'font-check')
     if (layer) examples.push('get ' + layer.id)
     if (preview) examples.push('preview ' + preview.id + ' --w 430')
   }
@@ -97,6 +97,8 @@ export function CliSettings({
     )
       examples.push('history restore 버전ID --revision 기준값')
   }
+  if (saved?.allowed.includes('fonts'))
+    examples.push('font-list', 'font-add 서체.ttf', "font-remove 'local:서체'")
   if (saved?.allowed.includes('projects')) {
     if (saved.allowed.includes('read')) examples.push('project list')
     if (saved.allowed.includes('transfer')) examples.push('project new 새문서')

@@ -1,7 +1,8 @@
-import { fontAlias, localReferences, type LocalFont } from './fontNames.ts'
-import { rasterFont } from './localFonts.ts'
+import { rasterCSS, visibleFonts, fontName } from './fontNames.ts'
+import { pngURL } from './batch.ts'
+import { snapshotFonts, refreshFonts } from './localFonts.ts'
 import { serialize } from './format.ts'
-import type { Extent } from './paint.ts'
+import { exportBounds, type Extent } from './paint.ts'
 import { type Doc, type Layer } from './model.ts'
 import { svg, needsKnot, needsPretendard, fontCSS } from './render.ts'
 export function download(blob: Blob, name: string) {
@@ -42,21 +43,25 @@ async function bundledCSS(font: string) {
   embedded.set(font, css)
   return css
 }
-export async function imageSource(layers: Layer[], extent: Extent, raster: boolean) {
+export async function imageSource(
+  layers: Layer[],
+  extent: Extent,
+  raster: boolean,
+  fonts = snapshotFonts(),
+) {
   const families = ['Inter', 'Space Grotesk']
   if (needsPretendard(layers)) families.push('Pretendard')
   const css = await Promise.all(families.map(bundledCSS))
   if (raster) {
-    const names = new Set<LocalFont>()
-    function visit(layer: Layer) {
-      if (layer.hidden) return
-      for (const name of localReferences(layer)) names.add(name)
-      layer.children?.forEach(visit)
-    }
-    layers.forEach(visit)
-    for (const name of names) {
-      const file = rasterFont(name)
-      if (file) css.push(`@font-face{font-family:${fontAlias(name)};src:url(${await dataURL(file)})}`)
+    for (const name of visibleFonts(layers)) {
+      const entry = fonts.get(name)
+      if (entry)
+        css.push(
+          rasterCSS(
+            entry.info,
+            await dataURL(new Blob([entry.bytes], { type: 'application/octet-stream' })),
+          ),
+        )
     }
   }
   return svg(layers, needsKnot(layers) ? await local('knot.png') : 'knot.png', css.join(''), extent)
@@ -68,27 +73,29 @@ export async function exportImage(
   scale: number,
   extent: Extent = 'crop',
 ) {
-  const source = await imageSource(layers, extent, format === 'PNG')
-  const vector = new Blob([source], { type: 'image/svg+xml;charset=utf-8' })
-  if (format === 'SVG') {
-    download(vector, name + '.svg')
+  const refs = visibleFonts(layers)
+  const fonts = refs.length ? await refreshFonts() : snapshotFonts()
+  const missing = refs.filter((name) => !fonts.has(name))
+  if (
+    format === 'PNG' &&
+    missing.length &&
+    !confirm('글꼴 누락: ' + missing.map(fontName).join(', ') + '. Pretendard로 대체할까요?')
+  )
     return
+  const source = await imageSource(layers, extent, format === 'PNG', fonts)
+  if (format === 'SVG') {
+    download(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }), name + '.svg')
+    return refs.length ? 'SVG에서 로컬 글꼴을 Pretendard로 대체했습니다.' : undefined
   }
-  const image = new Image()
-  image.src = await dataURL(vector)
-  await image.decode()
-  if (image.width * image.height * scale ** 2 > 64000000)
+  const box = exportBounds(
+    layers.filter((l) => !l.hidden),
+    extent,
+  )
+  const width = Math.max(1, Math.round(box.w * scale)),
+    height = Math.max(1, Math.round(box.h * scale))
+  if (width * height > 64000000 || Math.max(width, height) > 32767)
     throw Error('이미지가 너무 큽니다. 배율을 낮춰 주세요.')
-  // Chrome may decode the SVG before its embedded fonts paint. Start a
-  // raster pass and let the browser finish painting before taking the PNG.
-  document.createElement('canvas').getContext('2d')!.drawImage(image, 0, 0, 1, 1)
-  await new Promise<void>((ready) => requestAnimationFrame(() => requestAnimationFrame(() => ready())))
-  const canvas = document.createElement('canvas')
-  canvas.width = image.width * scale
-  canvas.height = image.height * scale
-  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
-  canvas.toBlob((blob) => {
-    if (blob) download(blob, name + '.png')
-    else alert('PNG 변환에 실패했습니다.')
-  })
+  const url = await pngURL({ source, width, height })
+  const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+  download(new Blob([bytes], { type: 'image/png' }), name + '.png')
 }

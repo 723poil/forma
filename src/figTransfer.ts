@@ -1,3 +1,4 @@
+import { snapshotFonts } from './localFonts.ts'
 import type { Doc } from './model.ts'
 
 export function convertFig(task: { doc: Doc }): Promise<Uint8Array<ArrayBuffer>>
@@ -12,7 +13,8 @@ export function convertFig(task: { doc: Doc } | { bytes: ArrayBuffer; filename: 
     )
     worker.onerror = () => reject(Error('Figma 파일 변환기를 실행하지 못했습니다.'))
     worker.onmessage = ({ data }) => (data.error ? reject(Error(data.error)) : resolve(data.result))
-    worker.postMessage(task)
+    const faces = new Map([...snapshotFonts()].map(([name, { info }]) => [name, info]))
+    worker.postMessage({ ...task, faces })
   }).finally(() => {
     clearTimeout(timer)
     worker.terminate()

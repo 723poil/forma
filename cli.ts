@@ -70,7 +70,15 @@ node cli.ts set card --rotation 90 --pivot-x 50 --pivot-y 50 --flip-x true --fli
 node cli.ts set card --corners '[20,8,20,8]' --strokeAlign inside --dash '[6,3]'
   --fills와 --effects에는 JSON 배열을 넣으세요.
 
-미리보기와 SVG 내보내기
+로컬 글꼴
+node cli.ts font-check                    문서와 컴포넌트의 사용처, 누락 조회
+node cli.ts font-list                     이 컴퓨터에 등록한 글꼴 조회
+node cli.ts font-add 파일.ttf [--name 'local:기존 이름']
+node cli.ts font-remove 'local:기존 이름'
+  목록, 등록, 해제는 로컬 글꼴 관리 권한이 필요합니다. 해제는 모든 문서에 적용됩니다.
+  TTF, OTF, WOFF, WOFF2 파일은 최대 64MiB입니다. CLI 등록과 PNG, PDF 출력에는 Chrome이 필요합니다.
+
+미리보기와 내보내기
 node cli.ts audit [--page ID]            디자인 검사와 수정안
 node cli.ts links                         시작 화면과 클릭 연결 검사
 node cli.ts inspect 레이어ID [...]         개발 명세 조회
@@ -227,6 +235,19 @@ async function main() {
   }
   requireCommand(file, cmd)
   const api = design(file, (before, after, library) => protectLibrary(file, before, after, library))
+  if (cmd.startsWith('font-')) {
+    const { listFonts, checkFonts, addFile, unregister } = await import('./application/fonts.ts')
+    const keys = Object.keys(opts)
+    if (cmd === 'font-list' && !pos.length && !keys.length) return { fonts: listFonts() }
+    if (cmd === 'font-check' && !pos.length && !keys.length) {
+      const { doc, revision } = api.read()
+      return { revision, ...checkFonts(doc) }
+    }
+    if (cmd === 'font-add' && pos.length === 1 && keys.every((k) => k === 'name'))
+      return addFile(pos[0], opts.name)
+    if (cmd === 'font-remove' && pos.length === 1 && !keys.length) return unregister(pos[0])
+    throw usage(cmd)
+  }
   if (cmd === 'export-batch') {
     if (pos.length !== 1) throw usage(cmd)
     const { doc, revision } = api.read()
@@ -621,7 +642,12 @@ async function main() {
         h: values.h === undefined ? undefined : Number(values.h),
       })
       writeFileSync(pos[0], data)
-      return { output: pos[0] }
+      return {
+        output: pos[0],
+        warning: data.includes('font-family="FormaLocal_')
+          ? 'SVG에서 로컬 글꼴을 Pretendard로 대체했습니다.'
+          : undefined,
+      }
     }
   }
   const props = Object.fromEntries(

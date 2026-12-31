@@ -45,6 +45,7 @@ test('F33 · 디자인 프로젝트의 실제 견본과 배포 색상이 일치�
       'desktop',
       'narrow',
       'shared-file',
+      'fonts',
     ],
   )
   const layers = doc.pages.flatMap(entries).map((e) => e.layer)

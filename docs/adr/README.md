@@ -8,6 +8,7 @@
 
 | 작업 | 현재 적용하는 규칙 | 관련 결정 |
 | --- | --- | --- |
+| 로컬 글꼴 | 등록한 파일을 앱과 CLI가 공유한다. | [0050 글꼴](0050-font-registry.md) |
 | Figma 파일 교환 | .fig는 로컬 워커로 변환한다. 플러그인용 JSON은 ID로 비교한다. | [0044 파일 교환](0044-figma.md) |
 | 디자인 검사 | 규칙과 측정값을 공유하고 변경 계획을 대조한 뒤 적용한다. | [0043 디자인 검사](0043-design-audit.md) |
 | 일괄 내보내기 | 프레임 순서와 배율은 출력할 때만 적용한다. PDF는 프레임마다 한 페이지로 만든다. | [0042 출력](0042-batch-export.md) |
@@ -80,6 +81,7 @@
 | 0047 | [문서 전환 중 탭 바 유지](0047-document-tabs.md) | 채택 | [0020 탐색](0020-navigation.md), [0024 큰 문서](0024-large-documents.md) | [문서 탭](../pdd/workspace.md#문서-탭-유지) |
 | 0048 | [공유 폴더에서 같은 문서 편집](0048-shared-file.md) | 채택 | [0022 프로젝트](0022-projects.md), [0034 설치 앱](0034-desktop.md) | [F42](../pdd/workspace.md#f42) |
 | 0049 | [자체 시안의 선과 테마 연결](0049-editor-bindings.md) | 채택 | [0012 라이브러리](0012-editor-library.md), [0039 공유 스타일](0039-shared-styles.md) | [F34](../pdd/forma.md#선과-글자-크기-테마-연결) |
+| 0050 | [앱과 CLI의 로컬 글꼴 공유](0050-font-registry.md) | 채택 | [0037 등록](0037-local-fonts.md), [0042 출력](0042-batch-export.md), [0044 Figma](0044-figma.md) | [F20](../pdd/graphics.md#로컬-글꼴-관리), [F28](../pdd/delivery.md#cli에서-로컬-글꼴로-출력하기) |
 
 ## 남은 결정
 

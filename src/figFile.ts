@@ -1,3 +1,5 @@
+import { figFace, type Faces } from './figFonts.ts'
+import { isLocalFont } from './fontNames.ts'
 import { deflateSync } from 'fflate'
 import { figArchiveMetaJSON, materializeFigArchive, writeFigArchive } from '@open-pencil/fig'
 import {
@@ -72,7 +74,7 @@ function fillPaint(p: Paint, l: Layer): Fill {
     })),
   }
 }
-function add(graph: SceneGraph, parent: string, l: Layer, knot?: Uint8Array) {
+function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, knot?: Uint8Array) {
   const fills = l.type === 'image' ? [] : (l.fills?.map((p) => fillPaint(p, l)) ?? solid(l.fill))
   if (l.type === 'image' && l.src) {
     const data = l.src === 'knot.png' ? knot : base64(l.src.split(',')[1])
@@ -115,20 +117,26 @@ function add(graph: SceneGraph, parent: string, l: Layer, knot?: Uint8Array) {
   }
   if (l.type === 'text') {
     props.text = l.text ?? ''
-    // Forma can load Pretendard privately. Figma cannot read that local font registration.
-    props.fontFamily =
-      l.font === 'local:Pretendard' ? 'Noto Sans KR' : (l.font?.replace(/^local:/, '') ?? 'Inter')
+    const base = figFace(l.font!, l.weight!, faces)
+    Object.assign(props, base)
     props.fontSize = l.fontSize!
-    // Figma needs a named face. These system families have no Medium or ExtraBold.
-    props.fontWeight = ['Arial', 'Georgia', 'Courier New', 'Malgun Gothic'].includes(props.fontFamily)
-      ? l.weight! >= 600
-        ? 700
-        : 400
-      : l.weight!
+    if (l.textStyles)
+      props.styleRuns = l.textStyles.map((run) => ({
+        start: run.start,
+        length: run.end - run.start,
+        style: {
+          ...figFace(run.font ?? l.font!, run.weight ?? l.weight!, faces),
+          ...(run.color ? { fills: solid(run.color) } : {}),
+          ...(run.underline ? { textDecoration: 'UNDERLINE' as const } : {}),
+        },
+      }))
     props.textAlignHorizontal = l.align === 'right' ? 'RIGHT' : l.align === 'center' ? 'CENTER' : 'LEFT'
     props.lineHeight = { unit: 'PIXELS', value: l.fontSize! * l.leading! }
     props.letterSpacing = { unit: 'PIXELS', value: l.tracking! }
-    if (l.font === 'local:Pretendard') Object.assign(props,fitKoreanText(l))
+    if (l.font === 'local:Pretendard' && !faces.has(l.font)) {
+      props.fontFamily = 'Noto Sans KR'
+      Object.assign(props, fitKoreanText(l))
+    }
   }
   const v = l.glyph ? { w: 24, h: 24, d: icons[l.glyph], rule: 'nonzero' } : l.vector
   if (v) {
@@ -150,9 +158,9 @@ function add(graph: SceneGraph, parent: string, l: Layer, knot?: Uint8Array) {
     props.vectorNetwork = result.network
   }
   const n = graph.createNode(l.glyph ? 'VECTOR' : types[l.type], parent, props)
-  for (const child of l.children ?? []) add(graph, n.id, child, knot)
+  for (const child of l.children ?? []) add(graph, n.id, child, faces, knot)
 }
-export async function writeFig(doc: Doc, knot?: Uint8Array) {
+export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new Map()) {
   await initCodec()
   const graph = new SceneGraph()
   const root = { sessionID: 0, localID: 0 }
@@ -170,7 +178,7 @@ export async function writeFig(doc: Doc, knot?: Uint8Array) {
         backgroundOpacity: 1,
       }),
     )
-    for (const layer of p.children) add(graph, page.id, layer, knot)
+    for (const layer of p.children) add(graph, page.id, layer, faces, knot)
     for (const [i, node] of graph.getChildren(page.id).entries()) {
       for (const record of sceneNodeToKiwi(node, guid, i, counter, graph, blobs)) changes.push(record)
     }
@@ -219,7 +227,7 @@ function hex(p?: Pick<Fill, 'color'>) {
 function name(s: string) {
   return s.trim().slice(0, 200) || '이름 없음'
 }
-function layer(graph: SceneGraph, n: SceneNode): Layer {
+function layer(graph: SceneGraph, n: SceneNode, faces: Faces): Layer {
   const children = graph.getChildren(n.id)
   const paint = n.fills.find((p) => p.visible && p.type === 'IMAGE') ?? n.fills.find((p) => p.visible)
   const stroke = n.strokes.find((p) => p.visible)
@@ -284,11 +292,27 @@ function layer(graph: SceneGraph, n: SceneNode): Layer {
   }
   if (n.flipX) l.flipX = true
   if (n.flipY) l.flipY = true
-  if (container) l.children = children.map((c) => layer(graph, c))
+  if (container) l.children = children.map((c) => layer(graph, c, faces))
   if (type === 'text') {
     l.text = n.text
     l.fontSize = Math.max(1, Math.min(n.fontSize, 2000))
-    l.font = fonts.includes(n.fontFamily) ? n.fontFamily : 'Inter'
+    function local(family: string, style?: string | null) {
+      return [...faces.values()].find((f) => f.family === family && (f.range || f.style === style))?.name
+    }
+    l.font = local(n.fontFamily, n.fontStyle) ?? (fonts.includes(n.fontFamily) ? n.fontFamily : 'Inter')
+    const runs = n.styleRuns.flatMap(({ start, length, style }) => {
+      const font = style.fontFamily && local(style.fontFamily, style.fontStyle)
+      if (!isLocalFont(font)) return []
+      return [
+        {
+          start,
+          end: start + length,
+          font,
+          weight: Math.max(100, Math.min(900, style.fontWeight ?? n.fontWeight)),
+        },
+      ]
+    })
+    if (runs.length) l.textStyles = runs
     l.weight = Math.max(100, Math.min(n.fontWeight, 900))
     l.align =
       n.textAlignHorizontal === 'CENTER'
@@ -332,7 +356,7 @@ function layer(graph: SceneGraph, n: SceneNode): Layer {
     }
   return l
 }
-export async function readFig(bytes: ArrayBuffer, filename: string) {
+export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces = new Map()) {
   checkSize(bytes.byteLength)
   await initCodec()
   const { graph } = materializeFigArchive(bytes)
@@ -342,7 +366,7 @@ export async function readFig(bytes: ArrayBuffer, filename: string) {
     .map((p) => ({
       id: uid(),
       name: name(p.name),
-      children: graph.getChildren(p.id).map((n) => layer(graph, n)),
+      children: graph.getChildren(p.id).map((n) => layer(graph, n, faces)),
     }))
   if (!pages.length) throw Error('가져올 페이지가 없습니다.')
   const doc = prepare({ version: 1, name: name(filename.replace(/\.fig$/i, '')), pages })

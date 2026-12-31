@@ -1,7 +1,7 @@
 import { entries, type Doc, type Layer } from './model.ts'
 import { exportBounds, type Extent } from './paint.ts'
 import { forExport } from './transform.ts'
-import { localReferences } from './fontNames.ts'
+import { visibleFonts, type LocalFont } from './fontNames.ts'
 import { previewFrame } from './ops.ts'
 import type { PDFDocument } from 'pdf-lib'
 
@@ -24,12 +24,14 @@ type Result = {
   width?: number
   height?: number
   page?: number
+  missing?: LocalFont[]
+  substituted?: LocalFont[]
   warning?: string
   error?: string
 }
 type Output = {
   signal?: AbortSignal
-  hasFont: (name: string) => boolean
+  hasFont: (name: LocalFont) => boolean
   source: (frame: Layer, extent: Extent, raster: boolean) => Promise<string>
   png: (data: { source: string; width: number; height: number }) => Promise<Uint8Array>
   save: (name: string, data: Uint8Array) => Promise<string>
@@ -91,7 +93,7 @@ export async function runBatch(doc: Doc, opt: BatchOptions, out: Output) {
   for (const id of opt.ids) {
     const entry = all.get(id)
     let frame: Layer | undefined, problem: string | undefined
-    const fonts = new Set<string>()
+    let fonts: LocalFont[] = []
     try {
       if (!entry || entry.hidden || entry.layer.type !== 'frame')
         throw Error('표시된 프레임을 찾을 수 없습니다.')
@@ -101,12 +103,7 @@ export async function runBatch(doc: Doc, opt: BatchOptions, out: Output) {
             .find((e) => e.layer.id === id)!
         : entry
       frame = forExport(chosen)
-      function visit(l: Layer) {
-        if (l.hidden) return
-        for (const name of localReferences(l)) fonts.add(name)
-        l.children?.forEach(visit)
-      }
-      visit(frame)
+      fonts = visibleFonts([frame])
     } catch (e) {
       problem = message(e)
     }
@@ -141,9 +138,20 @@ export async function runBatch(doc: Doc, opt: BatchOptions, out: Output) {
           (Math.max(box.w, box.h) > 14400 || pdfPixels + width * height > 64000000)
         )
           throw Error('PDF 크기 한도 초과. 배율이나 페이지 수를 줄이세요.')
-        const missing = [...fonts].filter((name) => !out.hasFont(name)).map((name) => name.slice(6))
-        if (missing.length && !opt.fallback) throw Error('글꼴 누락: ' + missing.join(', '))
-        if (missing.length || (!raster && fonts.size)) row.warning = '로컬 글꼴을 대체합니다.'
+        const missing = fonts.filter((name) => !out.hasFont(name))
+        if (missing.length) {
+          row.missing = missing
+          if (!opt.fallback) throw Error('글꼴 누락: ' + missing.map((name) => name.slice(6)).join(', '))
+        }
+        const replaced = raster ? missing : fonts
+        if (replaced.length) {
+          row.substituted = replaced
+          row.warning =
+            (raster ? '누락된 글꼴' : 'SVG 로컬 글꼴') +
+            ' 대체: ' +
+            replaced.map((name) => name.slice(6)).join(', ') +
+            ' → Pretendard'
+        }
         let source = sources.get(raster)
         if (!source) {
           source = await out.source(frame, opt.extent, raster)

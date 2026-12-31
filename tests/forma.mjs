@@ -22,6 +22,7 @@ const run = (project, ...args) =>
       env: { ...env, FORMA_PROJECT: project },
       encoding: 'utf8',
       stdio: 'pipe',
+      maxBuffer: 8 * 1024 * 1024,
     }),
   )
 const cli = (...args) => run('forma', ...args)
@@ -152,6 +153,7 @@ try {
     'links',
     'inspect',
     'audit',
+    'font-check',
   ])
   assert.throws(() => cli('remove', 'poster-title'), /허용/)
   assert.throws(() => cli('plan', opsFile), /허용/)

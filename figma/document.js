@@ -78,6 +78,7 @@ function props(l) {
     'children',
     'sourceNode',
     'face',
+    'rangeFaces',
     'token',
     'padding',
     'omitted',

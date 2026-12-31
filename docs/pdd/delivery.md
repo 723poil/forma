@@ -79,6 +79,39 @@
 - `pdfinfo -f 1 -l 2`로 CLI는 390 × 844pt, 800 × 440pt 순서, [브라우저 출력](evidence/batch/screens.pdf)은 역순임을 확인했다. `pdftoppm -scale-to 400 -png`로 두 페이지를 렌더링해 한글 제목, 원형 마스크, 그림자를 확인했다. [파일 검사](../../tests/batch.test.ts)는 같은 이름의 기존 SVG 내용을 유지하고 새 파일에 번호를 붙였다.
 - 설치본과 같은 설정으로 임시 번들 CLI를 빌드해 Chrome으로 로그인, 설정 화면의 PNG와 PDF를 출력했다. 실제 macOS 설치본, 다른 브라우저와 프린터는 확인하지 않았다.
 
+### CLI에서 로컬 글꼴로 출력하기
+
+**개선 목표** 같은 Mac에서 Forma에 등록한 글꼴로 시안을 확인한 뒤 CLI로 PNG와 PDF를 만들 때도 같은 글자 모양을 유지한다.
+
+2026-12-31 macOS에서 솔뫼 김대건체 Medium과 Light를 설치하고 문서의 글꼴 이름에 맞춰 앱에도 등록했다. 편집기와 모바일 미리보기에서 대체 표시가 사라졌고, 앱에서 출력한 390 × 844 PNG에 두 서체가 보였다. 같은 문서에서 `forma export-batch fonts-registered --ids metrics,ready --formats svg --scales 1`을 실행하면 두 프레임 모두 두 글꼴을 누락으로 보고했다. 문서 리비전은 유지됐다. 이번 비교에서 CLI의 PNG와 PDF는 실행하지 않았다.
+
+변경 전 [앱](../../src/BatchExport.tsx)은 [편집기 주소별 IndexedDB](../../src/localFonts.ts)에 등록한 이름을 확인하고 [PNG와 PDF 변환용 임시 SVG](../../src/files.ts)에 글꼴 데이터를 넣었다. [CLI](../../application/batchExport.ts)는 `hasFont: () => false`를 전달하고 출력 형식과 관계없이 같은 SVG를 만들었다. [공통 일괄 출력](../../src/batch.ts)은 변환 전에 누락을 검사한다. 이 차이는 [ADR 0037](../adr/0037-local-fonts.md)과 [ADR 0042](../adr/0042-batch-export.md)에 명시된 지원 범위다.
+
+**검증 절차** 두 서체를 레이어 전체와 일부 문자에 각각 적용한 임시 문서를 별도 `FORMA_FILE`로 연다. 먼저 [CLI 검사](../../tests/batch.mjs)에서 PNG, PDF, SVG의 결과를 각각 기록한다. 사용자 문서와 글꼴 원본은 저장소에 추가하지 않는다.
+
+- 사용자가 허용한 로컬 글꼴을 CLI에서 읽는 방식을 정한다. 글꼴 확인과 실제 변환에 같은 파일을 사용한다. PNG와 PDF의 한글 모양, 굵기, 줄바꿈과 중앙 정렬을 앱 출력과 비교한다.
+- 글꼴 하나가 없을 때 해당 프레임만 실패하고 재시도 목록에 남는다. `--fallback true`를 명시했을 때만 누락된 글꼴을 대체하고 경고한다.
+- SVG는 기존 대체 표시 안내를 유지한다. SVG, 문서와 이동용 파일에 사용자 글꼴 원본을 넣지 않는다. 실패해도 원본 문서와 이전 출력물을 보존한다.
+
+[공유 등록](../adr/0050-font-registry.md) 후 기존 이름으로 등록한 솔뫼 김대건체 Medium, Light와 하늘내린 인제체, 갈무리9를 한 문서에 쓴다. CLI에서 목록, 사용처와 누락을 조회하고 앱과 CLI 양쪽에서 등록, 중복 거부, 해제와 재시작을 확인한다. 권한 거부나 이전 실패 시 원래 파일과 등록을 유지한다. .fig의 텍스트와 문자 범위, 플러그인에서 요청한 패밀리와 스타일을 원본 메타데이터와 대조한다.
+
+첫 macOS 임시 패키지의 동봉 CLI는 등록한 글꼴을 조회했으나 PNG와 PDF에서 Chrome 실행 오류를 반환했다. runtime/node_modules가 앱에서 빠져 있었다. Playwright를 runtime/playwright-core에 포함하도록 패키지 구성을 바꿨다.
+
+#### 2026-12-31 검증 결과
+
+macOS arm64, Node.js 24.6.0, Chrome 159.0.8154.113, Electron 45.8.1. 사용자 문서와 분리한 임시 `FORMA_FILE`, `FORMA_HOME`을 사용했다. 변경 전에는 `node cli.ts export-batch before --ids test --formats png,pdf,svg`에서 세 형식 모두 솔뫼 두 굵기가 누락됐다.
+
+- [실제 글꼴 검사](../../tests/font-export.mjs)는 `node tests/font-export.mjs "$medium" "$light" "$inje" "$galmuri"`로 실행했다. 순서대로 macOS에 설치된 솔뫼 김대건 Medium, Light, [인제군청](https://www.inje.go.kr/portal/inje-news/inje/inje-font)의 하늘내린 인제체 TTF, [갈무리](https://quiple.dev/font/galmuri) 2.40.3의 Galmuri9.ttf를 썼다. 인제체는 36,342,568바이트였다. 네 등록을 참조한 문서는 5KiB 미만이었다.
+- CLI로 세 파일을 등록한 뒤 기존 브라우저 이름으로 Medium을 이전했다. 서버와 브라우저 페이지를 다시 열어 등록 4개, 누락 0개를 확인했다. [등록 검사](../../tests/font-registry.test.ts)에서 이름 충돌, 같은 바이트의 재등록, 손상 파일과 오래된 ID로 해제를 거부했다. [편집기 검사](../../tests/local-fonts.mjs)에서 파일명과 다른 메타데이터 이름을 선택하고 해제, 재등록했다.
+- [PNG](evidence/batch/local-fonts.png)의 위 네 줄은 Medium, Light, 인제체, 갈무리9다. 마지막 두 줄은 문자 범위를 섞었다. 웹과 CLI의 390 × 540 PNG 바이트, [PDF](evidence/batch/local-fonts.pdf) 첫 페이지의 이미지 스트림이 각각 일치했다. pdftoppm으로 첫 페이지를 72dpi로 그린 결과도 일치했다. 중앙 정렬, 두 줄의 경계와 글자 모양을 편집 화면과 대조했다.
+- Medium이 없을 때 해당 프레임만 세 형식에서 실패했다. 네 파일 해제 후 `--fallback true`로 [대체 출력](evidence/batch/local-fallback.png)을 받았다. 등록 상태의 SVG에는 대체한 네 이름만 경고했다. 문서 바이트가 유지됐고 JSON, 이동용 파일, .fig, SVG, PNG, PDF에서 원본 파일 머리의 192바이트와 그 Base64 문자열을 찾지 못했다.
+- .fig를 파싱해 Solmoe KimDaeGeon Medium, Light, Skyblessing Inje Font TTF Regular, Galmuri9 Regular와 범위 세 곳을 확인했다. 다시 읽은 레이어의 등록 이름도 일치했다. 플러그인 JSON의 모의 호스트에서 같은 네 서체를 요청했다. `node tests/figma.mjs desktop/runtime/dist/figma`도 통과했다.
+- `desktop`에서 `node prepare.mjs`, `node_modules/.bin/electron-builder --mac dir --arm64 --publish never --config.directories.output="$out"`으로 임시 폴더에 앱을 만들었다. [CLI 권한](evidence/batch/font-access.png)을 스크롤, 스페이스 키, 클릭으로 바꾸고 글꼴 네 파일을 한 번에 등록했다. [앱 재시작](evidence/batch/font-restart.png) 전후에 불러온 서체 4개, 동봉 CLI의 `font-list` 4개, `font-check` 누락 0개를 확인했다.
+- 재시작 후 앱에서 PNG를 저장하고 동봉 CLI로 `forma export-batch "$outDir" --ids card --formats png,pdf`를 실행했다. PNG와 PDF 한 페이지가 생성됐다. 웹, macOS 앱, CLI의 PNG는 바이트가 같았다. 동봉 Inter WOFF2를 `font-add`, `font-remove`로 등록하고 해제한 뒤에도 문서 파일이 같았다.
+- `npm run build`, `npm test` 220개, `npm run test:ui`, `npm run test:proof` 통과. UI 검사 중 Figma 서체 안내와 다중 파일 선택을 추가했다. Figma 변환 결과는 별도 실파일 검사에서, 다중 선택은 macOS 앱에서 확인했다.
+
+실제 Figma 데스크톱에서 네 서체의 표시와 편집 후 재배치는 미검증이다. 다음에는 같은 글꼴을 사용할 수 있는 Figma에서 검사 문서의 .fig를 열고 문구와 문자 범위를 대조한다. 사용자 프로젝트, 사용자 앱 설치본, 개인 등록소는 변경하지 않았다.
+
 ## F38
 
 ### Forma JSON 가져오기용 Figma 플러그인

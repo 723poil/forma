@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import { zipSync } from 'fflate'
 import { Button, Input, Select, IconButton } from '../packages/design-system/index.ts'
 import { entries, type Doc } from './model.ts'
-import { registeredFonts } from './localFonts.ts'
+import { refreshFonts } from './localFonts.ts'
 import { download, imageSource } from './files.ts'
 import { formats, pngURL, runBatch, safeName, type BatchOptions, type Format } from './batch.ts'
 
@@ -59,11 +59,11 @@ export function BatchExport({
     try {
       const files: Record<string, Uint8Array> = Object.create(null)
       let size = 0
-      const fonts = new Set<string>(registeredFonts())
+      const fonts = await refreshFonts()
       const result = await runBatch(doc, settings, {
         signal: controller.signal,
         hasFont: (name) => fonts.has(name),
-        source: (frame, extent, raster) => imageSource([frame], extent, raster),
+        source: (frame, extent, raster) => imageSource([frame], extent, raster, fonts),
         png: async (data) => {
           const url = await pngURL(data)
           const bytes = atob(url.slice(url.indexOf(',') + 1))

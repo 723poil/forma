@@ -9,7 +9,7 @@ import { make } from '../src/model.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'forma-font-'))
 console.log(dir)
-const env = { ...process.env, PORT: '4433', FORMA_FILE: join(dir, 'terms.json') }
+const env = { ...process.env, FORMA_HOME: dir, PORT: '4433', FORMA_FILE: join(dir, 'terms.json') }
 const cli = (...args) =>
   JSON.parse(execFileSync(process.execPath, ['cli.ts', ...args], { env, encoding: 'utf8' }))
 const original = 'Design with Forma and local fonts'
@@ -95,7 +95,7 @@ try {
     mimeType: 'font/woff2',
     buffer: readFileSync('dist/space-grotesk.woff2'),
   }
-  const local = 'local:Studio Sans'
+  const local = 'local:Space Grotesk Light'
   const toolbar = page.locator('.inline-text')
   const menu = toolbar.getByRole('combobox', { name: '서체' })
   const registered = () =>
@@ -136,8 +136,9 @@ try {
   await save(() => inspector.selectOption(local))
   assert.equal(cli('get', 'terms').font, local)
   const row = cli('list').pages[0].layers.find((l) => l.id === 'terms')
-  assert.equal(row.displayFont, 'Pretendard')
-  assert.deepEqual(row.fontFallbacks, [{ name: 'Studio Sans', displayFont: 'Pretendard' }])
+  assert.equal(row.displayFont, local.slice(6))
+  assert.equal(row.fontFallbacks, undefined)
+  assert.deepEqual(cli('font-check').missing, [])
   const text = terms.locator('text')
   const lines = await text.locator(':scope > tspan').allTextContents()
   assert.equal(lines.length, row.lineCount)
@@ -163,15 +164,16 @@ try {
   const source = raw()
   page.once('dialog', (d) => d.accept())
   await inspector.selectOption('remove:' + local)
-  await page.getByText(/Studio Sans 대신 Pretendard/).waitFor()
+  await page.getByText(/Space Grotesk Light 대신 Pretendard/).waitFor()
   assert.equal(await registered(), 0)
+  page.once('dialog', (d) => d.accept())
   const fallback = await download('PNG')
   assert(!png.equals(fallback))
   assert((await download('SVG')).equals(vector))
   assert.equal(raw(), source)
   await page.reload()
   await target.dblclick()
-  await toolbar.getByText(/Studio Sans 대신 Pretendard/).waitFor()
+  await toolbar.getByText(/Space Grotesk Light 대신 Pretendard/).waitFor()
   assert.deepEqual(await text.locator(':scope > tspan').allTextContents(), lines)
   await page.setViewportSize({ width: 390, height: 844 })
   await page.mouse.move(20, 60)

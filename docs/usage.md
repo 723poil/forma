@@ -392,7 +392,7 @@ echo '[{"op":"ungroup","id":"portrait"}]' | node cli.ts apply -
 2. [프레임 목록](pdd/evidence/batch/choices.png)에서 페이지, 프레임 이름 또는 ID로 검색합니다. 선택한 프레임은 목록 위에 모입니다. 위아래 화살표로 출력 순서를 정하세요. 숨긴 프레임은 제외합니다.
 3. PNG, SVG, PDF와 1x, 2x, 3x를 여러 개 고를 수 있습니다. 접미사에 `_final`을 넣으면 2배 파일 이름은 `홈_final@2x.png`입니다. 파일명에 쓸 수 없는 문자는 밑줄로 바꾸고 이름이 겹치면 `-2`부터 번호를 붙입니다.
 4. **출력 범위**와 프로젝트의 **출력 모드**를 고르고 **내보내기 시작**을 누릅니다. 파일이 하나면 그대로, 여러 개면 ZIP으로 내려받습니다. [결과 목록](pdd/evidence/batch/results.png)에서 실제 파일명, 크기, PDF 쪽 번호와 오류를 확인합니다.
-5. 일부만 실패하면 **실패 항목 선택**을 눌러 해당 프레임을 다시 고릅니다. 배율과 형식을 조정하세요. [누락된 글꼴 대체](pdd/evidence/batch/mobile.png)를 켜면 대체 글꼴로 출력합니다. 등록한 로컬 글꼴은 브라우저의 PNG와 PDF에만 그림으로 반영되며 SVG에 글꼴 파일을 넣지 않습니다.
+5. 일부만 실패하면 **실패 항목 선택**을 눌러 해당 프레임을 다시 고릅니다. 배율과 형식을 조정하세요. [누락된 글꼴 대체](pdd/evidence/batch/mobile.png)를 켜면 대체 글꼴로 출력합니다. 앱과 CLI의 PNG, PDF는 등록한 글꼴로 그립니다. SVG는 로컬 글꼴을 Pretendard로 대체합니다.
 
 [PDF 예시](pdd/evidence/batch/screens.pdf)는 프레임마다 한 페이지입니다. 선택한 최고 배율로 렌더링하고 원본 1px를 1pt로 계산합니다. 예를 들어 390 × 844 화면은 2배에서 780 × 1688px 이미지로 만들어 390 × 844pt 페이지에 넣습니다. 마스크와 그림자를 포함한 이미지이므로 PDF에서 글자를 검색하거나 선택할 수 없습니다. 실패한 프레임은 PDF에서 빠집니다.
 
@@ -407,7 +407,7 @@ node cli.ts export-batch output --ids welcome,feed --formats png,svg,pdf --scale
 node cli.ts export-batch output --ids feed,welcome --formats pdf --scales 2 --extent effects
 ```
 
-기본값은 PNG 1배, 선택 크기로 자르기입니다. 일반 프로젝트 라이브러리가 있으면 `--mode light` 또는 `--mode dark`를 지정할 수 있습니다. CLI는 브라우저에 등록한 글꼴을 읽을 수 없습니다. 대체를 허용하려면 `--fallback true`를 붙입니다. 기존 파일은 유지합니다. `files`는 저장한 파일명, `results`는 항목별 결과, `retry`는 실패한 프레임 ID입니다. 일부라도 실패하면 종료 코드는 1입니다.
+기본값은 PNG 1배, 선택 크기로 자르기입니다. 일반 프로젝트 라이브러리가 있으면 `--mode light` 또는 `--mode dark`를 지정할 수 있습니다. 로컬 글꼴이 없으면 해당 프레임만 실패합니다. 대체를 허용하려면 `--fallback true`를 붙입니다. `missing`은 누락된 이름, `substituted`는 대체한 이름입니다. SVG는 등록 여부와 별개로 로컬 서체를 대체하고 경고합니다. 기존 파일은 유지합니다. `files`는 저장한 파일명, `results`는 항목별 결과, `retry`는 실패한 프레임 ID입니다. 일부라도 실패하면 종료 코드는 1입니다.
 
 ### CLI로 카드 꾸미기
 
@@ -440,7 +440,7 @@ node cli.ts set dawn --effects '[{"type":"shadow","x":0,"y":8,"blur":6,"color":"
 저장소 루트에서 `npm start`를 실행하세요. 아래 절차는 `FORMA_DESIGN_FILE`을 따로 지정하지 않은 경우에 적용됩니다.
 
 1. 문서명 메뉴에서 **Forma 디자인 열기**를 누르거나 서버 실행 후 [자체 시안](http://127.0.0.1:4173/?project=forma)을 엽니다. 기존 기본 작업이 있을 때는 **기본 작업 열기**로 돌아옵니다. 저장을 마친 뒤 전환할 수 있습니다. 전환하면 실행 취소 기록이 초기화됩니다.
-2. [페이지 목록](pdd/evidence/forma/design-pages.png)에서 편집기, 프로젝트, 기록과 복구, 라이브러리, CLI 공개 설정 등 원하는 화면을 고르세요. 편집기 화면은 **편집기** 페이지에서 한 번만 수정하세요. 배율 왼쪽의 **시안 모드**에서 [라이트](pdd/evidence/editor-tokens/editor-light.png)와 [다크](pdd/evidence/editor-tokens/editor-dark.png)를 전환합니다. 프레임 안의 레이어를 편집하세요. [projects/forma.json](../projects/forma.json)에 자동 저장됩니다. 저장 후 `git diff -- projects/forma.json`으로 변경을 확인하세요. 앱을 구현할 때는 시안과 관련 코드를 같은 커밋에 담으세요.
+2. [페이지 목록](pdd/evidence/forma/design-pages.png)에서 편집기, 프로젝트, 기록과 복구, 라이브러리, CLI 공개 설정, [글꼴 관리](pdd/evidence/fonts/design.png) 등 원하는 화면을 고르세요. 편집기 화면은 **편집기** 페이지에서 한 번만 수정하세요. 배율 왼쪽의 **시안 모드**에서 [라이트](pdd/evidence/editor-tokens/editor-light.png)와 [다크](pdd/evidence/editor-tokens/editor-dark.png)를 전환합니다. 프레임 안의 레이어를 편집하세요. [projects/forma.json](../projects/forma.json)에 자동 저장됩니다. 저장 후 `git diff -- projects/forma.json`으로 변경을 확인하세요. 앱을 구현할 때는 시안과 관련 코드를 같은 커밋에 담으세요.
 3. 상단 **라이브러리**를 열거나 **디자인 시스템**에서 위쪽 라이트, 아래쪽 다크 견본의 채우기를 바꿉니다. 견본의 ID는 유지하세요. 두 곳에서 같은 색을 편집합니다. 문구와 자유 배치 좌표는 시안별로 저장합니다.
 4. **디자인 시스템 → 컨트롤과 상태**에서 [동작 버튼과 입력칸](pdd/evidence/forma/controls.png)을 확인하세요. 연결된 프레임을 선택한 뒤 **라이브러리**를 열면 해당 컴포넌트가 먼저 표시됩니다. **토큰**에서 색과 높이를 바꾸거나 **컴포넌트**에서 공통 속성을 편집하세요. 버튼 하나의 문구만 바꾸려면 프레임 안의 텍스트를 편집하세요.
 
@@ -639,7 +639,8 @@ printf '%s\n' '[{"op":"token","id":"radius-input","token":{"type":"radius","valu
 
 | 기능 | CLI 명령 |
 | --- | --- |
-| 문서 조회 | `list`, `get`, `preview`, `validate`, `tokens`, `components`, `links`, `inspect`, `audit` |
+| 문서 조회 | `list`, `get`, `preview`, `validate`, `tokens`, `components`, `links`, `inspect`, `audit`, `font-check` |
+| 로컬 글꼴 관리 | `font-list`, `font-add`, `font-remove` |
 | 라이브러리 변경 | `library-apply`, `library-merge`, `library-sync` |
 | 페이지와 레이어 추가 | `page`, `add` |
 | 속성과 배치 변경 | `set`, `layout` |
@@ -692,26 +693,48 @@ node cli.ts export title.svg --id brand
 node cli.ts set brand --text '오늘의 Forma' --text-styles '[{"start":4,"end":9,"font":"Space Grotesk"}]'
 ```
 
-`--text-styles`는 범위 전체를 교체합니다. `start`는 첫 글자 위치, `end`는 마지막 글자 다음 위치입니다. 0부터 UTF-16 코드 단위로 세고 결합 이모지를 쪼개지 마세요. 서체(`font`, Inter, Space Grotesk, Pretendard), 굵기(`weight`, 100~900), 밑줄(`underline: true`), 글자색(`color`, #과 16진수 여섯 자리) 중 필요한 속성만 넣으세요. 범위는 겹치지 않게 시작 위치순으로 나열하세요. 작업 배열에서는 `props.textStyles`에 같은 배열을 넣습니다. 다른 문구로 교체할 때 범위를 생략하면 기존 서식이 지워집니다. 문구를 유지하고 범위 서식만 지우려면 `node cli.ts set brand --text-styles '[]'`를 실행하세요.
+`--text-styles`는 범위 전체를 교체합니다. `start`는 첫 글자 위치, `end`는 마지막 글자 다음 위치입니다. 0부터 UTF-16 코드 단위로 세고 결합 이모지를 쪼개지 마세요. 서체(`font`, Inter, Space Grotesk, Pretendard, local:등록 이름), 굵기(`weight`, 100~900), 밑줄(`underline: true`), 글자색(`color`, #과 16진수 여섯 자리) 중 필요한 속성만 넣으세요. 범위는 겹치지 않게 시작 위치순으로 나열하세요. 작업 배열에서는 `props.textStyles`에 같은 배열을 넣습니다. 다른 문구로 교체할 때 범위를 생략하면 기존 서식이 지워집니다. 문구를 유지하고 범위 서식만 지우려면 `node cli.ts set brand --text-styles '[]'`를 실행하세요.
 
 ### 로컬 글꼴 등록
 
+**글꼴 관리**
+
+문서명 메뉴에서 **글꼴 관리**를 여세요. 텍스트를 선택하지 않아도 됩니다.
+
+- [등록](pdd/evidence/fonts/registered.png)에서 **글꼴 등록**을 눌러 파일을 여러 개 고르세요. 같은 패밀리는 굵기 순으로 묶입니다. 패밀리, 등록 이름, 굵기로 검색하거나 미리보기 문구를 바꿔 비교하세요.
+- **이 문서**에는 모든 페이지, 문자 범위와 컴포넌트 정의에서 참조하는 로컬 글꼴이 표시됩니다. 같은 글꼴을 여러 번 써도 한 번만 셉니다.
+- [누락](pdd/evidence/fonts/missing.png)에서 각 이름 옆의 **글꼴 등록**을 누르면 선택한 파일을 문서에 저장된 이름으로 등록합니다. 같은 이름을 쓰는 다른 문서에도 적용되므로 서체와 굵기를 먼저 확인하세요.
+- [등록 해제](pdd/evidence/fonts/impact.png)를 누르면 작업 공간에서 이 글꼴을 쓰는 문서와 확인하지 못한 문서 수가 표시됩니다. 휴지통, 작업 공간 밖의 파일과 이전 버전은 검사하지 않습니다. **취소** 또는 Esc를 누르면 등록을 유지합니다.
+
+**문구에 적용하기**
+
 1. 텍스트를 더블클릭하고 글자를 선택한 뒤 **Aa → 글꼴 등록**을 누르세요. 레이어 전체에 쓰려면 오른쪽 속성 패널의 **서체** 목록을 여세요.
-2. 사용할 권한이 있는 TTF, OTF, WOFF, WOFF2 파일을 고르세요. 파일당 32MiB까지 지원합니다. 확장자를 뺀 파일명이 등록 이름입니다. 이름이 겹치면 파일명을 바꾸세요.
-3. 같은 목록에서 등록한 이름을 선택하세요. 글자 일부를 편집할 때는 **✓**로 적용하세요. 등록만 하면 문서는 바뀌지 않습니다.
+2. 사용할 권한이 있는 TTF, OTF, WOFF, WOFF2 파일을 하나 이상 고르세요. 글꼴은 파일당 64MiB까지 등록합니다. 문서의 128MiB 한도에는 포함되지 않습니다.
+3. 목록에서 서체를 고르세요. 글자 일부는 **✓**로 적용합니다. 한 프로젝트에서 레이어, 문자 범위, 컴포넌트마다 다른 서체를 쓸 수 있습니다. 정적 글꼴은 굵기별 파일을 각각 선택하세요. 가변 글꼴은 파일이 지원하는 범위에서 굵기를 바꿀 수 있습니다.
 
-등록한 글꼴은 현재 브라우저 프로필과 편집기 주소에 저장됩니다. 앱과 브라우저, 다른 포트는 저장 공간이 다릅니다. 목록 아래의 **등록 해제**에서 이름을 선택하고 확인하면 이 주소에서 쓰는 모든 문서에 영향을 줍니다. 다른 탭은 새로 열어 주세요.
+**저장과 이전**
 
-글꼴이 없으면 [원래 이름과 대체 서체](pdd/evidence/inline/font-fallback.png)를 표시합니다. 같은 파일명으로 다시 등록하면 문서를 수정하지 않아도 원래 글꼴이 보입니다. 자동 줄 바꿈은 기기마다 줄 경계가 달라지지 않도록 Pretendard 폭으로 계산하므로 글자가 늘어나거나 좁아질 수 있습니다.
+앱, 웹 편집기, CLI가 같은 사용자 폴더의 등록을 공유합니다. macOS 기본 위치는 `~/Library/Application Support/Forma/fonts`입니다. 다른 저장소를 쓰려면 앱과 CLI에 같은 `FORMA_HOME`을 지정하세요. 등록과 해제는 문서를 바꾸지 않습니다. **등록 해제**는 이 저장소를 쓰는 모든 프로젝트에 적용됩니다. 컴퓨터에 설치한 원본 파일은 유지됩니다.
 
-**PNG**는 현재 등록한 글꼴의 모양을 보존합니다. **SVG**는 Pretendard로 표시됩니다. JSON과 이동용 파일은 로컬 글꼴 이름을 보존합니다. 내보낸 파일에는 사용자 글꼴 원본이 들어가지 않습니다.
+기존 등록은 이전과 같은 브라우저 프로필과 주소에서 편집기를 열면 기존 이름으로 옮깁니다. 다른 파일이 같은 이름을 쓰면 기존 브라우저 자료를 남깁니다. CLI만으로는 이전 주소의 IndexedDB를 읽을 수 없습니다. macOS에 설치된 파일은 서체 관리자에서 Finder로 위치를 확인한 뒤 선택하세요. 시스템 전체를 자동 검색하지 않습니다.
 
-CLI는 등록 이름 앞에 `local:`을 붙입니다. 아래 예시는 레이어 전체에 Studio Sans를 지정합니다. 글자 일부에만 적용하려면 `--text-styles`의 `font`에 같은 값을 넣으세요. `list`의 `fontFallbacks`에서 CLI가 사용하는 대체 서체를 확인하세요.
+**CLI로 확인하고 적용하기**
+
+`font-check`는 문서 조회 권한으로 레이어와 문자 범위, 컴포넌트 정의의 사용처와 누락된 이름을 보여 줍니다. `standard`는 내장 또는 시스템 서체이며 운영체제의 설치 여부를 검사하지 않습니다. 목록 조회, 등록과 해제는 **CLI → 로컬 글꼴 관리**를 켜고 설정을 저장하세요. CLI 등록과 PNG, PDF 변환에는 로컬 Chrome이 필요합니다.
 
 ```sh
-node cli.ts set brand --font 'local:Studio Sans'
-node cli.ts list
+node cli.ts tools
+node cli.ts font-check
+node cli.ts font-add "$HOME/Library/Fonts/Studio-Medium.ttf"
+node cli.ts font-list
+node cli.ts set brand --font 'local:Studio Medium' --revision 기준값
+node cli.ts font-check
+node cli.ts export-batch output --ids phone --formats png,pdf
 ```
+
+등록 이름은 파일 내부의 패밀리와 스타일로 정합니다. 예시의 `local:Studio Medium`을 실제 응답의 `name`으로 바꾸세요. 이전 이름을 유지하려면 처음 등록할 때 `node cli.ts font-add 서체.ttf --name 'local:기존 이름'`을 사용합니다. 같은 파일이나 이름은 중복 등록할 수 없습니다. 해제할 때는 `node cli.ts font-remove 'local:기존 이름'`을 실행합니다.
+
+글꼴이 없으면 [편집기 안내](pdd/evidence/inline/font-fallback.png)와 `list`의 `fontFallbacks`에 Pretendard 대체가 표시됩니다. 자동 줄 바꿈은 기존 문서의 줄 경계를 유지하도록 Pretendard 폭으로 계산하므로 실제 글자 폭이 조정될 수 있습니다. PNG와 PDF는 등록한 글꼴을 그림으로 담습니다. SVG는 Pretendard로 표시합니다. JSON과 이동용 파일에는 로컬 글꼴 이름만 기록합니다.
 
 ### 문단별 정렬
 
@@ -1178,7 +1201,7 @@ node cli.ts restore backup.json --revision 대상리비전 --source-revision 원
 
 - **Forma에서 Figma로** 편집기에서 **내보내기 → Figma로 내보내기**를 열고 [Figma 파일 (.fig)](pdd/evidence/exchange/direct-out.png)을 선택하세요. 선택 항목, 현재 페이지, 전체 문서 중 범위를 고르고 **Figma 파일 저장 (.fig)**을 누르세요. Figma 초안에서 **더 보기 → 가져오기 → 컴퓨터에서 가져오기**로 파일을 선택하세요.
 - **Figma에서 Forma로** Figma의 **파일 → 로컬 복사본 저장**을 누르세요. 프로젝트 홈이나 편집기의 문서명 메뉴에서 **Figma에서 가져오기**를 열고 [.fig 파일](pdd/evidence/exchange/direct-in.png)을 놓거나 선택하세요. [가져올 항목](pdd/evidence/exchange/direct-pick.png)을 골라 새 문서를 만들거나 편집기에서 현재 페이지, 새 페이지에 추가할 수 있습니다.
-- 변환은 이 컴퓨터에서 실행합니다. 파일과 변환한 문서는 각각 최대 128 MiB입니다. 페이지, 프레임, 텍스트, 기본 도형, 이미지, 벡터를 옮깁니다. 자동 배치는 계산한 좌표로 옮기고 컴포넌트, 변수, 스타일과 화면 연결은 유지하지 않습니다. Forma에 등록한 Pretendard는 .fig에서 Noto Sans KR로 바꾸고 600 굵기는 700으로 저장합니다. 문구가 여러 줄로 나뉘지 않도록 원래 상자에 맞춰 글자 크기와 자간을 조절합니다. 글꼴과 굵기, 혼합 서식, 효과, 마스크, 이미지 자르기, 복잡한 벡터가 달라질 수 있습니다. 원본을 보관하세요.
+- 변환은 이 컴퓨터에서 실행합니다. 파일과 변환한 문서는 각각 최대 128 MiB입니다. 페이지, 프레임, 텍스트, 기본 도형, 이미지, 벡터를 옮깁니다. 자동 배치는 계산한 좌표로 옮기고 컴포넌트, 변수, 스타일과 화면 연결은 유지하지 않습니다. 등록한 로컬 서체는 .fig에 실제 패밀리와 스타일을 기록합니다. 플러그인용 JSON은 사본에서 패밀리와 굵기를 맞춥니다. 저장 전 [글꼴 안내](pdd/evidence/fonts/figma.png)에서 누락된 이름을 확인하세요. Figma에서도 같은 서체를 설치해야 합니다. 플러그인에서 서체를 찾지 못하면 가져오기 전에 대체 내역을 표시합니다. 등록되지 않은 local:Pretendard는 .fig에서 Noto Sans KR로 바꾸고 600 굵기는 700으로 저장합니다. 문구가 여러 줄로 나뉘지 않도록 원래 상자에 맞춰 글자 크기와 자간을 조절합니다. 글꼴과 굵기, 혼합 서식, 효과, 마스크, 이미지 자르기, 복잡한 벡터가 달라질 수 있습니다. 원본을 보관하세요.
 
 아래 절차는 **플러그인용 JSON**을 선택할 때만 필요합니다. JSON 파일은 Figma 기본 가져오기에서 열리지 않습니다.
 

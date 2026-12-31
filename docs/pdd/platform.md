@@ -151,3 +151,13 @@ macOS 전용 스타일이 편집기 헤더 전체를 창 이동 영역으로 지
 임시 프로필에서 앱을 열고 다시 실행한다. 탭과 창 버튼, 배율 도구와 업데이트 알림이 겹치지 않아야 한다. 설치본과 공개 파일의 해시가 다르면 탭을 갱신하지 않는다.
 
 2026-12-29, Apple Silicon Mac, Node 24.24.0, Electron 45.8.1. `npm run desktop`, `FORMA_TEST_LIVE=1 npm run test:desktop` 통과. 임시 프로필에서 실행, 재실행과 실제 업데이트 조회를 확인했다. 760, 1061, 1440px에서 탭 높이 34px, 첫 버튼 위치 94px, 가려진 버튼 0개였다. 최종 빌드로 `node tests/themes.mjs`, `node tests/projects.mjs`와 [알림 검사](../../desktop/update-notice.test.mjs)를 통과했다. [배포 검사](../../desktop/release.mjs)에서 앱 서명과 소스 ZIP을 확인했다. 기존 설치가 있어 Homebrew로 앱을 교체하지 않았다.
+
+### F32 macOS 0.13.0 배포
+
+0.12.0에서 업데이트한 사용자가 [글꼴 관리](graphics.md#로컬-글꼴-관리)에서 등록한 서체를 동봉 CLI로 확인하고 [PNG와 PDF](delivery.md#cli에서-로컬-글꼴로-출력하기)를 저장한다. 앱과 업데이트 목록의 이전 내역이 같아야 한다. 서명, 코덱 소스, 설치 파일과 원격 해시가 맞지 않으면 기존 Cask와 업데이트 목록을 유지한다.
+
+2026-12-31 Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. 이전 공개 목록의 0.12.0을 포함했다. `npm run desktop`, `npm test` 220개 통과. `FORMA_TEST_LIVE=1 npm run test:desktop`에서 두 번째 실행이 한 번 시간 초과됐다. DMG 완성 후 새 임시 프로필로 다시 실행해 두 번의 실행, 실제 업데이트 조회와 CLI 연결이 통과했다. 모의 알림 검사는 기본 Node에서 실험적 모듈을 불러오지 못해 24.24.0으로 `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`를 실행해 통과했다.
+
+- desktop에서 `node design-source.test.mjs`와 `node shared-files.test.mjs dist/mac-arm64/Forma.app` 통과. 배포 앱에 [네 서체](graphics.md#로컬-글꼴-관리)를 등록해 재실행 전후 누락 0개, CLI PDF 한 페이지, 앱과 CLI에서 [기준 PNG](evidence/batch/local-fonts.png)와 동일한 바이트를 확인했다.
+- 0.12.0의 동일 코덱 소스와 패치를 검증하고 Python 3.15로 `desktop/codec_sources.py`를 실행했다. desktop에서 `node release.mjs "$tap"`, `ruby -c dist/forma.rb`, `hdiutil verify` 통과. DMG를 읽기 전용으로 열어 앱 서명과 버전, 심볼릭 링크와 파일 등 787개 항목이 빌드와 일치함을 확인했다.
+- [배포 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.13.0)의 로컬 SHA256은 DMG `ec043e74afa00905e515511e970cfcc85ad7acbdb06a3cb7e3e3f8fb18919e20`, 코덱 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 기존 Cask가 있어 교체 설치와 이전 버전 복구 검사는 생략했다. 임시 서명이며 Apple 공증은 받지 않았다.

@@ -2,6 +2,10 @@
 
 [설계 결정](adr/README.md) | [재현 조건과 검증 기록](pdd/README.md)
 
+## 앱에 동봉한 CLI에서만 Chrome 실행이 실패하면
+
+설치된 Chrome이 있어도 패키지에서 Playwright가 빠지면 같은 오류가 난다. [패키지 준비](../desktop/prepare.mjs)에서 extraResources 아래 node_modules를 피하고 runtime/playwright-core로 복사한다. 빌드 폴더 밖에서 앱에 든 forma로 font-add와 export-batch를 실행한다. [실제 출력 검사](pdd/delivery.md#cli에서-로컬-글꼴로-출력하기)
+
 ## 파일 대화상자의 버튼이 행을 채우거나 목록과 붙으면
 
 기본 대화상자의 주 버튼에는 가로 전체 너비와 위 여백이 적용된다. 가로로 나열하는 파일 동작에는 [공통 버튼](../packages/design-system/components/controls.css)의 `accent`, `quiet` 변형을 쓴다. 최근 작업은 머리글 아래에 간격을 두고 행 사이의 선은 선택 배경 밖에 그린다. [설치 앱 검사](../desktop/shared-files.test.mjs)에서 구분선과 첫 행 사이 거리, 버튼 높이와 중앙 클릭 대상을 확인한다.
@@ -206,7 +210,7 @@ electron-builder는 extraResources 아래의 node_modules를 제외할 수 있�
 
 ### Figma 로컬 복사본 검사
 
-Figma에 파일을 가져와도 없는 글꼴 굵기는 문서를 연 뒤에야 경고가 뜬다. [F41](pdd/delivery.md#f41)에서는 Arial ExtraBold를 Bold로 바꿔 확인했다. 파일 목록의 성공 메시지와 편집기에서 문구를 고치고 다시 저장한 결과를 따로 확인한다. 내장 이미지가 포함된 .fig를 다시 열면 CLI 출력에 이미지 데이터가 들어간다. [편집기 검사](../tests/editor.mjs)에서는 기본 출력 버퍼를 넘겨 ENOBUFS가 발생해 검사 버퍼를 8MiB로 늘렸다.
+Figma에 파일을 가져와도 없는 글꼴 굵기는 문서를 연 뒤에야 경고가 뜬다. [F41](pdd/delivery.md#f41)에서는 Arial ExtraBold를 Bold로 바꿔 확인했다. 파일 목록의 성공 메시지와 편집기에서 문구를 고치고 다시 저장한 결과를 따로 확인한다. 내장 이미지가 포함된 .fig를 다시 열면 CLI 출력에 이미지 데이터가 들어간다. [편집기 검사](../tests/editor.mjs)에서는 기본 출력 버퍼를 넘겨 ENOBUFS가 발생해 검사 버퍼를 8MiB로 늘렸다. [글꼴 관리 시안](pdd/graphics.md#로컬-글꼴-관리)을 추가한 뒤 [디자인 원본 검사](../tests/forma.mjs)의 CLI 목록도 기본 버퍼를 넘어 같은 크기로 조정했다.
 
 ### Figma에서 대체 글꼴로 줄이 나뉘는 경우
 

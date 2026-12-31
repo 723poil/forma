@@ -54,7 +54,7 @@ SVG에서는 최상위 프레임과 그룹을 각각 묶음 하나로, 연속된
 
 [결정 0017](adr/0017-layer-tree.md)에 따라 [트리 드래그](../src/treeDrag.ts)는 드롭할 위치를 부모 ID와 순서로 변환한다. [트리 작업](../src/tree.ts)은 `apply`가 소유하는 전체 문서 사본에서 `reparent`와 `copyToPage`를 처리한다. 페이지가 바뀌는 실행 취소와 다시 실행은 해당 시점의 문서와 선택을 함께 복원한다.
 
-[로컬 글꼴](adr/0037-local-fonts.md)은 [서체 목록](../src/FontSelect.tsx)에서 등록하고 [브라우저 저장소](../src/localFonts.ts)에 보관한다. 문서와 CLI는 [등록 이름](../src/fontNames.ts)만 사용한다. PNG를 만드는 임시 SVG에만 해당 글꼴을 넣는다.
+[로컬 글꼴](adr/0050-font-registry.md)은 [글꼴 관리](../src/FontManager.tsx), [서체 목록](../src/FontSelect.tsx)과 CLI에서 등록한다. [공통 저장소](../application/fonts.ts)는 사용자별 fonts/registry.sqlite에 이름과 파일을 분리하고 파일 내용의 SHA-256으로 중복을 확인한다. [메타데이터](../application/fontMetadata.ts)는 OpenType의 name, OS/2, fvar에서 읽는다. [브라우저](../src/localFonts.ts)는 기존 IndexedDB 등록을 이전하고 창 활성화와 출력 전에 목록을 갱신한다. `GET /api/fonts`는 기본으로 목록을 반환한다. `id`는 글꼴 파일을, `impact`는 [작업 공간](../application/catalog.ts)에서 해당 이름을 쓰는 문서 목록과 검사하지 못한 ID를 반환한다. 현재 문서는 편집 중인 내용으로 대조한다. CLI와 관리 창이 같은 `fontUsage`로 사용처를 센다. POST는 파일 한 개와 선택한 등록 이름, DELETE는 이름과 ID를 받는다. 전용 헤더와 기존 출처 검사를 적용한다. 문서에는 [등록 이름](../src/fontNames.ts)만 남긴다. PNG와 PDF 변환에 쓰는 임시 SVG에만 사용자 글꼴을 넣는다.
 
 [인라인 입력](../src/InlineText.tsx)은 선택한 텍스트의 문서 변환과 화면 배율로 입력란을 배치하고 원문 SVG를 잠시 숨긴다. 브라우저가 조합과 초안을 보관한다. [문자 경계](../src/text.ts)는 줄 나눔과 같은 분할기를 사용한다. [선택과 조합](adr/0032-inline-text.md)을 유지하면서 문구와 [범위별 서체, 굵기, 밑줄과 색](adr/0033-text-styles.md)를 한 번의 `set`으로 확정한다. [범위 계산](../src/textStyles.ts)은 텍스트 레이어의 선택 속성 `textStyles`를 UTF-16의 시작 포함, 끝 제외 구간으로 검증한다. 문자를 넣거나 지우면 앞뒤 구간을 보정한다. [문단 정렬](adr/0033-text-styles.md#2026-12-28-문단별-정렬)은 명시적 줄바꿈 순서로 `paragraphAlign`에 저장한다. 자동 줄마다 같은 문단의 정렬로 x 좌표와 SVG 기준점을 정한다. 자동 줄 나눔은 각 글자의 서체와 굵기로 폭을 구하고 SVG는 줄 안에서 서식이 바뀌는 부분을 `tspan`으로 표시한다.
 
@@ -326,7 +326,7 @@ SVG에서는 최상위 프레임과 그룹을 각각 묶음 하나로, 연속된
 
 [공통 작업](../src/batch.ts)은 문서와 프레임 ID 목록을 받아 출력 순서, 모드, 크기, 이름 충돌, 글꼴과 한도를 검사한다. [출력 결정](adr/0042-batch-export.md)에 따라 각 프레임의 SVG를 만들고 PNG와 PDF는 같은 배율의 픽셀을 재사용한다. PDF는 pdf-lib로 페이지 크기를 지정한다. 오류가 난 항목은 건너뛰고 성공 목록과 다시 시도할 ID를 돌려준다. [편집기](../src/BatchExport.tsx)는 한 파일을 바로 내려받거나 fflate로 ZIP을 만든다.
 
-[CLI](../application/batchExport.ts)는 PNG 또는 PDF가 필요할 때만 Playwright로 설치된 Chrome을 열고 오프라인 페이지에서 캔버스를 그린다. 브라우저를 실행하지 못해도 SVG는 출력할 수 있다. 일괄 저장 경로에는 배타적 생성 모드를 사용한다. 설치 앱의 CLI에도 Playwright 실행 모듈과 고지를 포함한다. Chrome 자체는 포함하지 않는다.
+[CLI](../application/batchExport.ts)는 PNG, PDF 출력과 글꼴 등록 검사에 컴퓨터에 설치된 Chrome을 Playwright로 연다. 출력할 때는 오프라인 페이지에서 캔버스를 그린다. 브라우저를 실행하지 못해도 SVG는 출력할 수 있다. 일괄 저장 경로에는 배타적 생성 모드를 사용한다. 설치 앱의 CLI에도 Playwright 실행 모듈과 고지를 포함한다. Chrome 자체는 포함하지 않는다.
 
 ## 디자인 검사
 

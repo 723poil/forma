@@ -2987,3 +2987,136 @@ fieldset .batch-list {
     }
   }
 }
+
+.dialog.fonts {
+  width: 52.3rem;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.fonts h2 {
+  flex: none;
+}
+.font-tools,
+.font-actions,
+.font-inputs,
+.font-missing,
+.font-face > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+}
+.font-tools,
+.font-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.font-tools .ds-segments {
+  width: min(100%, var(--layers-max));
+  margin-right: auto;
+}
+.font-tools .segment {
+  padding-inline: var(--space-5);
+}
+.font-inputs {
+  margin-top: var(--space-12);
+}
+.font-inputs input[type='search'] {
+  max-width: 17rem;
+}
+.font-list {
+  margin-top: var(--space-8);
+  overflow: auto;
+  min-height: var(--preview-min-height);
+  scrollbar-gutter: stable;
+  padding: var(--space-2);
+}
+.font-list:focus-visible {
+  outline: var(--line-thin) solid var(--accent);
+}
+.font-list h3,
+.font-missing strong {
+  font-size: var(--text-label);
+  font-weight: var(--weight-bold);
+}
+.font-list h3 {
+  color: var(--accent);
+  margin: var(--space-18) 0 var(--space-4);
+}
+.font-face {
+  border-bottom: var(--line-thin) solid var(--line);
+  padding: var(--space-6) 0 var(--space-12);
+}
+.font-face strong,
+.font-missing > div {
+  flex: 1;
+  min-width: 0;
+}
+.font-face span,
+.font-face button,
+.fonts .font-hint {
+  white-space: nowrap;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.font-face span,
+.font-list [role='status'] {
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+.font-list [role='status'] {
+  white-space: pre-line;
+}
+.font-sample {
+  font-size: var(--text-brand);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+}
+.font-missing {
+  padding-top: var(--space-18);
+}
+.font-missing p,
+.fonts [role='alert'] {
+  color: var(--warning-ink);
+}
+.font-empty {
+  text-align: center;
+  padding: var(--space-25) 0;
+}
+.fonts .font-hint {
+  white-space: normal;
+  margin: var(--space-12) 0 0;
+}
+.font-impact ul {
+  background: var(--soft);
+  list-style: none;
+  border-radius: var(--radius-input);
+  padding: var(--space-14);
+  line-height: var(--leading-help);
+  max-height: 35vh;
+  overflow: auto;
+}
+.font-actions {
+  margin-top: var(--space-18);
+}
+@media (max-width: 540px) {
+  .font-tools,
+  .font-inputs {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .font-inputs input[type='search'] {
+    max-width: none;
+  }
+  .font-face > div:first-child {
+    gap: var(--space-4);
+  }
+}
+.dialog.figma .font-note {
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--accent);
+  font-size: var(--text-small);
+  margin-bottom: var(--space-16);
+}

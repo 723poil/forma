@@ -9,6 +9,12 @@
 문서를 여는 동안 창 가운데에 “문서 여는 중…”을 표시한다. 편집기의 색과 글꼴은 Forma 테마를 따른다. [사용자 시안](pdd/library.md)은 문서에 저장한 토큰과 컴포넌트를 쓴다.
 앱 테마는 문서명 메뉴의 환경 설정에서 선택한다. 프로젝트 시안 모드는 배율 왼쪽에 8px 간격으로 둔다. 현재 모드를 해 또는 달 아이콘과 이름으로 표시하고 메뉴에서 선택한 항목에 체크한다. 라이브러리에서는 색상별 라이트 값과 다크 값을 편집한다.
 
+## 글꼴 관리
+
+[글꼴 관리 시안](pdd/evidence/fonts/design.png)의 일곱 프레임은 공통 대화상자를 사용한다. 문서 메뉴에서 환경 설정 위에 배치한다. [등록 목록](pdd/evidence/fonts/registered.png)은 패밀리를 강조색으로 구분하고 굵기별로 한글과 영문을 같은 크기로 보여 준다. 누락 항목은 [다시 등록](pdd/evidence/fonts/missing.png)할 수 있게 하고 대체 서체를 원래 글꼴 견본으로 보여 주지 않는다. [좁은 창](pdd/evidence/fonts/small.png)에서는 검색과 미리보기 입력란을 위아래로 배치한다.
+
+[해제 확인](pdd/evidence/fonts/impact.png)은 취소에 먼저 초점을 둔다. 사용 문서와 확인하지 못한 문서 수를 구분한다. [Figma 안내](pdd/evidence/fonts/figma.png)는 선택한 범위에 로컬 글꼴이 있을 때 저장 버튼 위에 둔다. 일괄 출력 결과에는 누락으로 실패한 항목과 대체해 저장한 항목을 각각 표시한다.
+
 ## 프로젝트 스타일
 
 [테마 시안](../projects/forma.json)의 속성 페이지에서 `theme-panel`을 기준으로 삼는다. [프레임 모드](pdd/evidence/themes/cards.png)는 상속, 라이트, 다크 순으로 배치한다. 상속 중에도 실제 모드를 제목 오른쪽에 표시한다. [좁은 창](pdd/evidence/themes/mobile.png)에서도 공유 스타일 목록, 편집과 추가 버튼을 한 줄에 둔다. 토큰과 효과는 편집할 때만 펼친다.
@@ -78,7 +84,7 @@ Forma의 기본 사용 환경은 macOS 데스크톱이다. 파일 관리와 저�
 - [토큰](pdd/evidence/library/tokens.png)의 종류는 색상, 글꼴, 글자 크기, 굵기, 줄 높이, 컨트롤 크기, 치수, 선과 자간, 아이콘 선, 반경, 간격, 효과, 모션, 불투명도, 표시 순서다. [기본값과 타입](../packages/design-system/catalog.ts), [치수](../packages/design-system/metrics.ts)에서 허용하는 값을 사용한다. 아이콘 선은 SVG 단위다. 미디어와 컨테이너 쿼리의 분기점은 스타일시트에서 관리한다.
 - [컴포넌트](pdd/evidence/library/components.png) 속성은 토큰 ID를 참조한다. 예를 들어 주 버튼은 `--ds-primary-background`를 사용하고 기본값은 `var(--ink)`다. 이름을 바꿔도 ID를 유지한다. 개별 문구는 프레임에 보존한다. [화면 검사](../tests/library.test.ts)는 선언되지 않은 변수, 참조가 없는 기본값, 화면별 기본 컨트롤 중복과 색상, 픽셀, 시간 상수를 검사한다.
 - [테마 생성](../src/library.ts)은 허용된 CSS 변수만 출력한다. 임의 CSS, JSX와 원격 글꼴은 받지 않는다. 자체 프로젝트는 적용 즉시, 다른 프로젝트는 다시 열 때 반영한다. [기본 스타일로 복구](usage.md#라이브러리)할 수 있도록 빌드 기본값은 별도로 생성한다.
-- [CLI 설정](pdd/evidence/forma/permissions.png)에서 저장한 명령 예시와 설정 초안을 구분한다. [좁은 화면](pdd/evidence/forma/mobile.png)에서 항목과 명령이 줄 바꿈되고 대화상자 내부를 스크롤한다. [변경 계획](pdd/evidence/plan/plan.png)은 저장된 권한으로 실행 가능할 때 표시한다. [좁은 창](pdd/evidence/plan/plan-small.png)에서도 옵션 이름은 한 줄에 유지하고 명령마다 복사 버튼을 둔다.
+- [CLI 설정](pdd/evidence/forma/permissions.png)에서 저장한 명령 예시와 설정 초안을 구분한다. [로컬 글꼴 관리](pdd/evidence/batch/font-access.png)는 문서 조회와 별도 스위치로 표시한다. [좁은 화면](pdd/evidence/forma/mobile.png)에서 항목과 명령이 줄 바꿈되고 대화상자 내부를 스크롤한다. [변경 계획](pdd/evidence/plan/plan.png)은 저장된 권한으로 실행 가능할 때 표시한다. [좁은 창](pdd/evidence/plan/plan-small.png)에서도 옵션 이름은 한 줄에 유지하고 명령마다 복사 버튼을 둔다.
 
 ### 자체 시안에 연결하기
 

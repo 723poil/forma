@@ -1,3 +1,5 @@
+import { listFonts, fontBytes } from './fonts.ts'
+import { rasterCSS, visibleFonts } from '../src/fontNames.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Page } from 'playwright-core'
@@ -26,6 +28,7 @@ export async function exportBatch(doc: Doc, directory: string, opts: Record<stri
     (opts.fallback !== undefined && !['true', 'false'].includes(opts.fallback))
   )
     throw Error('출력 폴더와 --ids, 형식, 배율 옵션을 확인하세요.')
+  const fonts = new Map(listFonts().map((f) => [f.name, f]))
   let chrome: Promise<Page> | undefined
   try {
     return await runBatch(
@@ -40,8 +43,20 @@ export async function exportBatch(doc: Doc, directory: string, opts: Record<stri
         fallback: opts.fallback === 'true',
       },
       {
-        hasFont: () => false,
-        source: async (frame, extent) => renderSVG([frame], extent),
+        hasFont: (name) => fonts.has(name),
+        source: async (frame, extent, raster) => {
+          let css = ''
+          if (raster)
+            for (const name of visibleFonts([frame])) {
+              const font = fonts.get(name)
+              if (font)
+                css += rasterCSS(
+                  font,
+                  'data:application/octet-stream;base64,' + fontBytes(font.id).toString('base64'),
+                )
+            }
+          return renderSVG([frame], extent, css)
+        },
         png: async (data) => {
           chrome ??= renderer()
           const page = await chrome.catch(() => {

@@ -35,22 +35,31 @@ export async function inspect(api, roots) {
     if (l.type === 'path' && l.vector.d.match(/[Aa]/))
       warnings.push(path + ' 타원 호 변환을 확인하세요.')
     if (l.type === 'text') {
-      let f = font(l),
-        key = JSON.stringify(f)
-      if (!loaded.has(key))
-        loaded.set(
-          key,
-          api.loadFontAsync(f).then(
-            () => true,
-            () => false,
-          ),
-        )
-      if (!(await loaded.get(key))) {
-        warnings.push(path + ' 글꼴 ' + f.family + ' ' + f.style + ' → Inter Regular')
-        f = { family: 'Inter', style: 'Regular' }
-        await api.loadFontAsync(f)
+      async function load(face) {
+        const key = JSON.stringify(face)
+        if (!loaded.has(key))
+          loaded.set(
+            key,
+            api.loadFontAsync(face).then(
+              () => true,
+              () => false,
+            ),
+          )
+        if (await loaded.get(key)) return face
+        warnings.push(path + ' 글꼴 ' + face.family + ' ' + face.style + ' → Inter Regular')
+        const fallback = { family: 'Inter', style: 'Regular' }
+        await api.loadFontAsync(fallback)
+        return fallback
       }
-      l.face = f
+      l.face = await load(font(l))
+      l.rangeFaces = []
+      for (const run of l.textStyles || []) {
+        if (run.font || run.weight) {
+          const face = await load(font({ font: run.font || l.font, weight: run.weight || l.weight }))
+          l.rangeFaces.push({ start: run.start, end: run.end, face })
+        }
+        if (run.color || run.underline) warnings.push(path + ' 미지원 문자 색상, 밑줄')
+      }
     }
     for (const k of [
       'effects',
@@ -62,7 +71,6 @@ export async function inspect(api, roots) {
       'pivotX',
       'pivotY',
       'interaction',
-      'textStyles',
       'paragraphAlign',
       'glyph',
       'dash',
@@ -111,13 +119,15 @@ export async function insert(api, roots, cancelled = () => false) {
   function identify(n, l) {
     n.setPluginData('forma', l.id)
   }
+  function applyText(n, l) {
+    n.fontName = l.face
+    n.characters = l.text
+    for (const r of l.rangeFaces || []) n.setRangeFontName(r.start, r.end, r.face)
+  }
   async function override(n, l) {
     identify(n, l)
     n.name = l.name
-    if (l.type === 'text' && n.characters !== l.text) {
-      n.fontName = l.face
-      n.characters = l.text
-    }
+    if (l.type === 'text') applyText(n, l)
     if (n.visible === l.hidden) n.visible = !l.hidden
     if ((n.children || []).length !== (l.children || []).length)
       throw Error(l.name + ' 컴포넌트 구조가 다릅니다.')
@@ -161,9 +171,8 @@ export async function insert(api, roots, cancelled = () => false) {
       n.strokeJoin = l.vector.join.toUpperCase()
     }
     if (l.type === 'text') {
-      n.fontName = l.face
+      applyText(n, l)
       n.fontSize = l.fontSize
-      n.characters = l.text
       n.lineHeight = { unit: 'PERCENT', value: l.leading * 100 }
       n.letterSpacing = { unit: 'PIXELS', value: l.tracking }
       n.textAlignHorizontal = l.align.toUpperCase()

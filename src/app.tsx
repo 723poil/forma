@@ -12,6 +12,7 @@ import { removedCopies } from './componentImpact.ts'
 import { ThemeFields } from './ThemeFields.tsx'
 import { startOverview } from './Overview.tsx'
 import { rememberPages, prefetchPreview } from './previewDisk.ts'
+import { FontManager } from './FontManager.tsx'
 import { restoreFonts } from './localFonts.ts'
 import { forExport, delta, identity } from './transform.ts'
 import { importSVG, svgLimit } from './svgImport.ts'
@@ -54,6 +55,7 @@ import {
   FileInput,
   FolderOpen,
   House,
+  Type,
   SlidersHorizontal,
   Hand,
   Image,
@@ -125,6 +127,7 @@ type Modal =
   | 'import'
   | 'figmaImport'
   | 'audit'
+  | 'fonts'
   | 'preferences'
   | 'cli'
   | 'library'
@@ -1109,6 +1112,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
     import: 'JSON 가져오기',
     figmaImport: 'Figma에서 가져오기',
     audit: '디자인 검사',
+    fonts: '글꼴 관리',
     preferences: '환경 설정',
     cli: 'CLI 공개 설정',
     library: '라이브러리',
@@ -1350,6 +1354,10 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
                 </Button>
               )}
               <hr />
+              <Button onClick={() => open('fonts')}>
+                <Type />
+                글꼴 관리
+              </Button>
               <Button onClick={() => open('preferences')}>
                 <SlidersHorizontal />
                 환경 설정
@@ -1999,6 +2007,8 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
                   )
                 }
               />
+            ) : modal === 'fonts' ? (
+              <FontManager doc={doc} current={projectId(initial)} />
             ) : modal === 'preferences' ? (
               <Preferences />
             ) : modal === 'cli' ? (
@@ -2128,7 +2138,8 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
                             ),
                           ]
                         }
-                        await exportImage(layers, outputName, format, scale, extent)
+                        const warning = await exportImage(layers, outputName, format, scale, extent)
+                        if (warning) notify(warning)
                       }
                       setModal('')
                     } catch (e) {

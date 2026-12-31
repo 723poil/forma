@@ -1,3 +1,5 @@
+import { listFonts, register, unregister, fontBytes } from './application/fonts.ts'
+import { maxFontBytes } from './src/fontNames.ts'
 import { diskPath, isLinked, locationOf } from './application/fileLinks.ts'
 import {
   sharedActions,
@@ -6,7 +8,7 @@ import {
   type NativeFiles,
 } from './application/sharedFiles.ts'
 import { createRefreshReader } from './application/refresh.ts'
-import { catalog, organize, workspaceAvailable } from './application/catalog.ts'
+import { catalog, fontImpact, organize, workspaceAvailable } from './application/catalog.ts'
 import { historyAction, listHistory } from './application/history.ts'
 import { listProjects, startProject, createProject, currentProject } from './application/projects.ts'
 import { pack, unpack } from './application/bundle.ts'
@@ -127,7 +129,30 @@ const server = createServer(async (req, res) => {
       [...url.searchParams.keys()].some((k) => !['project', 'copy'].includes(k))
     )
       throw Error('프로젝트 ID만 지정하세요.')
-    if (req.method === 'GET' && Object.hasOwn(assets, key)) {
+    if (key === 'api/fonts' && req.headers['x-forma-fonts'] === '1') {
+      if (req.method === 'GET') {
+        const id = param('id')
+        if (param('impact')) send(fontImpact(param('impact')!))
+        else if (!id) send(listFonts())
+        else {
+          res.setHeader('Content-Type', 'application/octet-stream')
+          res.end(fontBytes(id))
+        }
+      } else if (req.headers.origin !== origin) res.writeHead(403).end()
+      else if (req.method === 'DELETE' && param('name') && param('id'))
+        send(unregister(param('name')!, param('id')))
+      else if (req.method === 'POST' && req.headers['content-type'] === 'application/octet-stream') {
+        const chunks: Buffer[] = []
+        let total = 0
+        for await (const chunk of req) {
+          total += chunk.length
+          if (total > maxFontBytes) throw Error('64MiB 이하의 글꼴 파일을 선택하세요.')
+          chunks.push(chunk)
+        }
+        const legacy = param('legacy')
+        send(register(Buffer.concat(chunks), legacy ?? param('name'), legacy !== undefined))
+      } else res.writeHead(400).end()
+    } else if (req.method === 'GET' && Object.hasOwn(assets, key)) {
       if (key === 'figWorker.js')
         res.setHeader(
           'Content-Security-Policy',

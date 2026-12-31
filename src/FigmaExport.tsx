@@ -1,6 +1,8 @@
+import { refreshFonts, registeredFonts } from './localFonts.ts'
+import { figFontNotice, pluginDocument } from './figFonts.ts'
 import { convertFig } from './figTransfer.ts'
 import { ChevronDown, File, Files, MousePointer2, FileJson, FolderOpen, Plug } from 'lucide-react'
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Button, Input } from '../packages/design-system/index.ts'
 import { safeName } from './batch.ts'
 import { download } from './files.ts'
@@ -43,6 +45,14 @@ export function FigmaTransfer({ doc, manifest, choose, busy, page, ids = [] }: T
     return () => window.removeEventListener('keydown', escape, true)
   }, [expanded])
   const [notice, setNotice] = useState('')
+  const [fonts, setFonts] = useState(registeredFonts)
+  useEffect(() => {
+    if (!doc) return
+    const update = () => setFonts(registeredFonts())
+    window.addEventListener('forma-fonts', update)
+    refreshFonts().catch(() => setError('글꼴 목록을 확인하지 못했습니다.'))
+    return () => window.removeEventListener('forma-fonts', update)
+  }, [doc])
   const [error, setError] = useState('')
   const [fallback, setFallback] = useState(false)
   const [scope, setScope] = useState(ids.length ? '선택 항목' : '전체 문서')
@@ -70,6 +80,20 @@ export function FigmaTransfer({ doc, manifest, choose, busy, page, ids = [] }: T
   const pages = scope === '전체 문서' ? doc?.pages : page ? [page] : []
   const count = scope === '선택 항목' ? ids.length : pages?.reduce((n, p) => n + p.children.length, 0)
 
+  const scoped = useMemo(() => {
+    if (!doc || !count) return
+    try {
+      return scope === '전체 문서'
+        ? doc
+        : portion(doc, [page!], scope === '선택 항목' ? new Set(ids) : undefined)
+    } catch (error) {
+      return error as Error
+    }
+  }, [doc, page, scope, count, ids])
+  const fontNotice = useMemo(
+    () => (scoped && !(scoped instanceof Error) ? figFontNotice(scoped, new Set<string>(fonts)) : ''),
+    [scoped, fonts],
+  )
   async function install() {
     setError('')
     setNotice('')
@@ -93,17 +117,19 @@ export function FigmaTransfer({ doc, manifest, choose, busy, page, ids = [] }: T
     }
   }
   async function save() {
-    if (!doc || writing) return
+    if (!doc || !scoped || writing) return
     setError('')
     setWriting(true)
     try {
-      const source =
-        scope === '전체 문서'
-          ? doc
-          : portion(doc, [page!], scope === '선택 항목' ? new Set(ids) : undefined)
+      if (scoped instanceof Error) throw scoped
+      const source = scoped
       const name = safeName(doc.name)
+      const faces = new Map([...(await refreshFonts())].map(([name, { info }]) => [name, info]))
       if (json)
-        download(new Blob([serialize(source)], { type: 'application/json' }), name + '.figma.json')
+        download(
+          new Blob([serialize(pluginDocument(source, faces))], { type: 'application/json' }),
+          name + '.figma.json',
+        )
       else
         download(
           new Blob([await convertFig({ doc: source })], { type: 'application/octet-stream' }),
@@ -171,6 +197,11 @@ export function FigmaTransfer({ doc, manifest, choose, busy, page, ids = [] }: T
                   ? '모든 페이지와 라이브러리를 포함합니다.'
                   : '선택한 항목에 연결된 컴포넌트와 스타일도 포함합니다.'}
           </p>
+          {fontNotice && (
+            <p role="status" className="font-note">
+              {fontNotice}
+            </p>
+          )}
           <Button
             variant="primary"
             className="transfer-action"
