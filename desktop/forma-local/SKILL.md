@@ -19,6 +19,7 @@ test -x "$cli" && "$cli" --help && "$cli" current
 - 경로가 없거나 실행되지 않으면 중단하고 Forma 메뉴에서 AI 도구 연결을 확인하도록 안내한다. 별도 설치나 권한 변경은 하지 않는다.
 - 설치 확인만 요청받았다면 문서 내용을 읽지 않는다. current는 열린 문서의 FORMA_PROJECT 또는 FORMA_COPY 값을 JSON으로 돌려준다. 빈 객체라면 사용자에게 대상 문서를 열어 달라고 한다. 요청과 대상이 다르거나 불분명하면 편집 전에 확인한다.
 - 아래 예시에서 workspace를 확인한 ID로 바꾼다. 사본은 FORMA_PROJECT 대신 FORMA_COPY를 쓴다. 셸이 바뀌면 cli를 다시 설정한다. 명령마다 동일한 선택 값을 지정한다.
+- Forma 앱 자체의 시안은 `FORMA_PROJECT=forma "$cli" validate`로 저장 위치와 리비전을 확인한다. 원본을 연결했다면 해당 파일에 바로 저장한다. 연결하지 않았다면 배포 시안이 바뀐 뒤 첫 실행에서 이전 디자인을 백업하고 갱신한다. 연결이나 갱신 오류가 나면 다른 문서에 대신 쓰지 않는다.
 
 ```sh
 FORMA_PROJECT=workspace "$cli" tools

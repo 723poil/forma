@@ -81,7 +81,9 @@ npm start
 
 다른 프로젝트에서 한 번만 가져올 때는 [병합](docs/usage.md#프로젝트-병합)을 선택하세요. 이후 변경도 받으려면 [동기화](docs/usage.md#프로젝트-간-동기화)를 연결하고 서버나 [CLI 감시](docs/usage.md#동기화-cli)를 실행합니다.
 
-앱 디자인 원본은 코드와 함께 Git으로 관리합니다. macOS 앱의 **파일 → 디자인 원본 열기…**에서 `projects/forma.json`을 선택하면 다음 실행부터 해당 파일을 열고 편집한 내용을 원본에 저장합니다. 웹에서는 저장소에서 `npm start`를 실행하고 [Forma 디자인](http://127.0.0.1:4173/?project=forma)을 여세요. [시안 편집과 변경 확인](docs/usage.md#forma-디자인-편집)에서 저장 위치를 확인할 수 있습니다.
+Forma 앱의 디자인 원본은 [projects/forma.json](projects/forma.json)입니다. macOS 앱과 설치 CLI는 배포 시안이 바뀌면 기존 기본 디자인을 백업하고 갱신합니다. 사용자 프로젝트와 등록 글꼴은 그대로 둡니다.
+
+저장소 최신 변경을 바로 사용하려면 **파일 → 디자인 원본 열기…**에서 `projects/forma.json`을 선택하세요. 다시 열면 편집한 내용을 저장소에 직접 저장합니다. 웹에서는 저장소에서 `npm start`를 실행하고 [Forma 디자인](http://127.0.0.1:4173/?project=forma)을 여세요. [저장 위치와 백업 확인](docs/usage.md#forma-디자인-편집)
 
 [편집기 자체 시안](projects/forma.json)의 테마는 문서명 메뉴에서 **Forma 디자인 열기**를 선택한 뒤 [라이브러리](docs/usage.md#라이브러리)에서 바꿉니다. 디자인 시스템 페이지의 [컨트롤과 상태](docs/pdd/evidence/forma/controls.png)에서 버튼, 입력칸, 배지와 스위치를 비교하세요. [아이콘과 테두리](docs/pdd/evidence/editor-tokens/modes.png)에서 같은 토큰의 라이트, 다크 색상을 비교할 수 있습니다. 새 연결 속성을 지원하지 않는 구버전 앱에서는 변경 전 백업을 여세요. 다른 창은 새로고침해야 반영됩니다. [편집기 화면](docs/pdd/evidence/forma/design-pages.png)에서 [토큰](docs/pdd/evidence/library/tokens.png)과 [컴포넌트](docs/pdd/evidence/library/components.png)를 관리합니다.
 

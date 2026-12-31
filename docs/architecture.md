@@ -6,6 +6,8 @@
 
 설치 앱은 [디자인 원본 연결](adr/0038-design-source.md)을 사용자 폴더의 `design-source.json`에 보관한다. 시작 시 [workspace.mjs](../desktop/workspace.mjs)가 검증한 경로를 서버와 설치 CLI의 `FORMA_DESIGN_FILE`로 지정한다.
 
+연결 설정이 없으면 [기본 디자인 갱신](../desktop/design-default.mts)에서 앱에 포함된 `default.json`의 리비전과 마지막으로 적용한 `design-default.sha256`을 비교한다. 첫 전환과 배포 시안 변경 때만 사용자 폴더의 `forma.json`을 확인한다. 내용이 다르면 [저장 모듈](../store.ts)이 이전 파일을 백업하고 리비전을 다시 확인한 뒤 교체한다. 갱신 기록은 성공 후에만 바꾼다. 원본 연결 오류가 있으면 자동 갱신을 보류한다.
+
 ## 편집 경로
 
 [문서 탭](adr/0047-document-tabs.md)은 App에 남는다. 다른 탭을 누르면 기존 편집기의 파일 구독을 닫고 선택한 문서의 편집기를 연다.

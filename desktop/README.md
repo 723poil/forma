@@ -19,7 +19,7 @@ bash desktop/check-tap.sh
 
 ## 디자인 원본 연결 검사
 
-앱 빌드 뒤 저장소 루트에서 `(cd desktop && node design-source.test.mjs)`를 실행한다. [절차와 결과](../docs/pdd/forma.md#디자인-원본-연결)를 확인한다.
+앱 빌드 뒤 저장소 루트에서 `(cd desktop && node design-source.test.mjs)`를 실행한다. 임시 프로필에서 앱과 CLI를 각각 먼저 실행해 기본 디자인 갱신과 백업을 확인한다. 원본 연결, 저장, 연결 해제와 재실행을 검사한다. [절차와 결과](../docs/pdd/forma.md#기본-디자인-갱신)
 
 ## 공유 폴더 검사
 

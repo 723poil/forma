@@ -48,7 +48,8 @@ async function start() {
   win.once('ready-to-show', () => win.show())
   const opening = win.loadFile(join(runtime, 'dist/launch.html'))
   const load = (file) => import(pathToFileURL(join(runtime, file)).href)
-  const { documents, source, sourceError, checkSource, setSource } = await load('workspace.mjs')
+  const { documents, source, sourceError, designError, checkSource, setSource } =
+    await load('workspace.mjs')
   delete process.env.FORMA_COPY
   delete process.env.FORMA_PROJECT
   // Reuse the origin so Chromium retains recent projects between launches.
@@ -266,7 +267,7 @@ async function start() {
             ? [{ label: '디자인 원본 위치 보기', click: () => shell.showItemInFolder(source) }]
             : []),
           ...(source || sourceError
-            ? [{ label: '개인 디자인으로 돌아가기', click: () => reconnect(null) }]
+            ? [{ label: '기본 디자인으로 돌아가기', click: () => reconnect(null) }]
             : []),
           { label: '저장 폴더 열기', click: () => shell.openPath(documents) },
           { role: 'close', label: '창 닫기' },
@@ -295,8 +296,9 @@ async function start() {
   }
   if (sourceError)
     dialog.showErrorBox(
-      '디자인 원본을 열 수 없어 개인 작업을 열었습니다',
+      '디자인 원본을 열 수 없습니다',
       sourceError + '\n파일 메뉴에서 디자인 원본을 다시 선택하세요.',
     )
+  if (designError) dialog.showErrorBox('기본 디자인 갱신 실패', designError)
   void updates.startup()
 }

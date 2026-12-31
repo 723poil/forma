@@ -161,3 +161,14 @@ macOS 전용 스타일이 편집기 헤더 전체를 창 이동 영역으로 지
 - desktop에서 `node design-source.test.mjs`와 `node shared-files.test.mjs dist/mac-arm64/Forma.app` 통과. 배포 앱에 [네 서체](graphics.md#로컬-글꼴-관리)를 등록해 재실행 전후 누락 0개, CLI PDF 한 페이지, 앱과 CLI에서 [기준 PNG](evidence/batch/local-fonts.png)와 동일한 바이트를 확인했다.
 - 0.12.0의 동일 코덱 소스와 패치를 검증하고 Python 3.15로 `desktop/codec_sources.py`를 실행했다. desktop에서 `node release.mjs "$tap"`, `ruby -c dist/forma.rb`, `hdiutil verify` 통과. DMG를 읽기 전용으로 열어 앱 서명과 버전, 심볼릭 링크와 파일 등 787개 항목이 빌드와 일치함을 확인했다.
 - [배포 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.13.0)의 로컬 SHA256은 DMG `ec043e74afa00905e515511e970cfcc85ad7acbdb06a3cb7e3e3f8fb18919e20`, 코덱 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 기존 Cask가 있어 교체 설치와 이전 버전 복구 검사는 생략했다. 임시 서명이며 Apple 공증은 받지 않았다.
+
+### F32 macOS 0.13.1 배포
+
+0.13.0에서 업데이트한 뒤 앱이나 설치 CLI를 먼저 실행하면 [기본 디자인을 갱신](forma.md#기본-디자인-갱신)하고 기존 파일을 백업한다. 원본 연결과 사용자 프로젝트, 등록 글꼴은 유지한다. 앱의 이전 내역은 공개된 0.13.0부터 시작한다. 서명, 설치 파일, 코덱 소스나 원격 해시가 일치하지 않으면 Cask와 업데이트 목록을 변경하지 않는다.
+
+2026-12-31, Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. `npm run desktop`, `npm test` 223개, `FORMA_TEST_LIVE=1 npm run test:desktop` 통과. 실제 업데이트 조회와 재실행, 760, 1061, 1440px의 메뉴를 확인했다. Node.js 24.24.0에서 `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs` 통과.
+
+- desktop에서 `node design-source.test.mjs`, `node shared-files.test.mjs dist/mac-arm64/Forma.app`을 실행했다. 앱과 CLI의 기본 디자인 갱신, 백업, 원본 연결과 해제, 공유 파일 이동과 충돌 처리가 통과했다.
+- 임시 프로필에 3페이지 시안과 [글꼴 검사 문서](delivery.md#cli에서-로컬-글꼴로-출력하기)를 두고 0.13.0에서 솔뫼 김대건체 Light와 Medium, 하늘이 내린 인제체, 갈무리9를 등록했다. 같은 프로필을 0.13.1에서 열자 15페이지로 갱신됐고 백업은 이전 시안과 같았다. 사용자 문서와 글꼴 저장소의 바이트가 유지됐고 두 버전의 CLI 모두 누락 0개였다. 새 앱과 CLI의 390 × 540 PNG가 일치했고 CLI PDF는 1페이지였다.
+- `python3.15 desktop/codec_sources.py`, desktop에서 `node release.mjs "$tap"`, `ruby -c dist/forma.rb`, `hdiutil verify` 통과. DMG를 읽기 전용으로 열어 서명, 버전, 앱의 787개 항목과 심볼릭 링크, 저장소의 기본 디자인, 업데이트 목록을 대조했다.
+- [배포 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.13.1)의 로컬 SHA256은 DMG `71bef94ef1ef3e215720e8c9cc652a1effdaef12ed50ef5f67279a9c87d2b1ea`, 코덱 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 기존 Cask가 있어 Homebrew 교체 설치와 이전 버전 복구는 실행하지 않았다. 임시 서명이며 Apple 공증은 받지 않았다.
