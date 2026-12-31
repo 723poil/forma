@@ -385,6 +385,38 @@ node cli.ts set label --stroke '#000000' --strokeWidth 1 --strokeAlign outside -
 
 선이 상자 밖으로 나가면 **효과 포함**으로 내보내세요. 상위 프레임의 잘림은 유지됩니다. PNG는 등록한 서체를 사용합니다. SVG에서는 대체 서체인 Pretendard의 글자 모양을 따라 선이 그려집니다. 0.14.0은 `strokeJoin`을, 그 이전 버전은 텍스트 선 위치와 선 불투명도도 읽지 못합니다. 이전 버전과 함께 쓸 때는 적용 전 JSON을 백업하세요.
 
+### 글자와 이미지 정밀도
+
+0.14.2부터 CLI에서 레이어별로 설정합니다. **0.14.1 이하에서는 두 속성이 있는 문서를 열 수 없습니다.** 먼저 사본을 보관하세요. 저장소에서는 `FORMA_FILE`로 작업 파일을 지정합니다. 설치한 앱에서는 `forma current`로 프로젝트를 확인하고 해당 프로젝트를 지정해 `node cli.ts` 대신 `forma`를 쓰세요. 예시의 `title`, `photo`, `screen`은 문서에 있는 ID로 바꾸세요.
+
+```sh
+node cli.ts set title --textRendering geometricPrecision
+node cli.ts set photo --imageTint '[0.1,0.2,0.3,0.4]'
+node cli.ts export-batch output --ids screen --formats png,svg --scales 1,2
+```
+
+- `textRendering`은 편집 가능한 글자와 선, 선을 자르는 마스크에 함께 적용합니다. 글자 크기, 자간, 기준선, 자동 줄바꿈 값은 그대로입니다. 서체에 따라 작은 글자가 흐려질 수 있으니 실제 출력 배율에서 비교하세요. 등록 서체는 PNG와 PDF에서 확인하세요. 별도 SVG는 로컬 서체를 Pretendard로 대체합니다.
+- `imageTint`는 빨강, 초록, 파랑, 혼합 비율 순서이며 각각 0~1입니다. 이미지 원본과 투명도를 유지하고 표시할 때 색을 섞습니다. 맞춤의 빈 영역에는 색이 들어가지 않습니다.
+- 불투명한 사진만 덮는 기존 단색 사각형을 대체한다면 사진에 음영을 넣고 그 사각형을 숨기세요. 둘 다 켜면 색이 두 번 섞입니다. 다른 레이어도 덮거나 블렌드 모드가 다르면 기존 구성을 유지하세요.
+- 두 설정은 편집기, 미리보기, PNG, SVG와 PNG 기반 PDF에 반영됩니다. Figma 파일과 플러그인에서 같은 렌더링을 보장하지 않습니다. Figma로 옮길 때는 원래 음영 레이어를 다시 표시하세요.
+
+여러 변경을 [한 번에 적용](#cli-변경-계획-확인하기)하려면 다음 배열을 사용하세요. `shade`는 사진 위 사각형의 ID입니다.
+
+```json
+[
+  {"op":"set","id":"title","props":{"textRendering":"geometricPrecision"}},
+  {"op":"set","id":"photo","props":{"imageTint":[0.1,0.2,0.3,0.4]}},
+  {"op":"set","id":"shade","props":{"hidden":true}}
+]
+```
+
+해제하려면 `set` 작업의 각 속성에 `null`을 쓰거나 아래 명령을 실행하세요. 숨긴 사각형이 있으면 원래 표시 상태로 돌리세요.
+
+```sh
+node cli.ts set title --textRendering none
+node cli.ts set photo --imageTint none
+```
+
 ### 내보내기 대상
 
 상단 **내보내기**를 열고 제목 아래에서 대상과 크기를 확인하세요.

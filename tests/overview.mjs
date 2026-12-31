@@ -324,6 +324,28 @@ try {
   await page.locator('.sheet [data-layer]').first().waitFor({ state: 'attached' })
   assert.equal(await page.locator('.overview').count(), 0)
   console.log('preview during pan, SVG after gesture', moving)
+  // These SVG features must not be approximated by either tile painter.
+  for (const [id, patch, selector] of [
+    ['label0', { textRendering: 'geometricPrecision' }, 'text[text-rendering]'],
+    ['img0', { imageTint: [0.1, 0.2, 0.3, 0.4] }, 'image[filter]'],
+  ]) {
+    await page.route(
+      '**/api/document',
+      async (route) => {
+        const response = await route.fetch()
+        const state = await response.json()
+        Object.assign(
+          state.doc.pages[0].children.find((l) => l.id === id),
+          patch,
+        )
+        await route.fulfill({ response, json: state })
+      },
+      { times: 1 },
+    )
+    await page.reload()
+    await page.locator(`.sheet [data-layer="${id}"] ${selector}`).waitFor({ state: 'attached' })
+    assert.equal(await canvas.count(), 0)
+  }
   assert.equal(readFileSync(file, 'utf8'), original)
   assert.deepEqual(errors, [])
   console.log('F12 overview, hit, image, cache, inline cancel, SVG fallback passed')

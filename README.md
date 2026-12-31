@@ -16,7 +16,7 @@ brew trust --cask 723poil/tap/forma
 brew install --cask 723poil/tap/forma
 ```
 
-응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.1)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.2)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
 0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
 
@@ -67,6 +67,7 @@ npm start
 | [공유 스타일과 테마](docs/usage.md#공유-스타일과-프레임-모드) | 프로젝트 라이브러리를 만든 뒤 속성 패널에서 카드에 같은 스타일을 연결하고 프레임마다 라이트와 다크를 비교합니다. |
 | 문단 정렬하기 | 문단에 커서를 놓거나 여러 문단을 선택하고 [정렬 아이콘](docs/usage.md#문단별-정렬)에서 방향을 고른 뒤 ✓를 누릅니다. |
 | [글자에 선 두르기](docs/usage.md#글자에-선-두르기) | 텍스트의 **테두리**에서 안쪽, 가운데, 바깥쪽을 고르고 선 연결 모양, 두께와 불투명도를 조절합니다. |
+| [글자와 이미지 정밀도](docs/usage.md#글자와-이미지-정밀도) | 0.14.2부터 CLI에서 글자의 정밀 렌더링과 이미지의 소수 RGB 음영을 따로 지정합니다. 0.14.1 이하에서 열려면 먼저 두 설정을 해제하세요. |
 | 문구 수정하기 | 제목을 더블클릭하고 [캔버스에서 편집](docs/usage.md#인라인-텍스트-편집)합니다. 글자를 선택해 [서체, 굵기, 밑줄과 색](docs/usage.md#선택한-글자의-서식)을 바꾸고 **적용**합니다. |
 | 긴 문구 배치하기 | 텍스트를 선택하고 [줄 바꿈](docs/usage.md#텍스트-줄-바꿈)을 **자동**, 높이를 **내용 맞춤**으로 설정합니다. |
 | CLI 변경 계획 | `node cli.ts plan 작업.json`으로 변경 전후 값과 배치 경고를 확인합니다. [계획을 적용할 때](docs/usage.md#cli-변경-계획-확인하기)는 리비전과 계획 ID를 지정합니다. |

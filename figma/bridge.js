@@ -78,6 +78,8 @@ export async function inspect(api, roots) {
       'dash',
       'imageFocus',
       'imageZoom',
+      'imageTint',
+      'textRendering',
       'pinX',
       'pinY',
       'variant',

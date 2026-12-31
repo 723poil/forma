@@ -65,6 +65,9 @@ node cli.ts set 레이어ID --pin-x end --pin-y center
 
 이미지와 스타일
 node cli.ts set avatar --imageFit crop --imageFocus top-right --imageZoom 200
+node cli.ts set photo --imageTint '[0.1,0.2,0.3,0.4]'
+node cli.ts set title --textRendering geometricPrecision
+  --imageTint와 --textRendering은 none으로 해제하세요.
 node cli.ts add path --id curve --nodes '[{"closed":false,"points":[{"x":10,"y":60,"out":{"x":40,"y":0}},{"x":90,"y":60}]}]'
 node cli.ts set card --rotation 90 --pivot-x 50 --pivot-y 50 --flip-x true --flip-y false
 node cli.ts set card --corners '[20,8,20,8]' --strokeAlign inside --dash '[6,3]'
@@ -518,6 +521,7 @@ async function main() {
     'locked',
     'text',
     'textWrap',
+    'textRendering',
     'textStyles',
     'paragraphAlign',
     'fontSize',
@@ -528,6 +532,7 @@ async function main() {
     'align',
     'src',
     'imageFit',
+    'imageTint',
     'imageFocus',
     'imageZoom',
     'labelFit',
@@ -655,12 +660,14 @@ async function main() {
   }
   const props = Object.fromEntries(
     Object.entries(values).map(([k, v]) => {
+      if ((k === 'textRendering' || k === 'imageTint') && v === 'none') return [k, null]
       if (
         [
           'interaction',
           'flowStart',
           'textStyles',
           'paragraphAlign',
+          'imageTint',
           'nodes',
           'vector',
           'fills',

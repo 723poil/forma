@@ -222,6 +222,7 @@ SVG에서는 최상위 프레임과 그룹을 각각 묶음 하나로, 연속된
 - [ADR 0030](adr/0030-path-editing.md)에 따라 [펜](../src/PathEditor.tsx)은 초안을 캔버스에서 관리한다. [점과 경로 변환](../src/pathNodes.ts)은 기존 `vector`를 표시 크기의 점으로 읽고, [공통 작업](../src/ops.ts)은 `props.nodes`를 경계와 `vector`로 바꾼다. 파일에는 점 배열을 따로 저장하지 않는다.
 - [ADR 0029](adr/0029-transforms.md)에 따라 [변환 계산](../src/transform.ts)은 배치 후 레이어의 피벗, 반전과 회전을 부모 행렬에 합성한다. `Entry.x`, `Entry.y`는 배치 좌표의 합이다. `container`는 부모에서 페이지로, `world`는 레이어에서 페이지로 변환한다. `absolute`는 페이지 축에 맞춘 외곽 경계를 반환한다. 캔버스, 미리보기와 내보내기가 이 계산을 공유한다.
 - [ADR 0028](adr/0028-svg-import.md)에 따라 [SVG 가져오기](../src/svgImport.ts)는 saxes로 XML의 허용 목록을 확인한다. svg-pathdata로 경로 경계를 계산해 레이어 원점 기준 절대 명령으로 변환한다. v1 `path`의 `vector`에 명령 `d`, 기준 크기 `w`, `h`, 채우기 규칙 `rule`, 선 끝 `cap`, 연결 `join`을 둔다. [경로 검사](../src/vectorPath.ts)는 경로마다 65,536자와 4,096개 명령을 상한으로 둔다. 출력 시 현재 크기와 기준 크기의 비율로 경로와 선을 함께 조정한다.
+- [ADR 0051](adr/0051-render-precision.md)에 따라 텍스트의 `textRendering`은 SVG 글자, 선과 마스크에 geometricPrecision을 지정한다. 이미지의 `imageTint`는 0~1인 sRGB 세 채널과 혼합 비율이다. 이미지 샘플링 후 색상 행렬로 각 채널을 섞고 알파를 유지한다. 두 속성이 있는 페이지는 전체 보기에서도 SVG를 쓴다. CLI의 `set`에서 null로 해제한다.
 - [ADR 0026](adr/0026-image-framing.md)에 따라 이미지 레이어에만 `imageFit`, `imageFocus`, `imageZoom`을 허용한다. 기본 중앙 채움은 기존 SVG를 유지한다. 자르기 배율은 채움 기준 백분율이며 다른 모드에서는 저장한 값만 유지한다. [공통 렌더러](../src/render.ts)가 초점에 맞춰 확대 위치를 정하고 레이어 경계에서 자른다.
 - 업로드한 이미지는 데이터 URL로 들어가며 랜딩 예제는 [knot.png](../examples/knot.png)를 별도로 참조한다. [첫 문서](../examples/studio.ts)는 파일이 없을 때 만들어진다.
 

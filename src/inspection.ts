@@ -82,6 +82,7 @@ export function inspectLayers(doc: Doc, ids: string[]) {
         strokeAlign: l.strokeAlign,
         strokeOpacity: l.strokeOpacity,
         strokeJoin: l.strokeJoin,
+        imageTint: l.imageTint,
         dash: l.dash,
         radius: l.radius,
         corners: l.corners,
@@ -96,6 +97,7 @@ export function inspectLayers(doc: Doc, ids: string[]) {
             weight: l.weight,
             leading: l.leading,
             tracking: l.tracking,
+            textRendering: l.textRendering,
             align: l.align,
             runs: l.textStyles,
           }

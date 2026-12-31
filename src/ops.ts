@@ -26,6 +26,7 @@ import {
   type Layer,
   type Kind,
 } from './model.ts'
+type RenderingKey = 'textRendering' | 'imageTint'
 export type Operation = {
   op: string
   id?: string
@@ -34,8 +35,9 @@ export type Operation = {
   targetPage?: string
   index?: number
   type?: Kind
-  props?: Omit<Partial<Layer>, LimitKey | 'pinX' | 'pinY' | 'pinBaseX' | 'pinBaseY'> &
-    Partial<Record<LimitKey, number | null>> &
+  props?: Omit<Partial<Layer>, LimitKey | 'pinX' | 'pinY' | 'pinBaseX' | 'pinBaseY' | RenderingKey> & {
+    [K in RenderingKey]?: Layer[K] | null
+  } & Partial<Record<LimitKey, number | null>> &
     Partial<Record<'pinX' | 'pinY', Pin | null>> & { nodes?: Contour[] }
   dx?: number
   dy?: number
@@ -195,6 +197,14 @@ function editLayer(target: Page, item: Operation, selected?: Entry) {
   if ((op === 'remove' || (op === 'set' && 'children' in patch)) && hasLockedChild(layer))
     throw Error('잠긴 자식 레이어가 있습니다.')
   if (op === 'set') {
+    if (layer.type === 'text' && patch.textRendering === null) {
+      delete patch.textRendering
+      delete layer.textRendering
+    }
+    if (layer.type === 'image' && patch.imageTint === null) {
+      delete patch.imageTint
+      delete layer.imageTint
+    }
     if (patch.fill !== undefined && patch.fills === undefined) delete layer.fills
     if (patch.radius !== undefined && patch.corners === undefined) delete layer.corners
     patchLayer(layer, patch, owner)

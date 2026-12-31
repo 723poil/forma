@@ -75,6 +75,7 @@ export type Layer = LayoutProps &
     textStyles?: TextStyle[]
     paragraphAlign?: ParagraphAlign[]
     textWrap?: 'manual' | 'word'
+    textRendering?: 'geometricPrecision'
     fontSize?: number
     font?: string
     weight?: number
@@ -86,6 +87,7 @@ export type Layer = LayoutProps &
     imageFit?: 'contain' | 'cover' | 'crop'
     imageFocus?: (typeof imageFocuses)[number]
     imageZoom?: number
+    imageTint?: [number, number, number, number]
   }
 export type Page = { id: string; name: string; children: Layer[] }
 export type Doc = { library?: Library; version: 1; name: string; pages: Page[] }
@@ -317,7 +319,9 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
               typeof l.sharedStyle === 'string') ||
             (key === 'bindings' && !!doc.library) ||
             ((key === 'part' || key === 'variant') && !!l.component && typeof l[key] === 'string') ||
-            (l.type === 'image' && ['src', 'imageFit', 'imageFocus', 'imageZoom'].includes(key)) ||
+            (l.type === 'image' &&
+              ['src', 'imageFit', 'imageFocus', 'imageZoom', 'imageTint'].includes(key)) ||
+            (key === 'textRendering' && l.type === 'text' && l.textRendering === 'geometricPrecision') ||
             (key === 'labelFit' && l.type === 'text' && typeof l.labelFit === 'boolean') ||
             ((key === 'textWrap' || key === 'textStyles' || key === 'paragraphAlign') &&
               l.type === 'text') ||
@@ -424,6 +428,10 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
       }
       if (l.type === 'path') check(validPath(l.vector), 'SVG 경로')
       if (l.type === 'image') {
+        if (l.imageTint !== undefined) {
+          check(Array.isArray(l.imageTint) && l.imageTint.length === 4, 'imageTint')
+          for (const value of l.imageTint) numeric(value, 'imageTint', 0, 1)
+        }
         if (l.imageFit !== undefined)
           check(['contain', 'cover', 'crop'].includes(l.imageFit), 'imageFit')
         if (l.imageFocus !== undefined) check(imageFocuses.includes(l.imageFocus), 'imageFocus')

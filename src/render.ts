@@ -19,12 +19,16 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
     l.type === 'frame' || l.type === 'image' || (l.type !== 'text' && l.strokeAlign === 'inside')
   let defs = filter + (clip ? `<clipPath id="${clipId}"><${shape}/></clipPath>` : '')
   const text = l.type === 'text' ? textLayout(l) : undefined
+  // Chrome can paint precise glyph strokes individually. Composite their opacity once.
+  const separateStroke = l.textRendering && stroke !== 'none' && (l.strokeOpacity ?? 1) < 1
   const aligned = l.strokeAlign === 'outside' || l.strokeAlign === 'inside'
   const dash = l.dash?.length ? ` stroke-dasharray="${l.dash.join(' ')}"` : ''
   function geometry(color: string, line: string, width: number, opacity = 1, uniform = false): string {
     const alpha = opacity === 1 ? '' : ` opacity="${opacity}"`
     const strokeAlpha =
-      line !== 'none' && l.strokeOpacity !== undefined ? ` stroke-opacity="${l.strokeOpacity}"` : ''
+      line !== 'none' && !separateStroke && l.strokeOpacity !== undefined
+        ? ` stroke-opacity="${l.strokeOpacity}"`
+        : ''
     const join =
       text && line !== 'none' && (aligned || l.strokeJoin)
         ? ` stroke-linejoin="${textStrokeJoin(l)}"`
@@ -68,7 +72,8 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
         })
         .join('')
       const features = auto ? ' style="font-kerning:none;font-variant-ligatures:none"' : ''
-      return `<text xml:space="preserve" text-anchor="${anchor}" font-family="${family}" font-size="${l.fontSize}" font-weight="${l.weight}" letter-spacing="${l.tracking}"${features} ${paint}>${spans}</text>`
+      const precision = l.textRendering ? ' text-rendering="geometricPrecision"' : ''
+      return `<text xml:space="preserve" text-anchor="${anchor}" font-family="${family}" font-size="${l.fontSize}" font-weight="${l.weight}" letter-spacing="${l.tracking}"${features}${precision} ${paint}>${spans}</text>`
     }
     if (l.glyph)
       return `<path d="${icons[l.glyph]}" transform="scale(${w / 24} ${h / 24})" fill="none" stroke="${color}" stroke-width="${glyphStrokeWidth(l)}" stroke-linejoin="round" stroke-linecap="round"${alpha}/>`
@@ -83,8 +88,18 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
     const align = ['Min', 'Mid', 'Max']
     const zoom = l.imageFit === 'crop' ? (l.imageZoom ?? 150) / 100 : 1
     const offset = zoom === 1 ? '' : ` x="${((w - w * zoom) * x) / 2}" y="${((h - h * zoom) * y) / 2}"`
-    body = `<image${offset} href="${l.src === 'knot.png' ? art : l.src}" width="${w * zoom}" height="${h * zoom}" preserveAspectRatio="x${align[x]}Y${align[y]} ${l.imageFit === 'contain' ? 'meet' : 'slice'}" clip-path="url(#${clipId})"/>`
-  } else if (!l.fills && !l.strokeAlign) {
+    let tint = ''
+    if (l.imageTint?.[3]) {
+      // Mix unpremultiplied sRGB channels after sampling, leaving source alpha untouched.
+      const [r, g, b, a] = l.imageTint
+      const k = 1 - a
+      const matrix = `${k} 0 0 0 ${r * a} 0 ${k} 0 0 ${g * a} 0 0 ${k} 0 ${b * a} 0 0 0 1 0`
+      const key = prefix + 'tint-' + id
+      defs += `<filter id="${key}" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="${matrix}"/></filter>`
+      tint = ` filter="url(#${key})"`
+    }
+    body = `<image${offset} href="${l.src === 'knot.png' ? art : l.src}" width="${w * zoom}" height="${h * zoom}" preserveAspectRatio="x${align[x]}Y${align[y]} ${l.imageFit === 'contain' ? 'meet' : 'slice'}"${tint} clip-path="url(#${clipId})"/>`
+  } else if (!l.fills && !l.strokeAlign && !separateStroke) {
     body = geometry(fill, stroke, strokeWidth)
   } else {
     if (!l.fills) body = geometry(fill, 'none', 0)
@@ -96,7 +111,13 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
         body += geometry(p.type === 'solid' ? p.color : `url(#${key})`, 'none', 0, p.opacity)
       })
     if (stroke !== 'none' && strokeWidth && !l.glyph) {
-      border = geometry('none', stroke, aligned ? 2 * strokeWidth : strokeWidth, 1, true)
+      border = geometry(
+        'none',
+        stroke,
+        aligned ? 2 * strokeWidth : strokeWidth,
+        separateStroke ? l.strokeOpacity : 1,
+        true,
+      )
       if (l.strokeAlign === 'inside' && !text) {
         border = `<g clip-path="url(#${clipId})">${border}</g>`
       } else if (aligned) {

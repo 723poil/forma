@@ -24,6 +24,7 @@ const cases = [
   ['승리', 38, 3, 1],
   ['000점', 28, 1, 0.5],
   ['레이블', 20, 1, 0.8],
+  ['가상', 22.25, 1, 0.8, 'miter', 'geometricPrecision'],
   ['H', 38, 3, 0.7],
   ['H', 38, 3, 0.7, 'round'],
   ['H', 38, 3, 0.7, 'miter'],
@@ -32,26 +33,28 @@ const cases = [
 const width = 144,
   height = 72
 // Compare a fill, an unfilled outline and a combined label at identical pixel offsets.
-const children = cases.flatMap(([text, fontSize, strokeWidth, strokeOpacity, strokeJoin], i) =>
-  ['fill', 'edge', 'both'].map((mode, j) =>
-    make('text', {
-      id: mode + i,
-      text,
-      fontSize,
-      weight: 700,
-      font: text === 'H' ? latin.name : korean.name,
-      x: j * width + 12,
-      y: i * height + 14,
-      w: width - 24,
-      h: height - 18,
-      fill: mode === 'edge' ? 'none' : i ? '#FFFFFF' : '#000000',
-      stroke: mode === 'fill' ? 'none' : i ? '#000000' : '#FFFFFF',
-      strokeWidth,
-      strokeOpacity,
-      strokeJoin,
-      strokeAlign: 'outside',
-    }),
-  ),
+const children = cases.flatMap(
+  ([text, fontSize, strokeWidth, strokeOpacity, strokeJoin, textRendering], i) =>
+    ['fill', 'edge', 'both'].map((mode, j) =>
+      make('text', {
+        id: mode + i,
+        text,
+        fontSize,
+        weight: 700,
+        font: text === 'H' ? latin.name : korean.name,
+        x: j * width + 12,
+        y: i * height + 14,
+        w: width - 24,
+        h: height - 18,
+        fill: mode === 'edge' ? 'none' : i ? '#FFFFFF' : '#000000',
+        stroke: mode === 'fill' ? 'none' : i ? '#000000' : '#FFFFFF',
+        strokeWidth,
+        strokeOpacity,
+        strokeJoin,
+        ...(textRendering ? { textRendering } : {}),
+        strokeAlign: 'outside',
+      }),
+    ),
 )
 const frame = make('frame', {
   id: 'board',
@@ -83,6 +86,10 @@ try {
   await page.goto('http://127.0.0.1:' + env.PORT)
   const target = page.locator('[data-layer="both0"] > rect')
   await target.waitFor()
+  assert.equal(
+    await page.locator('[data-layer="both3"] text[text-rendering="geometricPrecision"]').count(),
+    3,
+  )
   await page.evaluate(() => document.fonts.ready)
   const field = (name) => page.getByLabel(name, { exact: true })
   const button = (name) => page.getByRole('button', { name, exact: true })

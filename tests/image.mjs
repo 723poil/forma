@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { make } from '../src/model.ts'
 import { write } from '../store.ts'
+import { pngURL } from '../src/batch.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'forma-image-'))
 console.log(dir)
@@ -165,6 +166,29 @@ try {
   assert.throws(() => cli('set', 'avatar', '--imageZoom', '99'))
   assert.equal(raw(), before)
   cli('set', 'avatar', '--imageFit', 'crop', '--imageZoom', '200', '--imageFocus', 'top-right')
+  assert.deepEqual(await pixels(), crop)
+  const tint = [0.123, 0.031, 0.075, 0.43]
+  cli('set', 'avatar', '--imageTint', JSON.stringify(tint))
+  await page.reload()
+  await page.locator('[data-layer="avatar"] image[filter]').waitFor()
+  const tinted = await pixels()
+  const mix = (p) =>
+    p.map((v, i) => (i === 3 ? v : Math.round(v * (1 - tint[3]) + 255 * tint[i] * tint[3])))
+  assert.deepEqual(tinted, crop.map(mix))
+  for (const scale of [1, 2]) {
+    const source = readFileSync(join(dir, 'avatar.svg'), 'utf8')
+    const url = await page.evaluate(pngURL, { source, width: 100 * scale, height: 100 * scale })
+    const png = Buffer.from(url.split(',')[1], 'base64')
+    assert.equal(png.readUInt32BE(16), 100 * scale)
+    assert.deepEqual((await pixels(png))[0], tinted[0])
+  }
+  assert.equal(cards()[0].src, src)
+  cli('set', 'avatar', '--imageFit', 'contain', '--imageFocus', 'center')
+  assert.deepEqual(
+    (await pixels()).slice(2).map((p) => p[3]),
+    [0, 255, 255, 0],
+  )
+  cli('set', 'avatar', '--imageTint', 'none', '--imageFit', 'crop', '--imageFocus', 'top-right')
   assert.deepEqual(await pixels(), crop)
   cli(
     'add',

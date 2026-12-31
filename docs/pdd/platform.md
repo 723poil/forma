@@ -192,3 +192,7 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 2026-12-31 [배포 커밋](https://github.com/723poil/forma/commit/3108d47c306f9212e54ad7d35254cda7a95c7fbc)의 DMG와 ZIP 해시가 공개 파일과 일치했다. 탭 `dc1adee`에서 실행 중인 Forma를 정상 종료하고 `brew upgrade --cask 723poil/tap/forma`로 0.14.0을 0.14.1로 교체했다. 설치본 서명과 업데이트 내역을 대조했다. 별도 `FORMA_HOME`에서 `/opt/homebrew/bin/forma`로 위 201개 검사를 반복해 통과했다.
 
 저장소 루트에서 `node desktop/test.mjs /Applications/Forma.app`을 실행하면 루트 패키지 버전 0.1.0을 기다리다가 시간 초과가 발생했다. `(cd desktop && node test.mjs /Applications/Forma.app)`으로 다시 실행해 앱 정보의 0.14.1, 임시 프로필 실행과 재실행, 세 화면 폭에서 버튼 가려짐 0개를 확인했다. 사용자 프로젝트와 iCloud 문서는 검사에 사용하지 않았다.
+
+### Forma 0.14.2 글자 렌더링과 이미지 음영 배포
+
+[정밀도 검사](graphics.md#글자-렌더링과-이미지-음영)를 통과한 앱과 CLI를 함께 배포한다. 공개 파일과 로컬 해시가 일치할 때만 탭을 갱신한다. 실행 중인 앱이 정상 종료되지 않으면 교체하지 않는다. 동봉 CLI와 설치 CLI에서 같은 가상 문서에 두 설정을 지정하고 PNG, SVG와 해제 결과를 대조한다. 사용자 프로젝트와 등록 글꼴은 건드리지 않는다.

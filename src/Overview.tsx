@@ -23,6 +23,8 @@ export function canPreview(entries: Entry[]) {
         (l.glyph && l.fills) ||
         (l.type === 'group' && (l.fills || l.stroke !== 'none')) ||
         l.textStyles?.length ||
+        l.textRendering ||
+        l.imageTint ||
         (l.type === 'text' && (localReferences(l).length || l.fills || l.stroke !== 'none')) ||
         (l.type === 'image' && l.src?.startsWith('data:image/gif')) ||
         (l.effects?.length &&
