@@ -196,3 +196,9 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 ### Forma 0.14.2 글자 렌더링과 이미지 음영 배포
 
 [정밀도 검사](graphics.md#글자-렌더링과-이미지-음영)를 통과한 앱과 CLI를 함께 배포한다. 공개 파일과 로컬 해시가 일치할 때만 탭을 갱신한다. 실행 중인 앱이 정상 종료되지 않으면 교체하지 않는다. 동봉 CLI와 설치 CLI에서 같은 가상 문서에 두 설정을 지정하고 PNG, SVG와 해제 결과를 대조한다. 사용자 프로젝트와 등록 글꼴은 건드리지 않는다.
+
+2026-12-31, Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. [소스 커밋](https://github.com/723poil/forma/commit/f6dde5c33e38ef6cf5724dd5d976d32f71513e90)으로 `npm run desktop`, `python3.13 desktop/codec_sources.py`, `npm run test:desktop` 통과. desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 실행했다. 읽기 전용으로 연 DMG의 서명과 버전을 확인하고 앱 787개 항목을 대조했다. [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.2)의 SHA256은 DMG `b2e5225b246a9623219031755438a042a84fbdf25f5eb45a64c191d45f743f95`, ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`으로 로컬과 일치했다.
+
+탭 `1545d4d`에서 `brew upgrade --cask 723poil/tap/forma`로 0.14.1을 0.14.2로 교체했다. 설치본 서명과 업데이트 이력을 확인했다. `(cd desktop && node test.mjs /Applications/Forma.app)`에서 임시 프로필 실행과 재실행, 760, 1061, 1440px에서 가려진 버튼 0개를 확인했다.
+
+두 CLI의 `FORMA_HOME`을 각각 분리했다. 가상 이미지와 miter 바깥선이 있는 200×80 프레임에 [두 설정](../usage.md#글자와-이미지-정밀도)을 적용한 뒤 `get`으로 확인했다. `export-batch`의 PNG와 SVG 1배, 2배 파일 4개가 바이트 단위로 일치했다. 두 설정을 `none`으로 해제하면 문서가 원래 바이트로 돌아왔다. 사용자 프로젝트와 등록 글꼴은 사용하지 않았다. Apple 공증과 이전 버전 복구는 진행하지 않았다.
