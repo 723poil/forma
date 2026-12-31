@@ -188,3 +188,7 @@ macOS 전용 스타일이 편집기 헤더 전체를 창 이동 영역으로 지
 2026-12-31, Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. `npm run desktop`, `python3.13 desktop/codec_sources.py`, `npm run test:desktop` 통과. 임시 프로필로 앱을 두 번 열고 760, 1061, 1440px에서 버튼 가려짐 0개를 확인했다. 동봉 CLI로 [가상 텍스트 201개](delivery.md#텍스트-선-연결-왕복)에 miter를 적용해 저장 결과와 SVG를 대조했다. 첫 문구에 bevel, round, miter를 차례로 설정하고 다시 읽었다.
 
 desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 실행했다. 읽기 전용으로 연 DMG의 서명, 버전과 앱 787개 항목이 일치했다. [0.14.1](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.1)의 로컬 SHA256은 DMG `e1a7e95bf6fa19dbb8df2b755cb35a0f8ed649a1c711148c5976f40ee9d7117c`, ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. Apple 공증과 이전 버전 복구는 진행하지 않았다.
+
+2026-12-31 [배포 커밋](https://github.com/723poil/forma/commit/3108d47c306f9212e54ad7d35254cda7a95c7fbc)의 DMG와 ZIP 해시가 공개 파일과 일치했다. 탭 `dc1adee`에서 실행 중인 Forma를 정상 종료하고 `brew upgrade --cask 723poil/tap/forma`로 0.14.0을 0.14.1로 교체했다. 설치본 서명과 업데이트 내역을 대조했다. 별도 `FORMA_HOME`에서 `/opt/homebrew/bin/forma`로 위 201개 검사를 반복해 통과했다.
+
+저장소 루트에서 `node desktop/test.mjs /Applications/Forma.app`을 실행하면 루트 패키지 버전 0.1.0을 기다리다가 시간 초과가 발생했다. `(cd desktop && node test.mjs /Applications/Forma.app)`으로 다시 실행해 앱 정보의 0.14.1, 임시 프로필 실행과 재실행, 세 화면 폭에서 버튼 가려짐 0개를 확인했다. 사용자 프로젝트와 iCloud 문서는 검사에 사용하지 않았다.
