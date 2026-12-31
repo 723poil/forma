@@ -55,7 +55,10 @@ function insideFill(layer: Layer, rect: Box, text: Box) {
   const radius = layer.corners
     ? Math.max(...layer.corners)
     : Math.min(layer.radius, rect.w / 2, rect.h / 2)
-  const inset = layer.stroke === 'none' || layer.strokeAlign === 'outside' ? 0 : layer.strokeWidth
+  const inset =
+    layer.stroke === 'none' || layer.strokeOpacity === 0 || layer.strokeAlign === 'outside'
+      ? 0
+      : layer.strokeWidth
   const inner = { x: rect.x + inset, y: rect.y + inset, w: rect.w - inset * 2, h: rect.h - inset * 2 }
   if (!covers(inner, text)) return false
   return (

@@ -1,3 +1,4 @@
+import { draw } from '../src/render.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, writeFileSync, renameSync } from 'node:fs'
@@ -228,4 +229,27 @@ test('F37 · 전체 연결의 새 정의, 중첩 문구와 슬롯은 기존 인�
   pollLibrary(target)
   assert.equal(b.read().library().tokens.added.value, 55)
   assert(!syncStatus(target).rows.some((r) => r.id === 'added'))
+})
+
+test('F37 원본 문구와 로컬 서체를 변경하면 인스턴스의 글자 외곽선도 갱신된다', () => {
+  const start = changeLibrary(sample(), [reg, insert('one')])
+  const props = {
+    text: '000점',
+    font: 'local:점수',
+    stroke: '#000000',
+    strokeOpacity: 0.7,
+    strokeWidth: 1,
+    strokeAlign: 'outside' as const,
+  }
+  const first = apply(start, [{ op: 'set', id: 'title', props }]).doc
+  const label = (doc: Doc) => item(doc, 'one').children![0]
+  for (const [key, value] of Object.entries(props)) assert.equal(Reflect.get(label(first), key), value)
+  const second = apply(first, [
+    { op: 'set', id: 'title', props: { text: '승리', font: 'local:제목', strokeWidth: 3 } },
+  ]).doc
+  const xml = draw(label(second))
+  assert.equal(xml.match(/승리/g)?.length, 3)
+  assert.doesNotMatch(xml, /000점/)
+  assert.match(xml, /stroke-width="6" stroke-opacity="0.7"/)
+  assert.equal(label(second).font, 'local:제목')
 })

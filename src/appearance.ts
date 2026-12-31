@@ -16,12 +16,14 @@ export type Appearance = {
   fills?: Paint[]
   corners?: [number, number, number, number]
   strokeAlign?: 'inside' | 'center' | 'outside'
+  strokeOpacity?: number
   dash?: number[]
   effects?: Effect[]
 }
-export const styleKeys = new Set(['fills', 'corners', 'strokeAlign', 'dash', 'effects'])
+export const styleKeys = new Set(['fills', 'corners', 'strokeAlign', 'strokeOpacity', 'dash', 'effects'])
 export const closedShape = (l: Layer) =>
   !l.glyph && ['frame', 'group', 'rect', 'ellipse'].includes(l.type)
+export const canAlignStroke = (l: Layer) => l.type === 'text' || closedShape(l)
 export const hasCorners = (l: Layer) => l.type === 'image' || (closedShape(l) && l.type !== 'ellipse')
 export function validateAppearance(l: Layer, check: (ok: unknown, field: string) => void) {
   const number = (v: number, min: number, max: number) => Number.isFinite(v) && v >= min && v <= max
@@ -47,7 +49,9 @@ export function validateAppearance(l: Layer, check: (ok: unknown, field: string)
       '모서리 반경 네 개',
     )
   if (l.strokeAlign !== undefined)
-    check(closedShape(l) && ['inside', 'center', 'outside'].includes(l.strokeAlign), '선 위치')
+    check(canAlignStroke(l) && ['inside', 'center', 'outside'].includes(l.strokeAlign), '선 위치')
+  if (l.strokeOpacity !== undefined)
+    check(!l.glyph && l.type !== 'image' && number(l.strokeOpacity, 0, 1), '선 불투명도 0~1')
   if (l.dash !== undefined)
     check(
       !l.glyph &&

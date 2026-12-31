@@ -153,3 +153,30 @@ test('F41 한글 버튼 글자 폭을 맞추고 URL의 줄바꿈 후보를 보�
   assert.equal(link.w, 400)
   assert(link.fontSize! * 0.563 * 48 + link.tracking! * 47 < 400)
 })
+
+test('F41 .fig에서 편집 가능한 한글의 선 위치, 색상, 두께, 불투명도를 유지한다', async () => {
+  const children = [0, 0.5, 0.7, 0.8, 1].map((strokeOpacity) =>
+    make('text', {
+      text: '승리',
+      fontSize: 38,
+      fill: '#000000',
+      stroke: '#FFFFFF',
+      strokeAlign: 'outside',
+      strokeWidth: 3,
+      strokeOpacity,
+      opacity: 0.7,
+    }),
+  )
+  const file = await writeFig(
+    prepare({ version: 1, name: '선', pages: [{ id: 'p', name: '검사', children }] }),
+  )
+  const result = await readFig(file.slice().buffer, '선.fig')
+  for (const [i, l] of result.pages[0].children.entries()) {
+    assert.deepEqual(
+      [l.type, l.text, l.stroke, l.strokeAlign, l.strokeWidth],
+      ['text', '승리', '#FFFFFF', 'outside', 3],
+    )
+    assert(Math.abs((l.strokeOpacity ?? 1) - children[i].strokeOpacity!) < 1e-6)
+    assert(Math.abs(l.opacity - 0.7) < 1e-6)
+  }
+})

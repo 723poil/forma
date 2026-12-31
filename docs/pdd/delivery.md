@@ -247,3 +247,13 @@ macOS arm64, Node.js 24.24.0, Chrome 159, Electron 45.8.1, Figma 데스크톱, F
 - 각 페이지를 연 뒤 로컬 복사본 저장을 실행했다. @open-pencil/fig의 parseFigBuffer로 GUID별 문구와 derivedTextData.baselines 개수를 [Forma 줄 배치](../../src/text.ts)와 비교했다. 최종본은 48,683개 레이어의 유형, 이름, 부모, 좌표, 크기와 텍스트 16,546개의 내용, 줄 수가 일치했다. 폰트 대체로 글자 모양, 자간과 크기는 원본과 다르다. 모든 화면의 픽셀 일치나 편집 후 재배치는 검사하지 않았다.
 - [버튼과 URL 회귀 검사](../../tests/figFile.test.ts)를 추가했다. 사용자 파일과 화면 캡처는 저장소에 넣지 않았다. 검증 초안 3개를 휴지통으로 보내고 원본이 남아 있는지 확인했다.
 - 0.10.1 최종본에서 `npm run build`, `npm test` 204개, `npm run test:ui`, `npm run test:proof`, `npm run desktop`, `npm run test:desktop`을 통과했다.
+
+### 텍스트 선 교환
+
+F28, F38, F39, F40, F41. [텍스트 바깥선](graphics.md#텍스트-바깥선과-선-불투명도)이 있는 문구를 플러그인용 JSON과 .fig로 각각 왕복한다. 편집 가능한 문구, 선의 위치, 두께, 색상과 불투명도를 대조한다. 선 불투명도만 바꾸면 비교 결과에 그 차이가 표시되어야 한다. 변환은 사본에서 진행하고 실패해도 원본을 유지한다.
+
+#### 2026-12-31 선 교환 결과
+
+[출력 검사](graphics.md#2026-12-31-텍스트-외곽선-검증)에서 편집기 다운로드와 `node cli.ts export-batch`의 PNG, SVG가 형식별로 바이트까지 일치했다. SVG는 [0050](../adr/0050-font-registry.md)에 따라 등록 글꼴을 넣지 않는다.
+
+`npm test`의 [바이너리 왕복](../../tests/figFile.test.ts)에서 `승리`는 편집 가능한 텍스트였고 흰색 바깥선 3px와 불투명도 0, 0.5, 0.7, 0.8, 1이 오차 0.000001 이내로 돌아왔다. [플러그인 모의 검사](../../tests/figma.test.ts)에서 검은 바깥선 1px, 선 80%, 레이어 70%의 왕복 차이는 없었다. 선을 50%로 바꾸자 `strokeOpacity`만 차이로 표시됐다. 실제 Figma는 미검증이다. 다음 검사는 Figma에서 같은 문구의 선 불투명도를 바꾸고 두 형식의 사본을 다시 여는 것이다.

@@ -172,3 +172,11 @@ macOS 전용 스타일이 편집기 헤더 전체를 창 이동 영역으로 지
 - 임시 프로필에 3페이지 시안과 [글꼴 검사 문서](delivery.md#cli에서-로컬-글꼴로-출력하기)를 두고 0.13.0에서 솔뫼 김대건체 Light와 Medium, 하늘이 내린 인제체, 갈무리9를 등록했다. 같은 프로필을 0.13.1에서 열자 15페이지로 갱신됐고 백업은 이전 시안과 같았다. 사용자 문서와 글꼴 저장소의 바이트가 유지됐고 두 버전의 CLI 모두 누락 0개였다. 새 앱과 CLI의 390 × 540 PNG가 일치했고 CLI PDF는 1페이지였다.
 - `python3.15 desktop/codec_sources.py`, desktop에서 `node release.mjs "$tap"`, `ruby -c dist/forma.rb`, `hdiutil verify` 통과. DMG를 읽기 전용으로 열어 서명, 버전, 앱의 787개 항목과 심볼릭 링크, 저장소의 기본 디자인, 업데이트 목록을 대조했다.
 - [배포 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.13.1)의 로컬 SHA256은 DMG `71bef94ef1ef3e215720e8c9cc652a1effdaef12ed50ef5f67279a9c87d2b1ea`, 코덱 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 기존 Cask가 있어 Homebrew 교체 설치와 이전 버전 복구는 실행하지 않았다. 임시 서명이며 Apple 공증은 받지 않았다.
+
+### Forma 0.14.0 글자 외곽선 배포
+
+저장소의 [텍스트 선 검사](graphics.md#텍스트-바깥선과-선-불투명도)를 통과한 앱과 CLI를 같은 패키지에 담는다. 설치본 교체 없이 임시 문서에서 동봉 CLI로 선 위치와 불투명도를 지정하고 다시 읽는다. 이전 버전 이력, 서명, DMG와 소스 ZIP의 해시가 일치해야 업데이트 목록을 바꾼다. 실패하면 기존 공개 파일과 설치본을 유지한다.
+
+2026-12-31, Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. `npm run build`, `npm --prefix desktop run dist`, `npm run test:desktop` 통과. 임시 프로필에서 실행과 재실행, 760, 1061, 1440px에서 가려진 버튼 0개를 확인했다. 동봉 CLI의 `plan`, `apply`, `get` 결과는 `승리 #FFFFFF 3 outside 0.8`이었다. 솔뫼 김대건체 M은 등록 이름만 사용했다.
+
+`python3.13 desktop/codec_sources.py`와 desktop에서 `node release.mjs`로 이전 이력, 앱 서명과 코덱 ZIP을 확인했다. [0.14.0](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.0)의 로컬 SHA256은 DMG `e54f0b9a3932c3e5ef06a4eb7a1c1cbb1f67bb0e4afdfa196ccf030a1139803c`, ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. Apple 공증, 기존 설치본 교체와 복구는 진행하지 않았다.

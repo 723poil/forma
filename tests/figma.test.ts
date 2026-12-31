@@ -307,3 +307,28 @@ test('F39 선택한 중첩 레이어의 좌표를 캔버스에 맞춘다', async
     [[125, 44]],
   )
 })
+
+test('F38, F39, F40 편집 가능한 텍스트의 바깥선과 선 불투명도 왕복', async () => {
+  const api = host()
+  const roots = frames(sample(), ['button'])
+  Object.assign(roots[0].children[1], {
+    stroke: '#000000',
+    strokeWidth: 1,
+    strokeAlign: 'outside',
+    strokeOpacity: 0.8,
+    opacity: 0.7,
+  })
+  assert.doesNotMatch((await inspect(api, roots)).join(' '), /strokeAlign|strokeOpacity/)
+  const [button] = await insert(api, roots)
+  const label = button.children[1]
+  assert.equal(label.strokeAlign, 'OUTSIDE')
+  assert.equal(label.strokes[0].opacity, 0.8)
+  assert.equal(label.opacity, 0.7)
+  const after = async () => documentFrom(await extract(api)).pages[0].children
+  assert.deepEqual(compare(roots, await after(), 'Forma'), [])
+  label.strokes[0].opacity = 0.5
+  assert.deepEqual(
+    compare(roots, await after(), 'Forma').map((d: any) => d.key),
+    ['strokeOpacity'],
+  )
+})

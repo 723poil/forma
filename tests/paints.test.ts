@@ -173,3 +173,89 @@ test('F17 CLI 계획, 적용, 출력 범위와 잘못된 작업의 파일 보존
   assert.throws(() => cli('export', out, '--id', 'dusk', '--extent', 'bad'))
   assert.equal(raw(), saved)
 })
+
+test('F17, F20 텍스트의 마스크, 본문, 선은 같은 글자와 줄 배치를 사용한다', () => {
+  const label = make('text', {
+    id: 'win',
+    text: '승리\n다음',
+    fontSize: 38,
+    font: 'local:제목',
+    fill: '#000000',
+    stroke: '#FFFFFF',
+    strokeWidth: 3,
+    strokeOpacity: 0.8,
+    strokeAlign: 'outside',
+    textWrap: 'word',
+    w: 120,
+    h: 40,
+    textStyles: [{ start: 1, end: 2, font: 'local:다른체', color: '#FF0000', weight: 700 }],
+  })
+  const xml = draw(label, false, '', 'preview-')
+  assert.match(xml, /mask id="preview-outside-win".*<text .*fill="black"/)
+  assert.match(xml, /fill="none" stroke="#FFFFFF" stroke-width="6" stroke-opacity="0.8"/)
+  assert.equal(xml.match(/#FF0000/g)?.length, 1)
+  assert.equal(xml.match(/font-weight="700"/g)?.length, 3)
+  assert.equal(xml.match(/FormaLocal_/g)?.length, 6)
+  assert.equal(xml.split('y="' + 38 * 0.82 + '"').length - 1, 3)
+  assert.doesNotMatch(xml, /feDropShadow/)
+  label.strokeAlign = 'inside'
+  const inner = draw(label)
+  assert.equal(inner.match(/id="clip-win"/g)?.length, 1)
+  assert.match(inner, /mask id="inside-win".*<text .*fill="white"/)
+  label.strokeOpacity = 0
+  label.strokeAlign = 'outside'
+  assert.deepEqual(exportBounds([label], 'effects'), exportBounds([label]))
+})
+
+test('F17 CLI 텍스트 바깥선 계획을 적용하고 잘못된 위치와 불투명도를 거부한다', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'forma-outline-'))
+  const file = join(dir, 'work.json')
+  const env = {
+    ...process.env,
+    FORMA_HOME: dir,
+    FORMA_FILE: file,
+    FORMA_PROJECT: undefined,
+    FORMA_COPY: undefined,
+  }
+  const cli = (...args: string[]) =>
+    JSON.parse(
+      execFileSync(process.execPath, ['cli.ts', ...args], { env, encoding: 'utf8', stdio: 'pipe' }),
+    )
+  const doc = base()
+  doc.pages[0].children = [
+    make('text', { id: 'win', text: '승리', font: 'local:제목', fontSize: 38, fill: '#000000' }),
+  ]
+  const before = serialize(doc)
+  writeFileSync(file, before)
+  const ops = join(dir, 'ops.json')
+  const props = { stroke: '#FFFFFF', strokeWidth: 3, strokeAlign: 'outside', strokeOpacity: 0.8 }
+  writeFileSync(ops, JSON.stringify([{ op: 'set', id: 'win', props }]))
+  const plan = cli('plan', ops)
+  assert.equal(readFileSync(file, 'utf8'), before)
+  cli('apply', ops, '--revision', plan.baseRevision, '--plan', plan.planId)
+  const saved = cli('get', 'win')
+  for (const [key, value] of Object.entries(props)) assert.equal(saved[key], value)
+  cli('set', 'win', '--strokeOpacity', '0.5')
+  assert.equal(cli('get', 'win').strokeOpacity, 0.5)
+  const current = readFileSync(file)
+  for (const bad of [
+    { strokeAlign: 'outer' },
+    { strokeOpacity: -0.1 },
+    { strokeOpacity: 1.1 },
+    { strokeOpacity: '0.8' },
+  ]) {
+    writeFileSync(
+      ops,
+      JSON.stringify([
+        { op: 'set', id: 'win', props: { text: '변경' } },
+        { op: 'set', id: 'win', props: bad },
+      ]),
+    )
+    assert.throws(() => cli('apply', ops))
+    assert.deepEqual(readFileSync(file), current)
+  }
+  assert.throws(
+    () => apply(doc, [{ op: 'set', id: 'win', props: { strokeOpacity: NaN } }]),
+    /선 불투명도/,
+  )
+})

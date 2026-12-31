@@ -2,6 +2,10 @@
 
 [설계 결정](adr/README.md) | [재현 조건과 검증 기록](pdd/README.md)
 
+## 글자 선을 추가한 뒤 더블클릭이 막히면
+
+[SVG 렌더러](../src/render.ts)에서 선이 투명 선택 영역 위에 놓이면 글자 안의 `tspan`이 클릭을 받는다. 텍스트의 본문과 선을 먼저 합치고 마지막에 선택 영역을 그린다. [브라우저 검사](../tests/text-stroke.mjs)로 중앙 클릭, 인라인 입력과 저장을 확인한다.
+
 ## 업데이트 후 Forma 디자인에 예전 페이지만 보이면
 
 `FORMA_PROJECT=forma forma validate`로 연결 경로를 먼저 확인한다. 연결한 원본의 변경은 저장소에서 확인한다. 기본 디자인이라면 앱의 `Contents/Resources/runtime/default.json`과 사용자 폴더의 `design-default.sha256`을 대조한다. 이 기록은 마지막으로 적용한 배포 시안의 해시다. 사용자가 편집한 `forma.json`과 달라도 정상이다. [백업과 갱신 검사](pdd/forma.md#기본-디자인-갱신)

@@ -106,6 +106,10 @@ export function Inspection({ doc, selected }: { doc: Doc; selected: Layer[] }) {
                   <dt>선</dt>
                   <dd>
                     {style.stroke} {style.strokeWidth}px
+                    {style.strokeAlign &&
+                      ' ' + { inside: '안쪽', center: '가운데', outside: '바깥쪽' }[style.strokeAlign]}
+                    {style.strokeOpacity !== undefined &&
+                      ' ' + +(style.strokeOpacity * 100).toFixed(2) + '%'}
                   </dd>
                 </>
               )}

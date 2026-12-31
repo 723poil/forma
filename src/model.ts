@@ -396,6 +396,7 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
         l.fills !== undefined ||
         l.corners !== undefined ||
         l.strokeAlign !== undefined ||
+        l.strokeOpacity !== undefined ||
         l.dash !== undefined ||
         l.effects !== undefined
       )

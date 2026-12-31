@@ -144,6 +144,7 @@ export function combine(parent: Layer | Page, layers: Layer[], mode: BooleanMode
     fill: base.fill,
     stroke: base.stroke,
     strokeWidth: base.strokeWidth,
+    ...(base.strokeOpacity !== undefined ? { strokeOpacity: base.strokeOpacity } : {}),
     opacity: base.opacity,
     ...(base.fills ? { fills: base.fills } : {}),
     ...(base.effects ? { effects: base.effects } : {}),

@@ -96,11 +96,14 @@ function shape(c: Context, l: Layer, scale: number) {
   }
   if (shadow) c.shadowColor = 'transparent'
   if (l.stroke !== 'none' && l.strokeWidth) {
+    c.save()
+    c.globalAlpha *= l.strokeOpacity ?? 1
     c.strokeStyle = l.stroke
     if (l.strokeAlign === 'inside') c.clip()
     c.lineWidth = l.strokeWidth * (l.strokeAlign === 'inside' ? 2 : 1)
     if (l.dash) c.setLineDash(l.dash)
     c.stroke()
+    c.restore()
   }
 }
 

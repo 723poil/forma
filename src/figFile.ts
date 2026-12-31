@@ -20,7 +20,7 @@ import { fonts, make, prepare, uid, type Doc, type Layer, type Kind } from './mo
 import { checkSize, serialize } from './format.ts'
 import { linearGradientTransform } from '@open-pencil/scene-graph/gradient'
 import { icons } from '../packages/design-system/catalog.ts'
-import { closedShape, glyphStrokeWidth, hasCorners, type Paint } from './appearance.ts'
+import { canAlignStroke, glyphStrokeWidth, hasCorners, type Paint } from './appearance.ts'
 import { fitKoreanText } from './figText.ts'
 import { parsePath } from './vectorPath.ts'
 
@@ -105,6 +105,7 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, knot?: U
     fills,
     strokes: solid(l.stroke).map((p) => ({
       ...p,
+      opacity: l.strokeOpacity ?? 1,
       align: l.strokeAlign === 'inside' ? 'INSIDE' : l.strokeAlign === 'outside' ? 'OUTSIDE' : 'CENTER',
       weight: l.strokeWidth,
       dashPattern: l.dash,
@@ -266,7 +267,8 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces): Layer {
   })
   if (n.independentCorners && hasCorners(l))
     l.corners = [n.topLeftRadius, n.topRightRadius, n.bottomRightRadius, n.bottomLeftRadius]
-  if (stroke && closedShape(l))
+  if (stroke && type !== 'image' && stroke.opacity < 1) l.strokeOpacity = stroke.opacity
+  if (stroke && canAlignStroke(l))
     l.strokeAlign =
       stroke.align === 'INSIDE' ? 'inside' : stroke.align === 'OUTSIDE' ? 'outside' : 'center'
   if (

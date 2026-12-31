@@ -97,7 +97,13 @@ function props(l) {
   }
   for (const k of ['widthMode', 'heightMode']) if (p[k] === 'fixed') delete p[k]
   for (const k of ['fill', 'stroke']) if (p[k]?.startsWith('#')) p[k] = p[k].toUpperCase()
-  if (p.stroke === 'none') delete p.strokeWidth
+  if (p.stroke === 'none') {
+    delete p.strokeWidth
+    delete p.strokeOpacity
+    delete p.strokeAlign
+  }
+  if (p.strokeAlign === 'center') delete p.strokeAlign
+  if (p.strokeOpacity === 1) delete p.strokeOpacity
   if (p.type === 'text') p.font = p.font.replace(/^local:/, '')
   if (p.type === 'image') p.imageFit ??= 'cover'
   return p

@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Blend, Eye, EyeOff, Minus, Plus, Radius, RotateCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button, ColorPicker, Input, NumberField, Select } from '../packages/design-system/index.ts'
-import { closedShape, type Effect, type Paint, type Stop } from './appearance.ts'
+import { canAlignStroke, type Effect, type Paint, type Stop } from './appearance.ts'
 import type { Layer } from './model.ts'
 
 type Props = { l: Layer; edit: (p: Partial<Layer>) => void }
@@ -97,7 +97,7 @@ export function StrokeOptions({ l, edit }: Props) {
   return (
     <div className="stroke-options">
       <div className="grid">
-        {closedShape(l) && (
+        {canAlignStroke(l) && (
           <Select
             aria-label="선 위치"
             value={l.strokeAlign ?? 'center'}
@@ -116,6 +116,7 @@ export function StrokeOptions({ l, edit }: Props) {
           <option value="solid">실선</option>
           <option value="dash">점선</option>
         </Select>
+        {opacity('선', l.strokeOpacity, (strokeOpacity) => edit({ strokeOpacity }))}
       </div>
       {dash.length > 0 && (
         <div className="grid">

@@ -38,7 +38,7 @@ function expand(box: Box, pad: number): Box {
 // Everything is local to the filtered layer. Frame contents are already clipped.
 export function ink(l: Layer): Box {
   const edge =
-    l.stroke === 'none' || l.strokeAlign === 'inside'
+    l.stroke === 'none' || l.strokeOpacity === 0 || l.strokeAlign === 'inside'
       ? 0
       : l.strokeWidth / (l.strokeAlign === 'outside' ? 1 : 2)
   let box = expand({ x: 0, y: 0, w: l.w, h: l.h }, edge)

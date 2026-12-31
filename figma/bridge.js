@@ -1,3 +1,5 @@
+import { canAlignStroke } from '../src/appearance.ts'
+
 const sides = ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom']
 const align = { start: 'MIN', center: 'CENTER', end: 'MAX', 'space-between': 'SPACE_BETWEEN' }
 const weights = [
@@ -79,7 +81,6 @@ export async function inspect(api, roots) {
       'pinX',
       'pinY',
       'variant',
-      'strokeAlign',
       'rowGap',
       'columns',
       'frameMode',
@@ -188,8 +189,9 @@ export async function insert(api, roots, cancelled = () => false) {
     n.visible = !l.hidden
     n.locked = l.locked
     if (l.rotation) n.rotation = -l.rotation
-    n.strokes = solid(l.stroke)
+    n.strokes = solid(l.stroke).map((paint) => ({ ...paint, opacity: l.strokeOpacity ?? 1 }))
     n.strokeWeight = l.strokeWidth
+    if (canAlignStroke(l)) n.strokeAlign = (l.strokeAlign ?? 'center').toUpperCase()
     let paints = solid(l.fill)
     if (l.type === 'image')
       paints = [
@@ -328,7 +330,7 @@ export async function extract(api) {
     if (scope.has(id)) throw Error(path + ' 검사 불가, 중복 ID ' + id)
     scope.add(id)
     const p = n.fills?.[0],
-      s = n.strokes?.[0]
+      s = n.strokes?.find((paint) => paint.visible !== false)
     const type = {
       FRAME: 'frame',
       INSTANCE: 'frame',
@@ -359,6 +361,11 @@ export async function extract(api) {
       opacity: n.opacity,
       hidden: !n.visible,
       locked: n.locked,
+    }
+    if (l.stroke !== 'none') {
+      if (type !== 'image' && s.opacity < 1) l.strokeOpacity = s.opacity
+      if (canAlignStroke(l) && ['INSIDE', 'OUTSIDE', 'CENTER'].includes(n.strokeAlign))
+        l.strokeAlign = n.strokeAlign.toLowerCase()
     }
     if (n.rotation) l.rotation = -n.rotation
     if (n.rotation) warn('회전 기준점 차이 확인')

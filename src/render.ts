@@ -13,15 +13,20 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
   const shape = outline(l)
   const clipId = prefix + 'clip-' + id
   const filterId = prefix + 'fx-' + id
-  const maskId = prefix + 'outside-' + id
+  const maskId = prefix + (l.strokeAlign === 'inside' ? 'inside-' : 'outside-') + id
   const filter = filterSVG(l, filterId)
-  const clip = l.type === 'frame' || l.type === 'image' || l.strokeAlign === 'inside'
+  const clip =
+    l.type === 'frame' || l.type === 'image' || (l.type !== 'text' && l.strokeAlign === 'inside')
   let defs = filter + (clip ? `<clipPath id="${clipId}"><${shape}/></clipPath>` : '')
   const text = l.type === 'text' ? textLayout(l) : undefined
+  const aligned = l.strokeAlign === 'outside' || l.strokeAlign === 'inside'
   const dash = l.dash?.length ? ` stroke-dasharray="${l.dash.join(' ')}"` : ''
-  function geometry(color: string, line: string, width: number, opacity = 1): string {
+  function geometry(color: string, line: string, width: number, opacity = 1, uniform = false): string {
     const alpha = opacity === 1 ? '' : ` opacity="${opacity}"`
-    const paint = `fill="${color}" stroke="${line}" stroke-width="${width}"${dash}${alpha}`
+    const strokeAlpha =
+      line !== 'none' && l.strokeOpacity !== undefined ? ` stroke-opacity="${l.strokeOpacity}"` : ''
+    const join = text && line !== 'none' && aligned ? ' stroke-linejoin="round"' : ''
+    const paint = `fill="${color}" stroke="${line}" stroke-width="${width}"${dash}${alpha}${strokeAlpha}${join}`
     if (l.type === 'path') {
       const v = l.vector!
       return `<path d="${escape(v.d)}" transform="scale(${w / v.w} ${h / v.h})" fill-rule="${v.rule}" stroke-linecap="${v.cap}" stroke-linejoin="${v.join}" ${paint}/>`
@@ -50,9 +55,9 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
                   if (face) {
                     attrs += ` font-family="${fontStack(face)}"`
                   }
-                  if (color) attrs += ` fill="${color}"`
+                  if (color && !uniform) attrs += ` fill="${color}"`
                   if (underline) attrs += ' text-decoration="underline"'
-                  return attrs ? `<tspan${attrs}>${value}</tspan>` : value
+                  return attrs || color ? `<tspan${attrs}>${value}</tspan>` : value
                 })
                 .join('')
             : escape(text)
@@ -88,21 +93,39 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
         body += geometry(p.type === 'solid' ? p.color : `url(#${key})`, 'none', 0, p.opacity)
       })
     if (stroke !== 'none' && strokeWidth && !l.glyph) {
-      const aligned = l.strokeAlign && l.strokeAlign !== 'center'
-      border = geometry('none', stroke, aligned ? 2 * strokeWidth : strokeWidth)
-      if (l.strokeAlign === 'inside') border = `<g clip-path="url(#${clipId})">${border}</g>`
-      if (l.strokeAlign === 'outside') {
-        const pad = strokeWidth
-        const area = `x="${-pad}" y="${-pad}" width="${w + 2 * pad}" height="${h + 2 * pad}"`
-        defs += `<mask id="${maskId}" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="white"/><${shape} fill="black"/></mask>`
+      border = geometry('none', stroke, aligned ? 2 * strokeWidth : strokeWidth, 1, true)
+      if (l.strokeAlign === 'inside' && !text) {
+        border = `<g clip-path="url(#${clipId})">${border}</g>`
+      } else if (aligned) {
+        const outside = l.strokeAlign === 'outside'
+        let pad = strokeWidth
+        let extra = 0
+        if (text) {
+          // Manual lines can overflow the box in either direction, even after a font change.
+          pad += 2 * l.fontSize!
+          for (const line of text.lines) {
+            const width = line.width ?? line.text.length * (2 * l.fontSize! + Math.abs(l.tracking!))
+            extra = Math.max(extra, width - w)
+          }
+        }
+        const area = `x="${-pad - extra}" y="${-pad}" width="${w + 2 * (pad + extra)}" height="${Math.max(h, text?.height ?? 0) + 2 * pad}"`
+        const backdrop = outside ? `<rect ${area} fill="white"/>` : ''
+        const silhouette = text
+          ? geometry(outside ? 'black' : 'white', 'none', 0, 1, true)
+          : `<${shape} fill="black"/>`
+        defs += `<mask id="${maskId}" maskUnits="userSpaceOnUse" ${area}>${backdrop}${silhouette}</mask>`
         border = `<g mask="url(#${maskId})">${border}</g>`
       }
     }
   }
-  if (text && l.textWrap === 'word' && text.height > h) {
-    defs += `<clipPath id="${clipId}"><rect width="${w}" height="${h}"/></clipPath>`
-    body = `<g clip-path="url(#${clipId})">${body}${border}</g>`
+  if (text) {
+    // Keep the interactive hit rectangle above every copy of the text.
+    body += border
     border = ''
+    if (l.textWrap === 'word' && text.height > h) {
+      defs += `<clipPath id="${clipId}"><rect width="${w}" height="${h}"/></clipPath>`
+      body = `<g clip-path="url(#${clipId})">${body}</g>`
+    }
   }
   if (interactive && l.type !== 'group')
     body += `<rect width="${w}" height="${Math.max(h, 6)}" fill="transparent"/>`
