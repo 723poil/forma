@@ -257,3 +257,13 @@ F28, F38, F39, F40, F41. [텍스트 바깥선](graphics.md#텍스트-바깥선�
 [출력 검사](graphics.md#2026-12-31-텍스트-외곽선-검증)에서 편집기 다운로드와 `node cli.ts export-batch`의 PNG, SVG가 형식별로 바이트까지 일치했다. SVG는 [0050](../adr/0050-font-registry.md)에 따라 등록 글꼴을 넣지 않는다.
 
 `npm test`의 [바이너리 왕복](../../tests/figFile.test.ts)에서 `승리`는 편집 가능한 텍스트였고 흰색 바깥선 3px와 불투명도 0, 0.5, 0.7, 0.8, 1이 오차 0.000001 이내로 돌아왔다. [플러그인 모의 검사](../../tests/figma.test.ts)에서 검은 바깥선 1px, 선 80%, 레이어 70%의 왕복 차이는 없었다. 선을 50%로 바꾸자 `strokeOpacity`만 차이로 표시됐다. 실제 Figma는 미검증이다. 다음 검사는 Figma에서 같은 문구의 선 불투명도를 바꾸고 두 형식의 사본을 다시 여는 것이다.
+
+### 텍스트 선 연결 왕복
+
+F38, F39, F40, F41. [텍스트 선 연결](graphics.md#텍스트-선-연결)을 세 가지로 바꿔 .fig와 플러그인용 JSON으로 주고받는다. 편집 가능한 텍스트의 선 위치, 두께와 불투명도를 유지하고 연결만 바꾸면 해당 차이만 보고한다. 실패하면 원본을 유지한다.
+
+2026-12-31 macOS arm64, Node.js 24.6.0. [바이너리 검사](../../tests/figFile.test.ts)에서 .fig의 TEXT 노드에 MITER, ROUND, BEVEL이 기록되고 다시 열어도 위치, 두께와 불투명도가 유지됐다. [플러그인 모의 검사](../../tests/figma.test.ts)에서는 round를 miter로 바꾸자 `strokeJoin`만 차이로 표시됐다.
+
+임시 프레임에 바깥선을 넣은 가상 텍스트 201개를 만들었다. 각 레이어에 `strokeJoin: "miter"`를 지정한 `set` 작업을 `node cli.ts plan`으로 확인했다. 원본 파일은 그대로였고 변경 대상은 201개였다. 해당 리비전과 계획 ID로 `apply`한 뒤 선 연결 외의 속성이 그대로인지 대조했다. SVG에서 `stroke-linejoin="miter"` 201개, `writeFig` 결과에서 MITER와 OUTSIDE인 TEXT 201개, `readFig` 결과에서 miter인 텍스트 201개를 확인했다.
+
+실제 Figma 앱의 화면은 확인하지 않았다. 다음 검사는 동일한 세 문구를 Figma에서 열어 모서리 모양을 비교하는 것이다.

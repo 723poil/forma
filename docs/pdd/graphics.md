@@ -298,3 +298,25 @@ macOS arm64, Node.js 24.6.0, Chrome 159.0.8154.113. 설치본과 실제 문서�
 솔뫼 김대건체 M, 인제체 원본, 설치 앱과 다른 SVG 뷰어는 확인하지 않았다. 해당 서체로 확인할 때는 허용된 글꼴 사본을 임시 등록하고 같은 세 열을 비교한다.
 
 전체 검사를 함께 실행했을 때 `npm run test:proof`는 최대 높이 저장 대기 중, `npm run test:ui`는 라이브러리 화면을 여는 중 시간 초과가 났다. 한 번에 하나씩 실행하자 `npm run test:proof` 전체가 통과했다. UI는 `node tests/library.mjs`부터 `node tests/audit.mjs`까지 남은 25개를 순서대로 실행해 모두 통과했다.
+
+### 텍스트 선 연결
+
+2026-12-31 F17, F20. 0.14.0의 임시 문서에서 바깥선 3px, 불투명도 80%의 `승리`에 `strokeJoin: "miter"`를 지정했다. `node cli.ts plan -`은 “잘못된 디자인 속성, strokeJoin”을 반환했다. 안쪽과 바깥쪽은 항상 둥글게 그렸다.
+
+- 텍스트에서 뾰족하게, 둥글게, 비스듬하게를 고르고 CLI의 `plan`, `apply`, `set`, `get`으로 세 값을 대조한다. 문구나 서체가 바뀌어도 선 위치, 불투명도와 연결 방식은 유지한다.
+- 같은 글자를 PNG, SVG로 내보내 모서리 픽셀을 비교한다. 값이 없는 문서는 기존 안쪽과 바깥쪽의 round, 가운데의 miter, 0.82 기준선을 유지하고 새 값을 자동으로 쓰지 않는다. 텍스트 이외의 레이어나 잘못된 연결 값은 저장 전에 거부하고 원본을 보존한다.
+
+#### 2026-12-31 선 연결 검증
+
+macOS arm64, Node.js 24.6.0, Chrome 159.0.8154.113. 별도 `FORMA_HOME`, `FORMA_FILE`, `FORMA_DESIGN_FILE`로 분리했다. 저장소 디자인 사본에서 [패널 시안](evidence/text-stroke/join-ops.json)을 먼저 적용했다.
+
+- `npm run build`, `node --test --test-concurrency=1 tests/*.test.ts` 230개, `npm run test:proof`, `npm run test:ui`를 차례로 실행해 모두 통과했다. [CLI 검사](../../tests/paints.test.ts)에서 세 값을 저장하고 다시 읽었다. 연결을 생략한 문서의 직렬화 결과와 0.82 기준선은 그대로였다. 지원하지 않는 값과 사각형의 `strokeJoin`은 거부됐다.
+- `node tests/text-stroke.mjs` 통과. [테두리](evidence/text-stroke/join.png)까지 스크롤해 선 연결 입력칸 중심이 가려지지 않았는지 확인했다. 세 옵션을 바꾼 뒤 불투명도 80%를 Enter로 저장했다. 문구를 변경하고 다시 열어도 miter와 80%가 남았다.
+- [픽셀 검사](../../tests/text-stroke.mjs)는 동일한 H의 두께 3px, 선 불투명도 70%에서 외곽선만 그린 열의 알파 합을 비교했다. 아래 순서대로 모서리 면적이 작아졌다. 두 형식 모두 생략한 값과 round가 같았다. 편집기와 CLI가 내보낸 파일도 형식별로 일치했다.
+
+| 출력 | miter | round | bevel | 생략 |
+| --- | ---: | ---: | ---: | ---: |
+| PNG | 68825 | 65895 | 62470 | 65895 |
+| SVG | 68231 | 65585 | 62545 | 65585 |
+
+PNG는 임시 등록한 Space Grotesk, SVG는 대체 서체를 썼다. 실제 사용자 문서, 설치본, iCloud는 사용하지 않았다.

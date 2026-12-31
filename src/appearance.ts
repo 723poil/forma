@@ -1,4 +1,5 @@
 import type { Layer } from './model.ts'
+import type { VectorPath } from './vectorPath.ts'
 
 // Existing glyphs use a two-unit stroke on the 24-unit icon grid.
 export function glyphStrokeWidth(layer: Layer) {
@@ -17,10 +18,24 @@ export type Appearance = {
   corners?: [number, number, number, number]
   strokeAlign?: 'inside' | 'center' | 'outside'
   strokeOpacity?: number
+  strokeJoin?: VectorPath['join']
   dash?: number[]
   effects?: Effect[]
 }
-export const styleKeys = new Set(['fills', 'corners', 'strokeAlign', 'strokeOpacity', 'dash', 'effects'])
+export const styleKeys = new Set([
+  'fills',
+  'corners',
+  'strokeAlign',
+  'strokeOpacity',
+  'strokeJoin',
+  'dash',
+  'effects',
+])
+// Before strokeJoin, aligned text used round joins and centered text used SVG's default.
+export function textStrokeJoin(l: Appearance) {
+  return l.strokeJoin ?? (l.strokeAlign === 'inside' || l.strokeAlign === 'outside' ? 'round' : 'miter')
+}
+export const joinLabels = { miter: '뾰족하게', round: '둥글게', bevel: '비스듬하게' }
 export const closedShape = (l: Layer) =>
   !l.glyph && ['frame', 'group', 'rect', 'ellipse'].includes(l.type)
 export const canAlignStroke = (l: Layer) => l.type === 'text' || closedShape(l)
@@ -52,6 +67,8 @@ export function validateAppearance(l: Layer, check: (ok: unknown, field: string)
     check(canAlignStroke(l) && ['inside', 'center', 'outside'].includes(l.strokeAlign), '선 위치')
   if (l.strokeOpacity !== undefined)
     check(!l.glyph && l.type !== 'image' && number(l.strokeOpacity, 0, 1), '선 불투명도 0~1')
+  if (l.strokeJoin !== undefined)
+    check(l.type === 'text' && ['miter', 'round', 'bevel'].includes(l.strokeJoin), '텍스트 선 연결')
   if (l.dash !== undefined)
     check(
       !l.glyph &&

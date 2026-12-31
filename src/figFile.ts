@@ -20,7 +20,13 @@ import { fonts, make, prepare, uid, type Doc, type Layer, type Kind } from './mo
 import { checkSize, serialize } from './format.ts'
 import { linearGradientTransform } from '@open-pencil/scene-graph/gradient'
 import { icons } from '../packages/design-system/catalog.ts'
-import { canAlignStroke, glyphStrokeWidth, hasCorners, type Paint } from './appearance.ts'
+import {
+  canAlignStroke,
+  glyphStrokeWidth,
+  hasCorners,
+  textStrokeJoin,
+  type Paint,
+} from './appearance.ts'
 import { fitKoreanText } from './figText.ts'
 import { parsePath } from './vectorPath.ts'
 
@@ -117,6 +123,8 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, knot?: U
       l.corners
   }
   if (l.type === 'text') {
+    if (l.stroke !== 'none')
+      props.strokeJoin = textStrokeJoin(l).toUpperCase() as SceneNode['strokeJoin']
     props.text = l.text ?? ''
     const base = figFace(l.font!, l.weight!, faces)
     Object.assign(props, base)
@@ -296,6 +304,7 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces): Layer {
   if (n.flipY) l.flipY = true
   if (container) l.children = children.map((c) => layer(graph, c, faces))
   if (type === 'text') {
+    if (stroke) l.strokeJoin = n.strokeJoin.toLowerCase() as Layer['strokeJoin']
     l.text = n.text
     l.fontSize = Math.max(1, Math.min(n.fontSize, 2000))
     function local(family: string, style?: string | null) {

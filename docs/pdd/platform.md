@@ -180,3 +180,11 @@ macOS 전용 스타일이 편집기 헤더 전체를 창 이동 영역으로 지
 2026-12-31, Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. `npm run build`, `npm --prefix desktop run dist`, `npm run test:desktop` 통과. 임시 프로필에서 실행과 재실행, 760, 1061, 1440px에서 가려진 버튼 0개를 확인했다. 동봉 CLI의 `plan`, `apply`, `get` 결과는 `승리 #FFFFFF 3 outside 0.8`이었다. 솔뫼 김대건체 M은 등록 이름만 사용했다.
 
 `python3.13 desktop/codec_sources.py`와 desktop에서 `node release.mjs`로 이전 이력, 앱 서명과 코덱 ZIP을 확인했다. [0.14.0](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.0)의 로컬 SHA256은 DMG `e54f0b9a3932c3e5ef06a4eb7a1c1cbb1f67bb0e4afdfa196ccf030a1139803c`, ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. Apple 공증, 기존 설치본 교체와 복구는 진행하지 않았다.
+
+### Forma 0.14.1 텍스트 선 연결 배포
+
+[텍스트 선 연결](graphics.md#텍스트-선-연결)을 지원하는 앱과 CLI를 함께 배포한다. 이전 이력, 앱 서명, DMG와 코덱 소스 ZIP을 확인하고 공개 파일의 해시가 일치할 때만 탭을 갱신한다. 실행 중인 앱은 정상 종료한 뒤 Homebrew로 교체한다. 종료를 취소하면 기존 설치를 유지한다. 설치된 CLI로 임시 문서에 선 연결을 지정하고 다시 읽는다.
+
+2026-12-31, Apple Silicon Mac, Node.js 24.6.0, Electron 45.8.1. `npm run desktop`, `python3.13 desktop/codec_sources.py`, `npm run test:desktop` 통과. 임시 프로필로 앱을 두 번 열고 760, 1061, 1440px에서 버튼 가려짐 0개를 확인했다. 동봉 CLI로 [가상 텍스트 201개](delivery.md#텍스트-선-연결-왕복)에 miter를 적용해 저장 결과와 SVG를 대조했다. 첫 문구에 bevel, round, miter를 차례로 설정하고 다시 읽었다.
+
+desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 실행했다. 읽기 전용으로 연 DMG의 서명, 버전과 앱 787개 항목이 일치했다. [0.14.1](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.1)의 로컬 SHA256은 DMG `e1a7e95bf6fa19dbb8df2b755cb35a0f8ed649a1c711148c5976f40ee9d7117c`, ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. Apple 공증과 이전 버전 복구는 진행하지 않았다.

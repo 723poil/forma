@@ -68,7 +68,7 @@ node cli.ts set avatar --imageFit crop --imageFocus top-right --imageZoom 200
 node cli.ts add path --id curve --nodes '[{"closed":false,"points":[{"x":10,"y":60,"out":{"x":40,"y":0}},{"x":90,"y":60}]}]'
 node cli.ts set card --rotation 90 --pivot-x 50 --pivot-y 50 --flip-x true --flip-y false
 node cli.ts set card --corners '[20,8,20,8]' --strokeAlign inside --dash '[6,3]'
-node cli.ts set title --stroke '#FFFFFF' --strokeWidth 3 --strokeAlign outside --strokeOpacity 0.8
+node cli.ts set title --stroke '#FFFFFF' --strokeWidth 3 --strokeAlign outside --strokeOpacity 0.8 --strokeJoin miter
   --fills와 --effects에는 JSON 배열을 넣으세요.
 
 로컬 글꼴
@@ -502,6 +502,7 @@ async function main() {
     'fills',
     'corners',
     'strokeAlign',
+    'strokeJoin',
     'strokeOpacity',
     'dash',
     'effects',

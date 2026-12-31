@@ -25,18 +25,21 @@ const cases = [
   ['000점', 28, 1, 0.5],
   ['레이블', 20, 1, 0.8],
   ['H', 38, 3, 0.7],
+  ['H', 38, 3, 0.7, 'round'],
+  ['H', 38, 3, 0.7, 'miter'],
+  ['H', 38, 3, 0.7, 'bevel'],
 ]
 const width = 144,
   height = 72
 // Compare a fill, an unfilled outline and a combined label at identical pixel offsets.
-const children = cases.flatMap(([text, fontSize, strokeWidth, strokeOpacity], i) =>
+const children = cases.flatMap(([text, fontSize, strokeWidth, strokeOpacity, strokeJoin], i) =>
   ['fill', 'edge', 'both'].map((mode, j) =>
     make('text', {
       id: mode + i,
       text,
       fontSize,
       weight: 700,
-      font: i === 3 ? latin.name : korean.name,
+      font: text === 'H' ? latin.name : korean.name,
       x: j * width + 12,
       y: i * height + 14,
       w: width - 24,
@@ -45,6 +48,7 @@ const children = cases.flatMap(([text, fontSize, strokeWidth, strokeOpacity], i)
       stroke: mode === 'fill' ? 'none' : i ? '#000000' : '#FFFFFF',
       strokeWidth,
       strokeOpacity,
+      strokeJoin,
       strokeAlign: 'outside',
     }),
   ),
@@ -118,12 +122,14 @@ try {
           const [fill, edge, both] = [0, 1, 2].map(
             (i) => ctx.getImageData(width * i, height * row, width, height).data,
           )
-          let peak = 0,
+          let ink = 0,
+            peak = 0,
             inside = 0,
             leaks = 0,
             changed = 0
           const bounds = Array.from({ length: 2 }, () => [width, height, 0, 0])
           for (let i = 3; i < fill.length; i += 4) {
+            ink += edge[i]
             peak = Math.max(peak, edge[i])
             if (fill[i] === 255) {
               inside++
@@ -142,6 +148,7 @@ try {
             }
           }
           return {
+            ink,
             peak,
             inside,
             leaks,
@@ -159,6 +166,10 @@ try {
       },
     )
     console.log(format, JSON.stringify(stats))
+    // The straight stems of H have identical bounds. Only the corner coverage changes.
+    const [legacy, round, miter, bevel] = stats.slice(-4)
+    assert.equal(legacy.ink, round.ink)
+    assert(miter.ink > round.ink && round.ink > bevel.ink)
     for (const [i, { peak, inside, leaks, changed, growth }] of stats.entries()) {
       assert(inside > 20)
       assert.equal(leaks, 0)
@@ -182,6 +193,22 @@ try {
   )
   await save(() => field('선 위치').selectOption('inside'))
   await save(() => field('선 위치').selectOption('outside'))
+  const joinField = field('선 연결')
+  assert.equal(await joinField.inputValue(), 'round')
+  await joinField.hover()
+  assert(
+    await joinField.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el
+    }),
+  )
+  for (const value of ['bevel', 'round', 'miter']) {
+    await save(() => joinField.selectOption(value))
+    assert.equal(
+      await page.locator('[data-layer="both0"] text').last().getAttribute('stroke-linejoin'),
+      value,
+    )
+  }
   await alpha.click()
   await alpha.fill('80')
   await save(() => alpha.press('Enter'))
@@ -195,6 +222,7 @@ try {
   const texts = page.locator('[data-layer="both0"] text')
   assert.deepEqual(await texts.allTextContents(), ['완료', '완료', '완료'])
   assert.equal(await texts.last().getAttribute('stroke-opacity'), '0.8')
+  assert.equal(await texts.last().getAttribute('stroke-linejoin'), 'miter')
   assert.deepEqual(errors, [])
 } finally {
   server.kill()

@@ -1,7 +1,14 @@
 import { ArrowDown, ArrowUp, Blend, Eye, EyeOff, Minus, Plus, Radius, RotateCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button, ColorPicker, Input, NumberField, Select } from '../packages/design-system/index.ts'
-import { canAlignStroke, type Effect, type Paint, type Stop } from './appearance.ts'
+import {
+  canAlignStroke,
+  joinLabels,
+  textStrokeJoin,
+  type Effect,
+  type Paint,
+  type Stop,
+} from './appearance.ts'
 import type { Layer } from './model.ts'
 
 type Props = { l: Layer; edit: (p: Partial<Layer>) => void }
@@ -117,6 +124,19 @@ export function StrokeOptions({ l, edit }: Props) {
           <option value="dash">점선</option>
         </Select>
         {opacity('선', l.strokeOpacity, (strokeOpacity) => edit({ strokeOpacity }))}
+        {l.type === 'text' && (
+          <Select
+            aria-label="선 연결"
+            value={textStrokeJoin(l)}
+            onChange={(e) => edit({ strokeJoin: e.target.value as Layer['strokeJoin'] })}
+          >
+            {Object.entries(joinLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        )}
       </div>
       {dash.length > 0 && (
         <div className="grid">

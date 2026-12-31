@@ -1,4 +1,4 @@
-import { canAlignStroke } from '../src/appearance.ts'
+import { canAlignStroke, textStrokeJoin } from '../src/appearance.ts'
 
 const sides = ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom']
 const align = { start: 'MIN', center: 'CENTER', end: 'MAX', 'space-between': 'SPACE_BETWEEN' }
@@ -192,6 +192,7 @@ export async function insert(api, roots, cancelled = () => false) {
     n.strokes = solid(l.stroke).map((paint) => ({ ...paint, opacity: l.strokeOpacity ?? 1 }))
     n.strokeWeight = l.strokeWidth
     if (canAlignStroke(l)) n.strokeAlign = (l.strokeAlign ?? 'center').toUpperCase()
+    if (l.type === 'text' && l.stroke !== 'none') n.strokeJoin = textStrokeJoin(l).toUpperCase()
     let paints = solid(l.fill)
     if (l.type === 'image')
       paints = [
@@ -366,6 +367,8 @@ export async function extract(api) {
       if (type !== 'image' && s.opacity < 1) l.strokeOpacity = s.opacity
       if (canAlignStroke(l) && ['INSIDE', 'OUTSIDE', 'CENTER'].includes(n.strokeAlign))
         l.strokeAlign = n.strokeAlign.toLowerCase()
+      if (type === 'text' && ['MITER', 'ROUND', 'BEVEL'].includes(n.strokeJoin))
+        l.strokeJoin = n.strokeJoin.toLowerCase()
     }
     if (n.rotation) l.rotation = -n.rotation
     if (n.rotation) warn('회전 기준점 차이 확인')

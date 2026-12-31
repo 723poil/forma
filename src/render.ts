@@ -1,4 +1,4 @@
-import { glyphStrokeWidth } from './appearance.ts'
+import { glyphStrokeWidth, textStrokeJoin } from './appearance.ts'
 import { isLocalFont, fontStack } from './fontNames.ts'
 import { svgTransform } from './transform.ts'
 import { icons } from '../packages/design-system/catalog.ts'
@@ -25,7 +25,10 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
     const alpha = opacity === 1 ? '' : ` opacity="${opacity}"`
     const strokeAlpha =
       line !== 'none' && l.strokeOpacity !== undefined ? ` stroke-opacity="${l.strokeOpacity}"` : ''
-    const join = text && line !== 'none' && aligned ? ' stroke-linejoin="round"' : ''
+    const join =
+      text && line !== 'none' && (aligned || l.strokeJoin)
+        ? ` stroke-linejoin="${textStrokeJoin(l)}"`
+        : ''
     const paint = `fill="${color}" stroke="${line}" stroke-width="${width}"${dash}${alpha}${strokeAlpha}${join}`
     if (l.type === 'path') {
       const v = l.vector!

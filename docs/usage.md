@@ -374,15 +374,16 @@ echo '[{"op":"ungroup","id":"portrait"}]' | node cli.ts apply -
 1. 텍스트 하나를 선택하고 **테두리** 옆의 더하기를 누르세요.
 2. 색과 두께를 입력하고 **선 위치**를 **바깥쪽**으로 바꾸세요. 3px를 입력하면 글자 외곽에서 바깥으로 3px까지 그립니다. 선은 문구나 서체를 바꿀 때 함께 바뀝니다.
 3. **테두리**의 **선 불투명도**를 80%로 낮춰도 글자색은 유지됩니다. **모양**의 불투명도는 글자와 선을 함께 바꿉니다.
+4. **선 연결**에서 모서리를 뾰족하게(`miter`), 둥글게(`round`), 비스듬하게(`bevel`) 바꾸세요. 지정하지 않은 문서는 안쪽과 바깥쪽은 둥글게, 가운데는 뾰족하게 표시합니다. 연결 방식을 지정한 뒤에는 선 위치를 바꿔도 유지됩니다.
 
 CLI에서는 선 위치에 `inside`, `center`(기본), `outside`를 씁니다. `strokeOpacity`는 0~1이며 생략한 새 레이어는 1입니다. 기존 레이어에서 생략하면 이전 값이 유지됩니다.
 
 ```sh
-node cli.ts set title --stroke '#FFFFFF' --strokeWidth 3 --strokeAlign outside --strokeOpacity 1
+node cli.ts set title --stroke '#FFFFFF' --strokeWidth 3 --strokeAlign outside --strokeOpacity 1 --strokeJoin miter
 node cli.ts set label --stroke '#000000' --strokeWidth 1 --strokeAlign outside --strokeOpacity 0.8
 ```
 
-선이 상자 밖으로 나가면 **효과 포함**으로 내보내세요. 상위 프레임의 잘림은 유지됩니다. PNG는 등록한 서체를 사용합니다. SVG에서는 대체 서체인 Pretendard의 글자 모양을 따라 선이 그려집니다. 구버전은 텍스트 선 위치와 선 불투명도를 읽을 수 없으므로 적용 전 JSON을 백업하세요.
+선이 상자 밖으로 나가면 **효과 포함**으로 내보내세요. 상위 프레임의 잘림은 유지됩니다. PNG는 등록한 서체를 사용합니다. SVG에서는 대체 서체인 Pretendard의 글자 모양을 따라 선이 그려집니다. 0.14.0은 `strokeJoin`을, 그 이전 버전은 텍스트 선 위치와 선 불투명도도 읽지 못합니다. 이전 버전과 함께 쓸 때는 적용 전 JSON을 백업하세요.
 
 ### 내보내기 대상
 

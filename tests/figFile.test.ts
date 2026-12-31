@@ -155,7 +155,8 @@ test('F41 한글 버튼 글자 폭을 맞추고 URL의 줄바꿈 후보를 보�
 })
 
 test('F41 .fig에서 편집 가능한 한글의 선 위치, 색상, 두께, 불투명도를 유지한다', async () => {
-  const children = [0, 0.5, 0.7, 0.8, 1].map((strokeOpacity) =>
+  const joins = ['miter', 'round', 'bevel', undefined, 'miter'] as const
+  const children = [0, 0.5, 0.7, 0.8, 1].map((strokeOpacity, i) =>
     make('text', {
       text: '승리',
       fontSize: 38,
@@ -164,11 +165,18 @@ test('F41 .fig에서 편집 가능한 한글의 선 위치, 색상, 두께, 불�
       strokeAlign: 'outside',
       strokeWidth: 3,
       strokeOpacity,
+      strokeJoin: joins[i],
       opacity: 0.7,
     }),
   )
   const file = await writeFig(
     prepare({ version: 1, name: '선', pages: [{ id: 'p', name: '검사', children }] }),
+  )
+  const { parseFigBuffer } = await import('@open-pencil/fig')
+  const labels = parseFigBuffer(file.slice().buffer).nodeChanges.filter((l) => l.type === 'TEXT')
+  assert.deepEqual(
+    labels.map((l) => l.strokeJoin),
+    ['MITER', 'ROUND', 'BEVEL', 'ROUND', 'MITER'],
   )
   const result = await readFig(file.slice().buffer, '선.fig')
   for (const [i, l] of result.pages[0].children.entries()) {
@@ -176,6 +184,7 @@ test('F41 .fig에서 편집 가능한 한글의 선 위치, 색상, 두께, 불�
       [l.type, l.text, l.stroke, l.strokeAlign, l.strokeWidth],
       ['text', '승리', '#FFFFFF', 'outside', 3],
     )
+    assert.equal(l.strokeJoin, joins[i] ?? 'round')
     assert(Math.abs((l.strokeOpacity ?? 1) - children[i].strokeOpacity!) < 1e-6)
     assert(Math.abs(l.opacity - 0.7) < 1e-6)
   }

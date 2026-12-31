@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Button } from '../packages/design-system/index.ts'
 import type { Doc, Layer } from './model.ts'
 import { inspectLayers } from './inspection.ts'
+import { joinLabels } from './appearance.ts'
 import { registeredFonts } from './localFonts.ts'
 
 const px = (value: number) => Number(value.toFixed(2))
@@ -110,6 +111,7 @@ export function Inspection({ doc, selected }: { doc: Doc; selected: Layer[] }) {
                       ' ' + { inside: '안쪽', center: '가운데', outside: '바깥쪽' }[style.strokeAlign]}
                     {style.strokeOpacity !== undefined &&
                       ' ' + +(style.strokeOpacity * 100).toFixed(2) + '%'}
+                    {style.strokeJoin && ' ' + joinLabels[style.strokeJoin]}
                   </dd>
                 </>
               )}

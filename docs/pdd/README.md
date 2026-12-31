@@ -26,7 +26,7 @@
 | F14 | [CLI 조회, 변경 미리보기, 차이와 일괄 적용](automation.md#f14) | [명령 예시](evidence/plan/plan.png), [좁은 창](evidence/plan/plan-small.png) |
 | F15 | [레이아웃과 접근성 검사, 수정안 생성](automation.md#f15) | [검사](evidence/audit/report.png), [수정안](evidence/audit/plan.png), [편집 흐름](../usability-review.md) |
 | F16 | [선택형 로컬 MCP 어댑터](automation.md#f16) | — |
-| F17 | [다중 채우기, 그라디언트, 선, 반경과 효과](graphics.md#f17) | [그라디언트](evidence/paints/gradient.png), [선택 크기](evidence/paints/crop.png), [효과 포함](evidence/paints/effects.png), [글자 외곽선](graphics.md#텍스트-바깥선과-선-불투명도) |
+| F17 | [다중 채우기, 그라디언트, 선, 반경과 효과](graphics.md#f17) | [그라디언트](evidence/paints/gradient.png), [선택 크기](evidence/paints/crop.png), [효과 포함](evidence/paints/effects.png), [글자 외곽선](graphics.md#텍스트-바깥선과-선-불투명도), [선 연결](graphics.md#텍스트-선-연결) |
 | F18 | [이미지 자르기, 마스크, 안전한 SVG 가져오기](graphics.md#f18) | [이미지 검증](graphics.md#2026-12-27-이미지-구도와-이동-검증), [아바타와 배너](evidence/image/crop.png)<br>[마스크 검증](graphics.md#2026-12-27-마스크-그룹-검증), [마스크 그룹](evidence/image/mask.png), [좁은 창](evidence/image/mask-mobile.png)<br>[SVG 검증](graphics.md#2026-12-27-로컬-svg-검증과-f18-판정), [레이어 변환](evidence/svg-import/imported.png), [외부 이미지 거부](evidence/svg-import/rejected.png) |
 | F19 | [회전, 벡터 경로와 도형 연산](graphics.md#f19) | [회전한 부모와 자식 핸들](evidence/transform/nested.png), [펜](evidence/pen/draft.png), [점 편집](evidence/pen/edit.png), [가져온 경로](evidence/pen/imported.png)<br>[도형 연산](evidence/boolean/controls.png), [세 가지 결과](evidence/boolean/results.png), [좁은 창](evidence/boolean/mobile.png) |
 | F20 | [문자 범위 스타일, 인라인 편집, 로컬 글꼴](graphics.md#f20) | [문자 선택](evidence/inline/edit.png), [좁은 창](evidence/inline/mobile.png), [굵게](evidence/inline/bold-mobile.png), [서식 복원](evidence/inline/bold.png), [로컬 글꼴 대체](evidence/inline/font-fallback.png), [글꼴 관리](graphics.md#로컬-글꼴-관리) |

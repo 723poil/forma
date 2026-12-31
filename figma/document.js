@@ -1,6 +1,7 @@
 import { prepare, fonts } from '../src/model.ts'
 import { capture, treeLayers } from '../src/componentTree.ts'
 import { isLocalFont } from '../src/fontNames.ts'
+import { textStrokeJoin } from '../src/appearance.ts'
 
 export function frames(doc, ids) {
   const roots = structuredClone(doc.pages.flatMap((p) => p.children.filter((l) => ids.includes(l.id))))
@@ -101,7 +102,8 @@ function props(l) {
     delete p.strokeWidth
     delete p.strokeOpacity
     delete p.strokeAlign
-  }
+    delete p.strokeJoin
+  } else if (p.type === 'text') p.strokeJoin = textStrokeJoin(p)
   if (p.strokeAlign === 'center') delete p.strokeAlign
   if (p.strokeOpacity === 1) delete p.strokeOpacity
   if (p.type === 'text') p.font = p.font.replace(/^local:/, '')

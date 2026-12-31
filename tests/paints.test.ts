@@ -100,6 +100,7 @@ test('F17 잘못된 스타일과 외부 참조는 저장 전에 거부한다', (
     { dash: [3] },
     { dash: [1, 0] },
     { strokeAlign: 'mid' },
+    { strokeJoin: 'miter' },
     { fills: [null] },
     { fills: [{ ...linear, angle: NaN }] },
     { fills: [{ ...linear, stops: [stop] }] },
@@ -228,18 +229,29 @@ test('F17 CLI 텍스트 바깥선 계획을 적용하고 잘못된 위치와 불
   const before = serialize(doc)
   writeFileSync(file, before)
   const ops = join(dir, 'ops.json')
-  const props = { stroke: '#FFFFFF', strokeWidth: 3, strokeAlign: 'outside', strokeOpacity: 0.8 }
+  const props = {
+    stroke: '#FFFFFF',
+    strokeWidth: 3,
+    strokeAlign: 'outside',
+    strokeOpacity: 0.8,
+    strokeJoin: 'miter',
+  }
   writeFileSync(ops, JSON.stringify([{ op: 'set', id: 'win', props }]))
   const plan = cli('plan', ops)
   assert.equal(readFileSync(file, 'utf8'), before)
   cli('apply', ops, '--revision', plan.baseRevision, '--plan', plan.planId)
   const saved = cli('get', 'win')
   for (const [key, value] of Object.entries(props)) assert.equal(saved[key], value)
+  for (const join of ['bevel', 'round', 'miter']) {
+    cli('set', 'win', '--strokeJoin', join)
+    assert.equal(cli('get', 'win').strokeJoin, join)
+  }
   cli('set', 'win', '--strokeOpacity', '0.5')
   assert.equal(cli('get', 'win').strokeOpacity, 0.5)
   const current = readFileSync(file)
   for (const bad of [
     { strokeAlign: 'outer' },
+    { strokeJoin: 'sharp' },
     { strokeOpacity: -0.1 },
     { strokeOpacity: 1.1 },
     { strokeOpacity: '0.8' },
@@ -258,4 +270,34 @@ test('F17 CLI 텍스트 바깥선 계획을 적용하고 잘못된 위치와 불
     () => apply(doc, [{ op: 'set', id: 'win', props: { strokeOpacity: NaN } }]),
     /선 불투명도/,
   )
+})
+
+test('F17 텍스트 선 연결 생략 시 0.14.0의 기본값과 기준선을 유지한다', () => {
+  for (const strokeAlign of [undefined, 'center', 'inside', 'outside'] as const) {
+    const doc = base()
+    const l = make('text', {
+      id: 't',
+      text: '승리',
+      fontSize: 38,
+      stroke: '#FFFFFF',
+      strokeWidth: 3,
+      strokeAlign,
+      strokeOpacity: 0.8,
+    })
+    doc.pages[0].children = [l]
+    const previous = serialize(doc)
+    const xml = draw(l)
+    if (strokeAlign === 'inside' || strokeAlign === 'outside')
+      assert.match(xml, /stroke-linejoin="round"/)
+    else assert.doesNotMatch(xml, /stroke-linejoin/)
+    assert.equal(serialize(parseDocument(Buffer.from(previous))), previous)
+    for (const strokeJoin of ['miter', 'round', 'bevel'] as const) {
+      const next = apply(doc, [{ op: 'set', id: 't', props: { strokeJoin } }]).doc.pages[0].children[0]
+      const rendered = draw(next)
+      assert.equal(rendered.split('stroke-linejoin="' + strokeJoin + '"').length - 1, 1)
+      assert(rendered.includes('y="' + 38 * 0.82 + '"'))
+      assert.equal(next.strokeOpacity, 0.8)
+      assert.equal(next.strokeAlign, strokeAlign)
+    }
+  }
 })

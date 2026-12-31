@@ -81,6 +81,7 @@ export function inspectLayers(doc: Doc, ids: string[]) {
         strokeWidth: l.glyph ? glyphStrokeWidth(l) : l.strokeWidth,
         strokeAlign: l.strokeAlign,
         strokeOpacity: l.strokeOpacity,
+        strokeJoin: l.strokeJoin,
         dash: l.dash,
         radius: l.radius,
         corners: l.corners,

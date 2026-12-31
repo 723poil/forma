@@ -322,13 +322,40 @@ test('F38, F39, F40 편집 가능한 텍스트의 바깥선과 선 불투명도 
   const [button] = await insert(api, roots)
   const label = button.children[1]
   assert.equal(label.strokeAlign, 'OUTSIDE')
+  assert.equal(label.strokeJoin, 'ROUND')
   assert.equal(label.strokes[0].opacity, 0.8)
   assert.equal(label.opacity, 0.7)
   const after = async () => documentFrom(await extract(api)).pages[0].children
   assert.deepEqual(compare(roots, await after(), 'Forma'), [])
+  label.strokeJoin = 'MITER'
+  assert.deepEqual(
+    compare(roots, await after(), 'Forma').map((d: any) => d.key),
+    ['strokeJoin'],
+  )
+  label.strokeJoin = 'ROUND'
   label.strokes[0].opacity = 0.5
   assert.deepEqual(
     compare(roots, await after(), 'Forma').map((d: any) => d.key),
     ['strokeOpacity'],
   )
+})
+
+test('F38, F39 텍스트 선 연결을 세 가지로 설정해 플러그인에서 왕복한다', async () => {
+  for (const strokeJoin of ['miter', 'round', 'bevel']) {
+    const api = host()
+    const roots = frames(sample(), ['button'])
+    Object.assign(roots[0].children[1], {
+      stroke: '#FFFFFF',
+      strokeWidth: 3,
+      strokeAlign: 'outside',
+      strokeOpacity: 0.8,
+      strokeJoin,
+    })
+    await inspect(api, roots)
+    const [button] = await insert(api, roots)
+    assert.equal(button.children[1].strokeJoin, strokeJoin.toUpperCase())
+    const result = documentFrom(await extract(api)).pages[0].children
+    assert.equal(result[0].children![1].strokeJoin, strokeJoin)
+    assert.deepEqual(compare(roots, result, 'Forma'), [])
+  }
 })
