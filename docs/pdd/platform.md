@@ -308,3 +308,11 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 - [설치 앱의 FIG 검사](delivery.md#설치-앱과-여러-페이지의-재생-검사)를 통과했다. `node tests/shared-fonts.mjs desktop/dist/mac-arm64/Forma.app`에서 두 프로필을 차례로 열어 글꼴 복사, 다운로드 대기, 재시도, 해제 뒤 자동 등록, 중복 방지를 확인했다. 앱과 내장 CLI의 PNG는 8,827바이트로 일치했다.
 - 앱 검사를 동시에 실행했을 때 프로젝트 창과 두 번째 프로필 본문을 기다리다 시간 초과가 발생했다. 원인은 확정하지 못했다. 단독으로 실행한 글꼴 검사와 `npm run test:desktop`은 통과했다. desktop 폴더에서 `node design-source.test.mjs`, `node shared-files.test.mjs dist/mac-arm64/Forma.app`도 통과했다.
 - `python3.13 desktop/codec_sources.py`로 소스 ZIP을 만들고 `node release.mjs`에 임시 Tap 경로를 넘겨 ZIP과 직전 이력을 검사했다. `hdiutil verify` 후 DMG를 읽기 전용으로 연결해 `codesign --verify --deep --strict`, `diff --no-dereference -qr`로 빌드한 앱과 대조했다. 앱 버전은 0.14.11이었다. Apple 공증, 실제 두 Mac과 Figma 재생은 확인하지 않았다.
+
+#### 0.14.11 공개 배포 확인
+
+2027-01-02 한국 시간, [소스 6528c7b](https://github.com/723poil/forma/commit/6528c7bfa4fe9defe8d6c5510727ca1e14b06a2d)에서 `bash desktop/publish.sh "$tap" forma-v0.14.11`로 [0.14.11 정식 버전](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.11)을 공개했다. `gh api`로 [Tap 6413642](https://github.com/723poil/homebrew-tap/commit/64136426f693ed26d75d99944340cf4ece55666a)의 `Casks/forma.rb`, `updates/forma.json`을 받아 `cmp`로 배포 전 파일과 일치함을 확인했다.
+
+- `gh release view`에서 초안과 사전 배포가 모두 꺼져 있었다. `gh release download forma-v0.14.11 -R 723poil/homebrew-tap`으로 임시 폴더에 내려받은 두 파일이 원본과 일치했다. `shasum -a 256` 결과는 DMG가 `fcd0f11aa4f71d11a0afb983aaefdf81e95808fc51561e54e570e4671303f2a6`, 소스 ZIP이 `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`였다.
+- 공개 DMG도 `hdiutil verify`를 통과했다. 읽기 전용으로 연결한 뒤 `ditto`로 임시 폴더에 복사한 앱의 서명, 전체 파일과 버전을 다시 확인했다. 실행 중인 기존 앱은 교체하지 않았다.
+- 이 사본을 대상으로 `node desktop/fig-roundtrip.test.mjs "$app"`, `node tests/shared-fonts.mjs "$app"`을 차례로 실행했다. FIG 가져오기, 다시 열기, 클릭 이동, 키보드로 돌아가기와 내보내기를 통과했다. 두 프로필에서 글꼴 공유와 자동 등록을 확인했고 앱과 CLI의 PNG는 8,827바이트로 일치했다. 첫 배포 확인에서 추가 오류는 재현되지 않았다.
