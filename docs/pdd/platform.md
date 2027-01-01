@@ -273,3 +273,13 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 ### Forma 0.14.9 컴포넌트 연결 배포
 
 0.14.8에서 편집한 문서를 백업하고 0.14.9로 업데이트한다. [Figma에서 검증한 수정본](delivery.md#f41-컴포넌트-연결과-편집-전파)의 내보내기에 쓴 Forma 문서를 열고 컴포넌트와 인스턴스 연결을 확인한다. 설치나 열기에 실패하면 이전 문서, 글꼴과 연결 정보를 보존한다.
+
+2027-01-01, macOS 26.5.2 arm64, Electron 45.8.1, Node.js 24.6.0. [배포 소스](https://github.com/723poil/forma/commit/cdbfb6437f141763686838db575a20ab3b57870a), [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.9), [Homebrew와 업데이트 정보](https://github.com/723poil/homebrew-tap/commit/132c12cc44e908ad020c6590016f5020109ae856).
+
+1. [중첩 순서 수정](delivery.md#f41-내보낸-파일을-다시-가져와-편집하기) 후 `npm run desktop`, `npm test` 257개, `npm run test:ui`, `npm run test:proof`, `npm run test:desktop`을 통과했다. desktop 폴더에서 `node design-source.test.mjs`, `node shared-files.test.mjs dist/mac-arm64/Forma.app`으로 기본 디자인 백업, CLI, 공유 파일 재연결을 확인했다. 업데이트 알림 별도 검사는 Node.js 24.24.0에서 `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`로 통과했다.
+2. `python3.13 desktop/codec_sources.py`로 소스 ZIP을 만들었다. `hdiutil verify`, 읽기 전용 마운트, `codesign --verify --deep --strict`를 통과했다. 앱 787개 항목, 플러그인 파일 3개가 빌드와 일치했다. 내장 CLI의 `validate`, `tokens`로 임시 사본의 5페이지, 레이어 5,427개, 토큰 91개와 스타일 15개를 확인했다.
+3. `desktop/publish.sh` 실행 후 `gh release view`로 확인한 SHA256은 DMG `da7deefa02dc445a5a099c31f3f8644a1dc8ff9a1a35514e5c9f7c4ffda1642b`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 두 값과 `gh api`로 받은 Cask, 업데이트 정보가 로컬과 일치했다.
+4. 저장을 확인하고 종료한 뒤 기존 로컬 문서, 연결 정보, 글꼴과 iCloud 문서 3개를 백업했다. `brew upgrade --cask 723poil/tap/forma`로 0.14.8에서 0.14.9로 교체했다. 설치본 서명, 버전, CLI 링크와 앱 787개 항목을 확인했다. 이전 문서, 글꼴과 연결 파일이 백업과 바이트 단위로 일치했다.
+5. 처음 실행된 빌드 폴더의 0.14.9에서 **Figma에서 가져오기 → Figma 파일 선택**으로 36개 항목 전체를 새 프로젝트에 저장했다. 첫 화면에 `Failed to fetch`가 한 번 표시돼 **파일 다시 열기**로 복구했다. 원인은 확인하지 못했다. 앱을 종료하고 Finder의 응용 프로그램에서 다시 실행해 프로세스 경로가 `/Applications/Forma.app/Contents/MacOS/Forma`임을 확인했다. 프로젝트 홈에서 새 문서를 다시 열었다. 기존 Forma 원본과 세트 2개, 메인 55개, 인스턴스 335개의 참조와 순서가 같았다. 네 번째 페이지의 **라이브러리 → 컴포넌트**에서 두 메인의 연결 수 10개, 13개를 확인하고 **원본으로 이동**했다. 재실행 전후 문서 해시도 일치했다.
+
+로컬 임시 폴더 `forma-149.lFHBvR8f`에 `desktop-final.log`, `unit-final.log`, `ui.log`, `proof.log`, `desktop-test.log`, `design.log`, `shared.log`, `notice.log`, `dmg.log`, `release.json`, `brew.log`, `real.log`, `new.sha`를 남겼다. Apple 공증, 빈 Mac 설치, 이전 버전 복구는 진행하지 않았다.
