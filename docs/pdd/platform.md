@@ -216,3 +216,9 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 ### Forma 0.14.4 Figma 가져오기 배포
 
 [반복 이미지가 많은 파일](delivery.md#f41-반복-이미지가-많은-로컬-사본)을 임시 프로필의 앱에서 가져온다. 새 문서를 다시 열어 페이지 수와 이미지 참조를 확인한다. 설치 파일에 개인 문서를 넣지 않는다. 공개한 DMG와 소스 ZIP의 해시가 로컬 파일과 일치할 때만 Homebrew 탭과 앱 업데이트 기록을 바꾼다. 검증에 실패하면 기존 배포본을 유지한다.
+
+2027-01-01, macOS 26.5.2 arm64, Node.js 24.6.0, Electron 45.8.1. `npm run desktop`, `npm test` 239개, `npm run test:desktop`, `python3.13 desktop/codec_sources.py` 통과. 760, 1061, 1440px에서 가려진 버튼은 없었다. 임시 프로필에서 .fig의 항목 36개를 새 문서로 저장했다. 앱을 종료하고 다시 연 뒤에도 5페이지, 레이어 5,427개, 이미지 레이어 872개와 원본 48개가 일치했다. 네 번째 페이지의 SVG 참조 470개 중 끊어진 참조는 없었다.
+
+별도 `FORMA_HOME`에서 0.14.3 CLI로 [예제](../../examples/figma.json)를 가져왔다. 0.14.4 CLI의 `validate` 전후 파일이 같았다. `set unused --x 42`로 저장한 사본을 0.14.3에서 다시 검사해 2페이지와 레이어 5개를 확인했다. 공유 이미지가 추가된 파일은 0.14.4부터 열린다.
+
+[소스 커밋](https://github.com/723poil/forma/commit/246fb8c80f7857fdab5b5058843a970151d08b54)에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 실행했다. 읽기 전용 DMG의 서명과 빌드 결과 787개 항목을 대조했다. [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.4)의 SHA256은 DMG `88c5aee5181606f2d908a3148d66a66ea23a1f3bbf7ef6a238319e094f82b60d`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`으로 로컬과 일치했다. [탭 커밋](https://github.com/723poil/homebrew-tap/commit/ebf6aa4fb8165c4d28f49c9f4a3edee00d09e3fe)의 Cask와 업데이트 기록도 `gh api`로 받아 대조했다. 기존 앱이 실행 중이어서 실제 설치본은 교체하지 않았다. Apple 공증, 빈 Mac 설치, 이전 버전 복구는 진행하지 않았다.
