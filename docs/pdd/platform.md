@@ -287,3 +287,13 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 ### Forma 0.14.10 오토레이아웃 배포
 
 0.14.9 문서와 글꼴, 파일 연결을 보관한 뒤 0.14.10으로 업데이트한다. [Figma 편집 검사를 통과한 파일](delivery.md#오토레이아웃-검증-결과)을 설치본에서 새 프로젝트로 가져온다. 전체 페이지와 레이어에서 자동 배치, 텍스트 자동 크기, 선 포함과 정렬을 대조한다. 업데이트나 가져오기가 실패해도 이전 문서와 외부 원본은 남아야 한다.
+
+2027-01-02 한국 시간, macOS arm64, Electron 45.8.1, Node.js 24.6.0. [배포 소스](https://github.com/723poil/forma/commit/6077a51ee06d20d2d48667d5fe10c621b53be6eb), [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.10), [Homebrew와 업데이트 정보](https://github.com/723poil/homebrew-tap/commit/1ce5d7ced52a41705f7018cfa1247868f5f50b90). 앱 배포 내역의 날짜는 UTC 기준 2027-01-01이다.
+
+1. [오토레이아웃 검증](delivery.md#오토레이아웃-검증-결과) 후 버전과 배포 이력을 갱신했다. `npm run desktop`, `npm run test:desktop`, desktop 폴더의 `node design-source.test.mjs`, `node shared-files.test.mjs dist/mac-arm64/Forma.app`을 통과했다. Node.js 24.24.0에서 `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`를 실행했다. 내장 CLI의 `validate`, `tokens`에서 5페이지, 레이어 5,427개, 토큰 91개와 스타일 15개를 확인했다.
+2. `python3.13 desktop/codec_sources.py`로 소스 ZIP을 만들었다. `hdiutil verify`, 읽기 전용 마운트와 `codesign --verify --deep --strict`를 통과했다. `desktop/publish.sh` 실행 후 `gh release view`로 받은 SHA256은 DMG `02e5bc842285321b7ca3a476b4a4b9720df71434ed3658432055b011712e621c`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 두 값과 `gh api`로 조회한 Cask, 업데이트 내역이 로컬과 일치했다.
+3. 저장 완료 후 앱을 종료하고 기존 문서, 글꼴, 연결 파일과 iCloud 문서 3개를 백업했다. 검증한 DMG를 캐시에 두고 `brew upgrade --cask 723poil/tap/forma`로 0.14.9에서 업데이트했다. 설치본의 서명과 버전, CLI 링크, 앱 787개 항목과 플러그인 3개 파일을 대조했다. 사용자 문서와 글꼴, 연결 파일이 백업과 일치했다.
+4. 응용 프로그램의 설치본에서 **Figma에서 가져오기 → Figma 파일 선택**으로 검증한 .fig의 36개 항목을 모두 새 프로젝트에 저장했다. 가져오기 직후와 처음 다시 열었을 때 편집 창이 비어 보였다. 앱을 다시 실행하고 프로젝트 목록에서 새 문서를 열어 프로젝트 ID, **로컬 저장됨**, 페이지 5개와 첫 페이지의 기획 메모를 확인했다. 재실행 전후 문서 해시가 일치했다.
+5. 원본에서 만든 작업 문서, 내보낸 .fig를 다시 읽은 임시 사본, 설치본에 저장한 문서에서 레이어 5,427개의 순서, 이름, 문구, 배치와 Figma 배치 설정을 대조했다. 자동 배치 674개, 너비와 높이 자동 896개, 높이 자동 645개, 안쪽 선 포함 629개와 주축 정렬 43개가 같았다. 세트 2개, 메인 55개, 인스턴스 335개의 연결과 토큰 91개, 스타일 15개도 확인했다.
+
+임시 폴더 `forma-1410.SRI5PG66`의 `desktop-test.log`, `dmg.log`, `release.json`, `brew.log`, `installed-layout.log`, `real.log`, `new.sha`에 기록했다. 임시 프로필의 Chrome과 설치본에서 사본을 별도로 열어 확인한 결과는 `loadtest.log`, `desktop-load.log`에 남겼다. 빈 창의 원인은 확인하지 못했다. Apple 공증, 빈 Mac 설치와 이전 버전 복구는 진행하지 않았다.
