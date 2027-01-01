@@ -15,6 +15,16 @@ export function canPreview(entries: Entry[]) {
       hidden ||
       !(
         l.maskId ||
+        l.union ||
+        l.maskStart ||
+        l.figText ||
+        l.clipContent === false ||
+        l.imageMatrix ||
+        l.imageOpacity !== undefined ||
+        (l.src && l.type === 'frame') ||
+        l.vector ||
+        l.verticalAlign ||
+        l.effects?.some((f) => f.type === 'shadow' && (f.inner || f.spread)) ||
         l.rotation ||
         l.flipX ||
         l.flipY ||

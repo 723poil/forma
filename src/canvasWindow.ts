@@ -122,6 +122,8 @@ export function canvasIndex() {
         if (
           !l.children?.length ||
           l.maskId ||
+          l.union ||
+          l.children?.some((c) => c.maskStart) ||
           l.effects?.some(enabled) ||
           (box && contains(area, box))
         ) {

@@ -8,15 +8,28 @@ import { serialize } from './format.ts'
 
 function combine(target: Doc, source: Doc, pages: Page[]) {
   const roots = pages.flatMap((p) => p.children)
+  const nodes = roots.flatMap(treeLayers)
+  const ids = new Set(nodes.map((n) => n.id))
+  const sources = Object.entries(source.library?.sources ?? {}).filter(([, id]) => ids.has(id))
   if (
     source.library &&
-    roots.some((root) =>
-      treeLayers(root).some(
-        (l) => l.component || l.bindings || l.sharedStyle || l.frameMode || l.sourceNode,
-      ),
+    (sources.length ||
+      nodes.some((l) => l.component || l.bindings || l.sharedStyle || l.frameMode || l.sourceNode))
+  ) {
+    const { doc, rows } = mergeLibrary(
+      target,
+      source,
+      sources.length ? sources.map(([key]) => key) : undefined,
+      undefined,
+      roots,
     )
-  )
-    return mergeLibrary(target, source, undefined, undefined, roots).doc
+    const lib = doc.library!
+    for (const [key, id] of sources) {
+      const row = rows.find((r) => r.kind === 'component' && r.id === key)
+      if (row && !row.reuse) (lib.sources ??= {})[row.target] = id
+    }
+    return doc
+  }
   const doc = copyDoc(target)
   if (source.images) roots.flatMap(treeLayers).forEach(imageImporter(doc, source.images))
   return doc
@@ -82,6 +95,18 @@ export function appendDesign(target: Doc, source: Doc, current?: string) {
       if (key) l.interaction.target = key
       else delete l.interaction
     }
+  }
+  if (doc.library?.sources) {
+    for (const [key, id] of Object.entries(doc.library.sources)) {
+      if (!ids.has(id) || target.library?.sources?.[key]) continue
+      doc.library.sources[key] = ids.get(id)!
+      const tree = doc.library.components[key].tree!
+      for (const c of treeLayers(tree)) {
+        c.id = ids.get(c.id) ?? c.id
+        if (c.maskId) c.maskId = ids.get(c.maskId) ?? c.maskId
+      }
+    }
+    for (const l of nodes) if (l.sourceNode) l.sourceNode = ids.get(l.sourceNode) ?? l.sourceNode
   }
   let page = pages.find((p) => p.children.length) ?? pages[0]
   const inserted: Layer[] = []

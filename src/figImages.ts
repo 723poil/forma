@@ -50,7 +50,7 @@ export async function figImages(doc: Doc, images: Map<string, Uint8Array>, knot?
   const groups = new Map<string, Layer[]>()
   for (const page of doc.pages)
     for (const { layer } of entries(page)) {
-      if (layer.type !== 'image' || !layer.src) continue
+      if (!layer.src) continue
       const src = imageSource(layer.src, doc.images)
       const group = groups.get(src) ?? []
       group.push(layer)

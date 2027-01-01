@@ -11,7 +11,8 @@ export type Stop = { offset: number; color: string; opacity?: number }
 export type Paint = Surface &
   ({ type: 'solid'; color: string } | { type: 'linear'; angle: number; stops: Stop[] })
 export type Effect = Surface & { blur: number } & (
-    { type: 'shadow'; x: number; y: number; color: string } | { type: 'blur' }
+    | { type: 'shadow'; inner?: boolean; spread?: number; x: number; y: number; color: string }
+    | { type: 'blur' }
   )
 export type Appearance = {
   fills?: Paint[]
@@ -108,7 +109,12 @@ export function validateAppearance(l: Layer, check: (ok: unknown, field: string)
     for (const f of l.effects) {
       record(
         f,
-        ['type', 'visible', 'blur', ...(f?.type === 'shadow' ? ['x', 'y', 'color'] : [])],
+        [
+          'type',
+          'visible',
+          'blur',
+          ...(f?.type === 'shadow' ? ['x', 'y', 'color', 'inner', 'spread'] : []),
+        ],
         '효과 속성',
       )
       check(number(f.blur, 0, 500), '흐림 0~500')
@@ -116,6 +122,8 @@ export function validateAppearance(l: Layer, check: (ok: unknown, field: string)
         f.type === 'blur' ||
           (f.type === 'shadow' &&
             color(f.color) &&
+            (f.inner === undefined || typeof f.inner === 'boolean') &&
+            (f.spread === undefined || number(f.spread, -5000, 5000)) &&
             number(f.x, -5000, 5000) &&
             number(f.y, -5000, 5000)),
         '그림자 색상과 위치',

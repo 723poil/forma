@@ -13,6 +13,8 @@ export type LayoutProps = {
   pinBaseY?: PinBase
   layout?: 'none' | 'horizontal' | 'vertical' | 'grid'
   gap?: number
+  stackOverlap?: number
+  layoutSeed?: string
   wrap?: boolean
   columns?: number
   columnGap?: number
@@ -37,6 +39,8 @@ export const paddingKeys = ['paddingTop', 'paddingRight', 'paddingBottom', 'padd
 export const spacingKeys = ['gap', 'rowGap', 'columnGap', 'padding', ...paddingKeys] as const
 export const containerKeys = new Set<string>([
   'layout',
+  'layoutSeed',
+  'stackOverlap',
   'wrap',
   'columnWrap',
   'columns',
@@ -94,6 +98,8 @@ export function patchLayer(l: Layer, patch: Partial<Layer>, parent?: Layer | Pag
     delete l.textStyles
     delete l.paragraphAlign
   }
+  if ('gap' in patch || patch.layout === 'none') delete l.stackOverlap
+  if (['imageFit', 'imageFocus', 'imageZoom', 'src'].some((k) => k in patch)) delete l.imageMatrix
   Object.assign(l, patch)
   if (l.overlapReason === '') delete l.overlapReason
   if (l.interaction === null) delete l.interaction
@@ -159,7 +165,8 @@ const padding = (l: Layer, ax: Axis) => (l[ax.start] ?? l.padding ?? 0) + (l[ax.
 // Reading a previous allocation here would make repeated saves change its dimensions.
 const minimum = (item: Layer, ax: Axis) =>
   item[ax.mode] === 'fill' ? (item[ax.min] ?? 1) : item[ax.key]
-const mainGap = (l: Layer) => (wrapsColumns(l) ? l.rowGap : undefined) ?? l.gap ?? 0
+const mainGap = (l: Layer) =>
+  l.stackOverlap ? -l.stackOverlap : ((wrapsColumns(l) ? l.rowGap : undefined) ?? l.gap ?? 0)
 const crossGap = (l: Layer) => (wrapsColumns(l) ? l.columnGap : l.rowGap) ?? l.gap ?? 0
 
 // All passes, including hit testing, must break at the same item. A vertical
@@ -205,6 +212,10 @@ function stackSize(lines: Layer[][], axis: Axis, gap: number) {
 // Resolve widths first so the height of a wrapping child is known to its parent.
 function measure(l: Layer, axis: Axis) {
   l.children?.forEach((c) => measure(c, axis))
+  if (l.layoutSeed) {
+    if (layoutKey(l) === l.layoutSeed) return
+    delete l.layoutSeed
+  }
   if (l[axis.mode] !== 'hug') {
     l[axis.key] = clamp(l, axis, l[axis.key])
     return
@@ -313,8 +324,41 @@ function placeCell(child: Layer, axis: Axis, start: number, size: number, align:
   child[axis.pos] = round(start + align * Math.max(0, size - child[axis.key]))
 }
 
+// Retain Figma's resolved subpixel positions until an input to this layout changes.
+export function layoutKey(l: Layer) {
+  return JSON.stringify([
+    l.w,
+    l.h,
+    l.layout,
+    l.widthMode,
+    l.heightMode,
+    l.gap,
+    l.stackOverlap,
+    l.justify,
+    l.alignItems,
+    l.wrap,
+    l.rowGap,
+    l.columnGap,
+    ...pads(l),
+    l.children?.map((c) => [
+      c.x,
+      c.y,
+      c.w,
+      c.h,
+      c.widthMode,
+      c.heightMode,
+      c.hidden,
+      c.absolute,
+      c.minW,
+      c.maxW,
+      c.minH,
+      c.maxH,
+    ]),
+  ])
+}
 function arrange(l: Layer, axis: Axis) {
-  if (active(l)) {
+  if (l.layoutSeed && l.layoutSeed !== layoutKey(l)) delete l.layoutSeed
+  if (active(l) && !l.layoutSeed) {
     const start = l[axis.start] ?? l.padding ?? 0
     const available = l[axis.key] - padding(l, axis)
     const lines = flowLines(l)

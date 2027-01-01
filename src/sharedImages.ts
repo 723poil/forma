@@ -23,7 +23,7 @@ export function imageImporter(doc: Doc, source?: Images) {
   const keys = new Map(Object.entries(images).map(([key, value]) => [value, key]))
   let next = 1
   return (layer: Layer) => {
-    if (layer.type !== 'image' || !layer.src?.startsWith('asset:')) return
+    if (!layer.src?.startsWith('asset:')) return
     const value = imageSource(layer.src, source)
     let key = keys.get(value)
     if (!key) {
@@ -39,7 +39,7 @@ export function imageImporter(doc: Doc, source?: Images) {
 
 function eachImage(doc: Doc, visit: (layer: Layer) => void) {
   function walk(layer: Layer) {
-    if (layer.type === 'image') visit(layer)
+    if (layer.src) visit(layer)
     layer.children?.forEach(walk)
   }
   for (const page of doc.pages) page.children.forEach(walk)

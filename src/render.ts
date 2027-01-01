@@ -1,3 +1,4 @@
+import { textKey } from './importedText.ts'
 import { imageSource, type Images } from './sharedImages.ts'
 import { glyphStrokeWidth, textStrokeJoin } from './appearance.ts'
 import { isLocalFont, fontStack } from './fontNames.ts'
@@ -14,12 +15,14 @@ function imageReference(l: Layer, prefix: string) {
     y = Math.floor(index / 3)
   const align = ['Min', 'Mid', 'Max']
   const fit = l.imageFit === 'contain' ? 'meet' : 'slice'
-  const aspect = `x${align[x]}Y${align[y]} ${fit}`
+  const aspect = l.imageMatrix ? 'none' : `x${align[x]}Y${align[y]} ${fit}`
   return {
     x,
     y,
     aspect,
-    id: l.src?.startsWith('asset:') ? prefix + 'asset-' + l.src.slice(6) + '-' + index + '-' + fit : '',
+    id: l.src?.startsWith('asset:')
+      ? prefix + 'asset-' + l.src.slice(6) + '-' + (l.imageMatrix ? 'matrix' : index + '-' + fit)
+      : '',
   }
 }
 
@@ -30,7 +33,7 @@ export function imageDefs(layers: Layer[], images?: Images, prefix = '') {
   const defs = new Map<string, { id: string; aspect: string; src: string }>()
   function visit(layer: Layer) {
     if (layer.hidden) return
-    if (layer.type === 'image' && layer.src?.startsWith('asset:')) {
+    if (layer.src?.startsWith('asset:')) {
       const { id, aspect } = imageReference(layer, prefix)
       if (!defs.has(id)) defs.set(id, { id, aspect, src: imageSource(layer.src, images) })
     }
@@ -53,7 +56,10 @@ export function drawLayers(layers: Layer[], images?: Images, prefix = '', art = 
 export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = ''): string {
   if (l.hidden) return ''
   const { id, w, h, stroke, strokeWidth, fill } = l
-  const shape = outline(l)
+  const shape =
+    l.type === 'image' && l.vector
+      ? `path d="${escape(l.vector.d)}" clip-rule="${l.vector.rule}" transform="scale(${w / l.vector.w} ${h / l.vector.h})"`
+      : outline(l)
   const clipId = prefix + 'clip-' + id
   const filterId = prefix + 'fx-' + id
   const maskId = prefix + (l.strokeAlign === 'inside' ? 'inside-' : 'outside-') + id
@@ -61,6 +67,7 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
   const clip =
     l.type === 'frame' || l.type === 'image' || (l.type !== 'text' && l.strokeAlign === 'inside')
   let defs = filter + (clip ? `<clipPath id="${clipId}"><${shape}/></clipPath>` : '')
+  const glyphs = l.figText && l.figText.key === textKey(l) ? l.figText.paths : undefined
   const text = l.type === 'text' ? textLayout(l) : undefined
   // Chrome can paint precise glyph strokes individually. Composite their opacity once.
   const separateStroke = l.textRendering && stroke !== 'none' && (l.strokeOpacity ?? 1) < 1
@@ -82,6 +89,13 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
       return `<path d="${escape(v.d)}" transform="scale(${w / v.w} ${h / v.h})" fill-rule="${v.rule}" stroke-linecap="${v.cap}" stroke-linejoin="${v.join}" ${paint}/>`
     }
     if (l.type === 'line') return `<line x2="${w}" y2="${h - 1}" ${paint}/>`
+    if (glyphs)
+      return glyphs
+        .map(
+          (p) =>
+            `<path d="${escape(p.d)}" ${p.color && color !== 'none' && !uniform ? paint.replace('fill="' + color + '"', 'fill="' + p.color + '"') : paint}/>`,
+        )
+        .join('')
     if (text) {
       const anchors = { left: 'start', center: 'middle', right: 'end' }
       const anchor = anchors[l.align!]
@@ -98,10 +112,11 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
           const length = width ? ` textLength="${width}" lengthAdjust="spacingAndGlyphs"` : ''
           const content = runs
             ? runs
-                .map(({ start, end, weight, color, underline, font: face }) => {
+                .map(({ start, end, weight, color, underline, fontSize, font: face }) => {
                   const value = escape(text.slice(start, end))
                   let attrs = ''
                   if (weight && weight !== l.weight) attrs += ` font-weight="${weight}"`
+                  if (fontSize) attrs += ` font-size="${fontSize}"`
                   if (face) {
                     attrs += ` font-family="${fontStack(face)}"`
                   }
@@ -124,7 +139,8 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
   }
   let body = '',
     border = ''
-  if (l.type === 'image') {
+  let image = ''
+  if (l.src) {
     const { x, y, aspect, id: ref } = imageReference(l, prefix)
     const zoom = l.imageFit === 'crop' ? (l.imageZoom ?? 150) / 100 : 1
     const offset = zoom === 1 ? '' : ` x="${((w - w * zoom) * x) / 2}" y="${((h - h * zoom) * y) / 2}"`
@@ -139,15 +155,31 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
       tint = ` filter="url(#${key})"`
     }
     const size = `width="${w * zoom}" height="${h * zoom}"`
-    body = l.src?.startsWith('asset:')
+    image = l.src?.startsWith('asset:')
       ? `<g${tint} clip-path="url(#${clipId})"><svg${offset} ${size}><use href="#${ref}"/></svg></g>`
       : `<image${offset} href="${l.src === 'knot.png' ? art : l.src}" ${size} preserveAspectRatio="${aspect}"${tint} clip-path="url(#${clipId})"/>`
-  } else if (!l.fills && !l.strokeAlign && !separateStroke) {
+    if (l.imageMatrix) {
+      // Figma maps normalized layer coordinates into the source. SVG needs the inverse.
+      const [a, b, c, d, e, f] = l.imageMatrix,
+        det = a * e - b * d
+      const m = [w * e, -h * d, -w * b, h * a, w * (b * f - e * c), h * (d * c - a * f)].map(
+        (v) => v / det,
+      )
+      const source = ref
+        ? `<svg width="1" height="1"><use href="#${ref}"/></svg>`
+        : `<image width="1" height="1" href="${l.src}" preserveAspectRatio="none"/>`
+      image = `<g clip-path="url(#${clipId})"><g${tint} transform="matrix(${m.join(' ')})">${source}</g></g>`
+    }
+    if (l.imageOpacity !== undefined) image = `<g opacity="${l.imageOpacity}">${image}</g>`
+  }
+  if (l.type === 'image') body = image
+  else if (!l.fills && !l.strokeAlign && !separateStroke) {
     body = geometry(fill, stroke, strokeWidth)
   } else {
     if (!l.fills) body = geometry(fill, 'none', 0)
     else
       l.fills.forEach((p, i) => {
+        if (i === l.imageIndex) body += image
         if (!enabled(p)) return
         const key = prefix + 'paint-' + i + '-' + id
         if (p.type === 'linear') defs += gradient(l, p, key)
@@ -185,10 +217,20 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
       }
     }
   }
+  if (
+    l.type === 'frame' &&
+    image &&
+    (!l.fills || l.imageIndex === undefined || l.imageIndex >= l.fills.length)
+  )
+    body += image
   if (text) {
     // Keep the interactive hit rectangle above every copy of the text.
     body += border
     border = ''
+    if (l.verticalAlign && !glyphs) {
+      const offset = (h - text.height) * (l.verticalAlign === 'center' ? 0.5 : 1)
+      body = `<g transform="translate(0 ${offset})">${body}</g>`
+    }
     if (l.textWrap === 'word' && text.height > h) {
       defs += `<clipPath id="${clipId}"><rect width="${w}" height="${h}"/></clipPath>`
       body = `<g clip-path="url(#${clipId})">${body}</g>`
@@ -196,16 +238,45 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
   }
   if (interactive && l.type !== 'group')
     body += `<rect width="${w}" height="${Math.max(h, 6)}" fill="transparent"/>`
-  if (l.children) {
+  if (l.union && l.children) {
+    const ref = prefix + 'union-' + id
+    const shapes = l.children
+      .filter((c) => !c.hidden)
+      .map((c) => {
+        const v = c.vector
+        return v
+          ? `<path d="${escape(v.d)}" clip-rule="${v.rule}" transform="${svgTransform(c)} scale(${c.w / v.w} ${c.h / v.h})"/>`
+          : `<${outline(c)} transform="${svgTransform(c)}"/>`
+      })
+      .join('')
+    defs += `<clipPath id="${ref}">${shapes}</clipPath>`
+    body = `<g clip-path="url(#${ref})">${body}</g>`
+  } else if (l.children) {
     const mask = l.maskId && l.children.find((c) => c.id === l.maskId)
-    const inner = l.children.map((c) => (c === mask ? '' : draw(c, interactive, art, prefix))).join('')
+    let inner = '',
+      masked = false
+    for (const c of l.children) {
+      if (c === mask) continue
+      if (c.maskStart) {
+        if (masked) inner += '</g>'
+        const ref = prefix + 'alpha-' + c.id
+        defs += `<mask id="${ref}" mask-type="alpha" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="${c.x - c.w}" y="${c.y - c.h}" width="${3 * c.w}" height="${3 * c.h}">${draw(c, false, art, prefix)}</mask>`
+        inner += `<g mask="url(#${ref})">`
+        masked = true
+      } else inner += draw(c, interactive, art, prefix)
+    }
+    if (masked) inner += '</g>'
     if (mask) {
       if (mask.hidden) return ''
       const ref = prefix + 'shape-' + id
       defs += `<clipPath id="${ref}"><${outline(mask)} transform="${svgTransform(mask)}"/></clipPath>`
       body = `<g clip-path="url(#${ref})">${body}${inner}${border}</g>`
       border = ''
-    } else body += l.type === 'frame' ? `<g clip-path="url(#${clipId})">${inner}</g>` : inner
+    } else
+      body +=
+        l.type === 'frame' && l.clipContent !== false
+          ? `<g clip-path="url(#${clipId})">${inner}</g>`
+          : inner
   }
   body += border
   if (filter) body = `<g filter="url(#${filterId})">${body}</g>`

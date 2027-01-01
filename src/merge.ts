@@ -139,7 +139,7 @@ export function mergeLibrary(
     Object.keys(raw).forEach(token)
     Object.keys(source.library.styles ?? {}).forEach(style)
   }
-  if (!roots) for (const key of selection ?? Object.keys(from.components)) component(key)
+  for (const key of selection ?? (roots ? [] : Object.keys(from.components))) component(key)
   if (linked?.length && rows.some((row) => !row.reuse)) reconcile(doc, target)
   prepare(doc)
   serialize(doc)

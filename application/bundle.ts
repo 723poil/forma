@@ -30,7 +30,7 @@ function visit(doc: Doc, image: (l: Layer) => void) {
     )
       throw Error('레이어를 확인하세요.')
     if (depth > 32) throw Error('레이어 중첩 깊이를 확인하세요.')
-    if (layer.type === 'image') image(layer)
+    if (layer.src) image(layer)
     if (layer.type === 'text') {
       if (builtIn.includes(layer.font!)) fonts.add(layer.font!)
       else if (layer.textWrap !== 'word' && !isLocalFont(layer.font)) system.add(layer.font!)

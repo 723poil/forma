@@ -1,3 +1,4 @@
+import { textKey, validImportedText, type ImportedText } from './importedText.ts'
 import type { Images } from './sharedImages.ts'
 import { validInteraction, type Interaction } from './prototype.ts'
 import { isLocalFont } from './fontNames.ts'
@@ -71,6 +72,14 @@ export type Layer = LayoutProps &
     bindings?: Bindings
     children?: Layer[]
     maskId?: string
+    union?: boolean
+    maskStart?: boolean
+    clipContent?: boolean
+    figText?: ImportedText
+    verticalAlign?: 'center' | 'bottom'
+    imageMatrix?: [number, number, number, number, number, number]
+    imageOpacity?: number
+    imageIndex?: number
     labelFit?: boolean
     text?: string
     textStyles?: TextStyle[]
@@ -258,12 +267,12 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
   function check(ok: unknown, field: string, code = 'invalid') {
     if (!ok) throw new FileIssue(code, '잘못된 디자인 속성, ' + field)
   }
-  function name(s: string) {
-    check(typeof s === 'string' && s.trim() && s.length <= 200, 'name')
+  function name(s: string, limit = 200) {
+    check(typeof s === 'string' && s.trim() && s.length <= limit, 'name')
   }
   function identity(item: Page | Layer) {
     check(item && typeof item === 'object' && !Array.isArray(item), '항목')
-    name(item.name)
+    name(item.name, 'type' in item ? 512 : 200)
     check(typeof item.id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(item.id), 'id')
     check(!ids.has(item.id), '중복 id ' + item.id, 'duplicate_id')
     ids.add(item.id)
@@ -305,7 +314,19 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
           Object.hasOwn(defaults, key) ||
             styleKeys.has(key) ||
             ['rotation', 'flipX', 'flipY', 'pivotX', 'pivotY'].includes(key) ||
-            (key === 'vector' && l.type === 'path') ||
+            (key === 'vector' && (l.type === 'path' || l.type === 'image')) ||
+            (key === 'union' && l.type === 'frame' && typeof l.union === 'boolean') ||
+            (key === 'maskStart' && typeof l.maskStart === 'boolean') ||
+            (key === 'clipContent' && l.type === 'frame' && typeof l.clipContent === 'boolean') ||
+            (key === 'figText' && l.type === 'text' && validImportedText(l.figText!)) ||
+            (key === 'verticalAlign' &&
+              l.type === 'text' &&
+              (l.verticalAlign === 'center' || l.verticalAlign === 'bottom')) ||
+            (key === 'imageIndex' &&
+              l.type === 'frame' &&
+              Number.isInteger(l.imageIndex) &&
+              l.imageIndex! >= 0 &&
+              l.imageIndex! <= 16) ||
             (key === 'maskId' && l.type === 'group' && typeof l.maskId === 'string') ||
             (key === 'component' &&
               l.type === 'frame' &&
@@ -339,8 +360,16 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
               typeof l.sharedStyle === 'string') ||
             (key === 'bindings' && !!doc.library) ||
             ((key === 'part' || key === 'variant') && !!l.component && typeof l[key] === 'string') ||
-            (l.type === 'image' &&
-              ['src', 'imageFit', 'imageFocus', 'imageZoom', 'imageTint'].includes(key)) ||
+            ((l.type === 'image' || l.type === 'frame') &&
+              [
+                'src',
+                'imageMatrix',
+                'imageOpacity',
+                'imageFit',
+                'imageFocus',
+                'imageZoom',
+                'imageTint',
+              ].includes(key)) ||
             (key === 'textRendering' && l.type === 'text' && l.textRendering === 'geometricPrecision') ||
             (key === 'labelFit' && l.type === 'text' && typeof l.labelFit === 'boolean') ||
             ((key === 'textWrap' || key === 'textStyles' || key === 'paragraphAlign') &&
@@ -376,6 +405,8 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
       for (const key of limitKeys) if (l[key] !== undefined) numeric(l[key], key, 1, 50000)
       check((l.minW ?? 1) <= (l.maxW ?? 50000), '최소 너비가 최대 너비보다 큽니다.')
       check((l.minH ?? 1) <= (l.maxH ?? 50000), '최소 높이가 최대 높이보다 큽니다.')
+      if (l.layoutSeed !== undefined) check(typeof l.layoutSeed === 'string', '원본 배치')
+      if (l.stackOverlap !== undefined) numeric(l.stackOverlap, '겹침', 0, 50000)
       for (const k of spacingKeys) if (l[k] !== undefined) numeric(l[k], k, 0, 50000)
       if (l.layout !== undefined)
         check(['none', 'horizontal', 'vertical', 'grid'].includes(l.layout), 'layout')
@@ -437,6 +468,7 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
             ['left', 'center', 'right'].includes(l.align!),
           'text / font / align',
         )
+        if (images && l.figText && l.figText.key !== textKey(l)) delete l.figText
         if (l.paragraphAlign !== undefined)
           check(validParagraphs(l.text!, l.paragraphAlign), 'paragraphAlign')
         if (l.textStyles !== undefined) check(validStyles(l.text!, l.textStyles), 'textStyles')
@@ -446,8 +478,15 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
         numeric(l.leading, 'leading', 0.1, 10)
         numeric(l.tracking, 'tracking', -1000, 1000)
       }
-      if (l.type === 'path') check(validPath(l.vector), 'SVG 경로')
-      if (l.type === 'image') {
+      if (l.type === 'path' || l.vector !== undefined) check(validPath(l.vector), 'SVG 경로')
+      if (l.type === 'image' || l.src !== undefined) {
+        if (l.imageOpacity !== undefined) numeric(l.imageOpacity, '이미지 불투명도', 0, 1)
+        if (l.imageMatrix !== undefined) {
+          const m = l.imageMatrix
+          check(Array.isArray(m) && m.length === 6, '이미지 행렬')
+          for (const v of m) numeric(v, '이미지 행렬', -1e6, 1e6)
+          check(Math.abs(m[0] * m[4] - m[1] * m[3]) > 1e-12, '이미지 자르기 영역')
+        }
         if (l.imageTint !== undefined) {
           check(Array.isArray(l.imageTint) && l.imageTint.length === 4, 'imageTint')
           for (const value of l.imageTint) numeric(value, 'imageTint', 0, 1)

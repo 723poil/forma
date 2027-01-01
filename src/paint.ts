@@ -44,11 +44,14 @@ export function ink(l: Layer): Box {
   let box = expand({ x: 0, y: 0, w: l.w, h: l.h }, edge)
   if (l.maskId) {
     box = extentOf(l.children!.find((c) => c.id === l.maskId)!)
-  } else if (l.type === 'group')
+  } else if (l.type === 'group' || l.clipContent === false)
     box = bounds([box, ...(l.children ?? []).filter((c) => !c.hidden).map(placed)])
   for (const effect of l.effects ?? []) {
-    if (!enabled(effect)) continue
-    const spread = expand(box, Math.ceil(3 * effect.blur))
+    if (!enabled(effect) || (effect.type === 'shadow' && effect.inner)) continue
+    const spread = expand(
+      box,
+      Math.ceil(3 * effect.blur + (effect.type === 'shadow' ? Math.max(0, effect.spread ?? 0) : 0)),
+    )
     box =
       effect.type === 'blur'
         ? spread
@@ -80,7 +83,20 @@ export function filterSVG(l: Layer, id: string) {
       const result = 'step' + i
       let step = ''
       if (effect.type === 'shadow') {
-        step = `<feDropShadow in="${input}" dx="${effect.x}" dy="${effect.y}" stdDeviation="${effect.blur}" flood-color="${effect.color}" flood-opacity="${opacity}" result="${result}"/>`
+        if (effect.inner || effect.spread) {
+          const radius = (effect.spread ?? 0) * (effect.inner ? -1 : 1)
+          const mask = result + 'Mask',
+            fog = result + 'Fog',
+            shift = result + 'Shift',
+            ink = result + 'Ink'
+          if (radius)
+            step += `<feMorphology in="SourceAlpha" operator="${radius > 0 ? 'dilate' : 'erode'}" radius="${Math.abs(radius)}" result="${mask}"/>`
+          step += `<feGaussianBlur in="${radius ? mask : 'SourceAlpha'}" stdDeviation="${effect.blur}" result="${fog}"/><feOffset in="${fog}" dx="${effect.x}" dy="${effect.y}" result="${shift}"/>`
+          if (effect.inner)
+            step += `<feComposite in="SourceAlpha" in2="${shift}" operator="out" result="${mask}"/>`
+          step += `<feFlood flood-color="${effect.color}" flood-opacity="${opacity}"/><feComposite in2="${effect.inner ? mask : shift}" operator="in" result="${ink}"/><feMerge result="${result}"><feMergeNode in="${effect.inner ? input : ink}"/><feMergeNode in="${effect.inner ? ink : input}"/></feMerge>`
+        } else
+          step = `<feDropShadow in="${input}" dx="${effect.x}" dy="${effect.y}" stdDeviation="${effect.blur}" flood-color="${effect.color}" flood-opacity="${opacity}" result="${result}"/>`
       } else {
         const blurred = opacity < 1 ? result + 'blur' : result
         step = `<feGaussianBlur in="${input}" stdDeviation="${effect.blur}" result="${blurred}"/>`

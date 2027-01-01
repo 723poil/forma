@@ -61,6 +61,9 @@ export type TextStyle = {
   underline?: true
   color?: string
   font?: RangeFont
+  fontSize?: number
+  lineHeight?: number
+  hyperlink?: string
 }
 export const graphemes = new Intl.Segmenter('ko', { granularity: 'grapheme' })
 
@@ -74,9 +77,34 @@ export function validStyles(text: string, styles: TextStyle[]) {
     if (
       !s ||
       Object.keys(s).some(
-        (k) => !['start', 'end', 'weight', 'underline', 'color', 'font'].includes(k),
+        (k) =>
+          ![
+            'start',
+            'end',
+            'weight',
+            'underline',
+            'color',
+            'font',
+            'fontSize',
+            'lineHeight',
+            'hyperlink',
+          ].includes(k),
       ) ||
-      (s.weight === undefined && !s.underline && !s.color && !s.font) ||
+      (s.weight === undefined &&
+        !s.underline &&
+        !s.color &&
+        !s.font &&
+        !s.fontSize &&
+        !s.lineHeight &&
+        !s.hyperlink) ||
+      (s.fontSize !== undefined &&
+        (!Number.isFinite(s.fontSize) || s.fontSize < 1 || s.fontSize > 2000)) ||
+      (s.lineHeight !== undefined &&
+        (!Number.isFinite(s.lineHeight) || s.lineHeight <= 0 || s.lineHeight > 20000)) ||
+      (s.hyperlink !== undefined &&
+        (typeof s.hyperlink !== 'string' ||
+          s.hyperlink.length > 4096 ||
+          !/^https?:\/\/[^\s]+$/iu.test(s.hyperlink))) ||
       (s.font !== undefined && !isLocalFont(s.font) && !rangeFonts.includes(s.font)) ||
       (s.underline !== undefined && s.underline !== true) ||
       (s.color !== undefined && (typeof s.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(s.color))) ||
@@ -118,14 +146,22 @@ export function styleReader(styles: TextStyle[]) {
 function replace(styles: TextStyle[], start: number, end: number, size: number, insert: TextStyle[]) {
   const delta = size - (end - start)
   const result: TextStyle[] = []
-  function add(a: number, b: number, { weight, color, underline, font }: TextStyle) {
-    if (a >= b || (!weight && !color && !underline && !font)) return
+  function add(
+    a: number,
+    b: number,
+    { weight, color, underline, font, fontSize, lineHeight, hyperlink }: TextStyle,
+  ) {
+    if (a >= b || (!weight && !color && !underline && !font && !fontSize && !lineHeight && !hyperlink))
+      return
     const prev = result.at(-1)
     if (
       prev?.end === a &&
       prev.weight === weight &&
       prev.color === color &&
       prev.font === font &&
+      prev.fontSize === fontSize &&
+      prev.lineHeight === lineHeight &&
+      prev.hyperlink === hyperlink &&
       prev.underline === underline
     ) {
       prev.end = b
@@ -135,6 +171,9 @@ function replace(styles: TextStyle[], start: number, end: number, size: number, 
     if (weight) run.weight = weight
     if (color) run.color = color
     if (font) run.font = font
+    if (fontSize) run.fontSize = fontSize
+    if (lineHeight) run.lineHeight = lineHeight
+    if (hyperlink) run.hyperlink = hyperlink
     if (underline) run.underline = underline
     result.push(run)
   }

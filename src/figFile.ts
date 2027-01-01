@@ -1,3 +1,6 @@
+import { geometryPath, glyphs } from './figGeometry.ts'
+import { layoutKey } from './layout.ts'
+import { capture } from './componentTree.ts'
 import { shareImages } from './sharedImages.ts'
 import { fileFamily, figFace, type Faces } from './figFonts.ts'
 import { isLocalFont } from './fontNames.ts'
@@ -83,13 +86,18 @@ function fillPaint(p: Paint, l: Layer): Fill {
 }
 function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: Map<Layer, string>) {
   const fills = l.type === 'image' ? [] : (l.fills?.map((p) => fillPaint(p, l)) ?? solid(l.fill))
-  if (l.type === 'image' && l.src) {
+  if (l.src) {
     const imageHash = hashes.get(l)!
-    fills.push({
+    const [m00, m01, m02, m10, m11, m12] = l.imageMatrix ?? []
+    fills.splice(l.imageIndex ?? fills.length, 0, {
       ...solid('#FFFFFF')[0],
       type: 'IMAGE',
       imageHash,
-      imageScaleMode: l.imageFit === 'contain' ? 'FIT' : 'FILL',
+      opacity: l.imageOpacity ?? 1,
+      imageScaleMode: l.imageMatrix ? 'CROP' : l.imageFit === 'contain' ? 'FIT' : 'FILL',
+      ...(l.imageMatrix
+        ? { imageTransform: { m00: m00!, m01: m01!, m02: m02!, m10: m10!, m11: m11!, m12: m12! } }
+        : {}),
     })
   }
   const props: Partial<SceneNode> = {
@@ -97,7 +105,8 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
     x: l.x,
     y: l.y,
     width: l.w,
-    height: l.h,
+    height: l.type === 'line' ? Math.max(0, l.h - 1) : l.h,
+    ...(l.union ? { booleanOperation: 'UNION' as const } : {}),
     opacity: l.opacity,
     visible: !l.hidden,
     locked: l.locked,
@@ -105,7 +114,18 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
     flipX: !!l.flipX,
     flipY: !!l.flipY,
     cornerRadius: l.radius,
-    clipsContent: l.type === 'frame',
+    clipsContent: l.type === 'frame' && l.clipContent !== false,
+    isMask: !!l.maskStart,
+    maskType: 'ALPHA',
+    effects:
+      l.effects?.map((e) => ({
+        type: e.type === 'blur' ? 'LAYER_BLUR' : e.inner ? 'INNER_SHADOW' : 'DROP_SHADOW',
+        visible: e.visible !== false,
+        color: { ...solid(e.type === 'blur' ? '#000000' : e.color)[0].color, a: e.opacity ?? 1 },
+        offset: e.type === 'shadow' ? { x: e.x, y: e.y } : { x: 0, y: 0 },
+        radius: e.blur * 2,
+        spread: e.type === 'shadow' ? (e.spread ?? 0) : 0,
+      })) ?? [],
     fills,
     strokes: solid(l.stroke).map((p) => ({
       ...p,
@@ -123,6 +143,8 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
   if (l.type === 'text') {
     if (l.stroke !== 'none')
       props.strokeJoin = textStrokeJoin(l).toUpperCase() as SceneNode['strokeJoin']
+    props.textAlignVertical =
+      l.verticalAlign === 'center' ? 'CENTER' : l.verticalAlign === 'bottom' ? 'BOTTOM' : 'TOP'
     props.text = l.text ?? ''
     const base = figFace(l.font!, l.weight!, faces)
     Object.assign(props, base)
@@ -133,6 +155,9 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
         length: run.end - run.start,
         style: {
           ...figFace(run.font ?? l.font!, run.weight ?? l.weight!, faces),
+          ...(run.fontSize ? { fontSize: run.fontSize } : {}),
+          ...(run.lineHeight ? { lineHeight: { unit: 'PIXELS' as const, value: run.lineHeight } } : {}),
+          ...(run.hyperlink ? { hyperlink: { type: 'URL' as const, value: run.hyperlink } } : {}),
           ...(run.color ? { fills: solid(run.color) } : {}),
           ...(run.underline ? { textDecoration: 'UNDERLINE' as const } : {}),
         },
@@ -164,7 +189,11 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
     if (!result.ok) throw Error(l.name + ' 경로를 변환할 수 없습니다.')
     props.vectorNetwork = result.network
   }
-  const n = graph.createNode(l.glyph ? 'VECTOR' : types[l.type], parent, props)
+  const n = graph.createNode(
+    l.union ? 'BOOLEAN_OPERATION' : l.glyph || l.vector ? 'VECTOR' : types[l.type],
+    parent,
+    props,
+  )
   for (const child of l.children ?? []) add(graph, n.id, child, faces, hashes)
 }
 export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new Map()) {
@@ -235,12 +264,14 @@ function hex(p?: Pick<Fill, 'color'>) {
 function name(s: string) {
   return s.trim().slice(0, 200) || '이름 없음'
 }
-type ImportedImages = Map<Uint8Array, string>
-function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedImages): Layer {
+type ImportContext = { images: Map<Uint8Array, string>; layers: Map<SceneNode, Layer> }
+function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportContext): Layer {
+  const { images, layers } = context
   const children = graph.getChildren(n.id)
   const paint = n.fills.find((p) => p.visible && p.type === 'IMAGE') ?? n.fills.find((p) => p.visible)
   const stroke = n.strokes.find((p) => p.visible)
   const image = paint?.imageHash && graph.images.get(paint.imageHash)
+  const colors = n.fills.filter((p) => p.type !== 'IMAGE')
   const container =
     children.length || ['FRAME', 'GROUP', 'COMPONENT', 'INSTANCE', 'SECTION'].includes(n.type)
   const type: Kind = container
@@ -255,24 +286,51 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedIm
           ? 'ellipse'
           : n.type === 'LINE'
             ? 'line'
-            : n.vectorNetwork
+            : n.vectorNetwork || (n.type === 'POLYGON' && n.fillGeometry?.length)
               ? 'path'
               : 'rect'
   const l = make(type, {
-    name: name(n.name),
+    name: n.name.trim() ? n.name.slice(0, 512) : '이름 없음',
     x: n.x,
     y: n.y,
     w: Math.max(1, n.width),
-    h: Math.max(1, n.height),
+    h: type === 'line' ? Math.min(50000, 1 + n.height) : Math.max(1, n.height),
     rotation: -n.rotation,
     hidden: !n.visible,
     locked: n.locked,
     opacity: n.opacity,
     radius: n.cornerRadius,
-    fill: hex(paint),
+    fill: hex(colors.find((p) => p.visible)),
     stroke: hex(stroke),
     strokeWidth: stroke?.weight ?? 1,
   })
+  if (
+    n.type === 'BOOLEAN_OPERATION' &&
+    n.booleanOperation === 'UNION' &&
+    children.every((c) => ['ROUNDED_RECTANGLE', 'RECTANGLE', 'ELLIPSE', 'VECTOR'].includes(c.type))
+  )
+    l.union = true
+  if (type === 'frame' && !n.clipsContent) l.clipContent = false
+  if (n.isMask) l.maskStart = true
+  const effects = n.effects
+    .filter((e) => ['INNER_SHADOW', 'DROP_SHADOW', 'LAYER_BLUR'].includes(e.type))
+    .slice(0, 8)
+  if (effects.length)
+    l.effects = effects.map((e) =>
+      e.type === 'LAYER_BLUR'
+        ? { type: 'blur', blur: e.radius / 2, visible: e.visible }
+        : {
+            type: 'shadow',
+            x: e.offset.x,
+            y: e.offset.y,
+            blur: e.radius / 2,
+            color: hex(e),
+            opacity: e.color.a,
+            visible: e.visible,
+            ...(e.spread ? { spread: e.spread } : {}),
+            ...(e.type === 'INNER_SHADOW' ? { inner: true } : {}),
+          },
+    )
   if (n.independentCorners && hasCorners(l))
     l.corners = [n.topLeftRadius, n.topRightRadius, n.bottomRightRadius, n.bottomLeftRadius]
   if (stroke && type !== 'image' && stroke.opacity < 1) l.strokeOpacity = stroke.opacity
@@ -283,9 +341,9 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedIm
     type !== 'image' &&
     type !== 'line' &&
     n.fills.length <= 16 &&
-    n.fills.some((p) => p.type === 'GRADIENT_LINEAR' || p.opacity < 1 || n.fills.length > 1)
+    colors.some((p) => p.type === 'GRADIENT_LINEAR' || p.opacity < 1 || n.fills.length > 1)
   ) {
-    l.fills = n.fills.map((p): Paint => {
+    l.fills = colors.map((p): Paint => {
       const base = { visible: p.visible, opacity: p.opacity }
       const stops = p.gradientStops,
         t = p.gradientTransform
@@ -302,28 +360,76 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedIm
   }
   if (n.flipX) l.flipX = true
   if (n.flipY) l.flipY = true
-  if (container) l.children = children.map((c) => layer(graph, c, faces, images))
+  layers.set(n, l)
+  if (container) l.children = children.map((c) => layer(graph, c, faces, context))
+  if (container && (n.layoutMode === 'HORIZONTAL' || n.layoutMode === 'VERTICAL')) {
+    const horizontal = n.layoutMode === 'HORIZONTAL'
+    l.layout = horizontal ? 'horizontal' : 'vertical'
+    if (n.itemSpacing < 0) l.stackOverlap = -n.itemSpacing
+    else l.gap = n.itemSpacing
+    for (const k of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'] as const)
+      l[k] = Math.max(0, n[k])
+    const align = (s: string) => (s === 'MAX' ? 'end' : s === 'CENTER' ? 'center' : 'start')
+    l.justify = n.primaryAxisAlign === 'SPACE_BETWEEN' ? 'space-between' : align(n.primaryAxisAlign)
+    l.alignItems = align(n.counterAxisAlign)
+    const main = horizontal ? 'widthMode' : 'heightMode',
+      cross = horizontal ? 'heightMode' : 'widthMode'
+    if (n.primaryAxisSizing === 'HUG') l[main] = 'hug'
+    if (n.counterAxisSizing === 'HUG') l[cross] = 'hug'
+    children.forEach((child, i) => {
+      const c = l.children![i]
+      if (child.layoutPositioning === 'ABSOLUTE') c.absolute = true
+      else {
+        if (child.layoutGrow) c[main] = 'fill'
+        if (child.layoutAlignSelf === 'STRETCH') c[cross] = 'fill'
+      }
+      if (c.layout) c.layoutSeed = layoutKey(c)
+    })
+    l.layoutSeed = layoutKey(l)
+  }
   if (type === 'text') {
     if (stroke) l.strokeJoin = n.strokeJoin.toLowerCase() as Layer['strokeJoin']
+    if (n.textAlignVertical !== 'TOP')
+      l.verticalAlign = n.textAlignVertical === 'CENTER' ? 'center' : 'bottom'
     l.text = n.text
     l.fontSize = Math.max(1, Math.min(n.fontSize, 2000))
     function local(family: string, style?: string | null) {
       const matches = [...faces.values()].filter((f) => f.range || f.style === style)
-      return (matches.find((f) => f.family === family) ?? matches.find((f) => fileFamily(f) === family))
-        ?.name
+      return (
+        matches.find((f) => f.family === family) ??
+        matches.find((f) => fileFamily(f) === family) ??
+        matches.find((f) => f.family === family.replace(/\s*(?:OTF|TTF)$/i, ''))
+      )?.name
     }
-    l.font = local(n.fontFamily, n.fontStyle) ?? (fonts.includes(n.fontFamily) ? n.fontFamily : 'Inter')
+    const ref = 'local:' + n.fontFamily
+    l.font =
+      local(n.fontFamily, n.fontStyle) ??
+      (fonts.includes(n.fontFamily) ? n.fontFamily : isLocalFont(ref) ? ref : 'Inter')
     const runs = n.styleRuns.flatMap(({ start, length, style }) => {
       const font = style.fontFamily && local(style.fontFamily, style.fontStyle)
-      if (!isLocalFont(font)) return []
-      return [
-        {
-          start,
-          end: start + length,
-          font,
-          weight: Math.max(100, Math.min(900, style.fontWeight ?? n.fontWeight)),
-        },
-      ]
+      const color = style.fills?.find((p) => p.type === 'SOLID' && p.visible)
+      const attrs = {
+        ...(isLocalFont(font) ? { font } : {}),
+        ...(style.fontWeight || font
+          ? { weight: Math.max(100, Math.min(900, style.fontWeight ?? n.fontWeight)) }
+          : {}),
+        ...(style.fontSize ? { fontSize: style.fontSize } : {}),
+        ...(color ? { color: hex(color) } : {}),
+        ...(style.textDecoration === 'UNDERLINE' ? { underline: true as const } : {}),
+        ...(style.hyperlink?.type === 'URL' &&
+        /^https?:\/\/[^\s]+$/iu.test(style.hyperlink.value) &&
+        style.hyperlink.value.length <= 4096
+          ? { hyperlink: style.hyperlink.value }
+          : {}),
+        ...(style.lineHeight?.value
+          ? {
+              lineHeight:
+                style.lineHeight.value *
+                (style.lineHeight.unit === 'PIXELS' ? 1 : (style.fontSize ?? n.fontSize) / 100),
+            }
+          : {}),
+      }
+      return Object.keys(attrs).length ? [{ start, end: start + length, ...attrs }] : []
     })
     if (runs.length) l.textStyles = runs
     l.weight = Math.max(100, Math.min(n.fontWeight, 900))
@@ -340,7 +446,11 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedIm
       )
     l.tracking = n.letterSpacing.value * (n.letterSpacing.unit === 'PIXELS' ? 1 : l.fontSize / 100)
   }
-  if (type === 'image' && image) {
+  if (type === 'text') {
+    const shape = glyphs(n, l)
+    if (shape) l.figText = shape
+  }
+  if ((type === 'image' || type === 'frame') && image && paint) {
     let item = images.get(image)
     if (!item) {
       const mime =
@@ -361,9 +471,15 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedIm
       images.set(image, item)
     }
     l.src = item
+    if (type === 'frame') l.imageIndex = n.fills.indexOf(paint)
+    if (paint.opacity !== 1) l.imageOpacity = paint.opacity
+    if (paint.imageScaleMode === 'CROP' && paint.imageTransform) {
+      const { m00, m01, m02, m10, m11, m12 } = paint.imageTransform
+      l.imageMatrix = [m00, m01, m02, m10, m11, m12]
+    }
     l.imageFit = paint?.imageScaleMode === 'FIT' ? 'contain' : 'cover'
   }
-  if (type === 'path' && n.vectorNetwork)
+  if ((type === 'path' || type === 'image') && n.vectorNetwork)
     l.vector = {
       d: vectorNetworkToSVGPaths(n.vectorNetwork).join(' '),
       w: l.w,
@@ -372,25 +488,87 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedIm
       cap: 'butt',
       join: 'miter',
     }
+  if (type === 'path' && !l.vector && n.fillGeometry?.length) {
+    l.vector = {
+      d: n.fillGeometry.map((p) => geometryPath(p.commandsBlob)).join(' '),
+      w: l.w,
+      h: l.h,
+      cap: 'butt',
+      join: 'miter',
+      rule: n.fillGeometry[0].windingRule === 'EVENODD' ? 'evenodd' : 'nonzero',
+    }
+  }
   return l
 }
 export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces = new Map()) {
   checkSize(bytes.byteLength)
   await initCodec()
   const { graph } = materializeFigArchive(bytes)
-  const images: ImportedImages = new Map()
+  return fromFigGraph(graph, filename, faces)
+}
+export function fromFigGraph(graph: SceneGraph, filename: string, faces: Faces = new Map()) {
+  const context: ImportContext = { images: new Map(), layers: new Map() }
   const pages = graph
     .getPages()
     .filter((p) => !p.internalOnly)
     .map((p) => ({
       id: uid(),
       name: name(p.name),
-      children: graph.getChildren(p.id).map((n) => layer(graph, n, faces, images)),
+      children: graph.getChildren(p.id).map((n) => layer(graph, n, faces, context)),
     }))
   if (!pages.length) throw Error('가져올 페이지가 없습니다.')
   const doc: Doc = { version: 1, name: name(filename.replace(/\.fig$/i, '')), pages }
-  if (images.size) shareImages(doc)
+  linkComponents(doc, graph, faces, context)
+  if (context.images.size && !doc.library) shareImages(doc)
   prepare(doc)
   serialize(doc)
   return doc
+}
+
+// Instances on public pages can reference masters on Figma's internal page.
+// Import only the definitions reachable from visible pages and their instances.
+function linkComponents(doc: Doc, graph: SceneGraph, faces: Faces, context: ImportContext) {
+  const { layers } = context
+  const visible = new Set(layers.keys())
+  const keys = new Map<SceneNode, string>()
+  const definitions = new Map<string, Layer>()
+  const instances: Array<[Layer, Layer]> = []
+  function key(n: SceneNode) {
+    if (!keys.has(n)) keys.set(n, 'fig-' + (keys.size + 1))
+    return keys.get(n)!
+  }
+  for (const [n, l] of layers) {
+    if ((n.type === 'COMPONENT' || n.type === 'COMPONENT_SET') && l.type === 'frame')
+      definitions.set(key(n), l)
+    if (n.type !== 'INSTANCE' || !n.componentId) continue
+    const source = graph.getNode(n.componentId)
+    if (!source || source.type !== 'COMPONENT') continue
+    const master = layers.get(source) ?? layer(graph, source, faces, context)
+    l.component = key(source)
+    instances.push([l, master])
+  }
+  if (!definitions.size) return
+  const lib: NonNullable<Doc['library']> = {
+    scope: 'project',
+    version: 1,
+    components: {},
+    sources: {},
+    tokens: {},
+  }
+  doc.library = lib
+  for (const [id, tree] of definitions)
+    lib.components[id] = { name: tree.name.trim().slice(0, 80), props: {}, tree }
+  for (const [n, id] of keys) if (visible.has(n)) lib.sources![id] = layers.get(n)!.id
+  // Assign source IDs before capturing the master. Local overrides remain on the live tree.
+  function bind(instance: Layer, source: Layer) {
+    if (instance.type !== source.type) return
+    instance.sourceNode = source.id
+    instance.children?.forEach((c, i) => {
+      const child = source.children?.[i]
+      if (child && !c.component) bind(c, child)
+    })
+  }
+  for (const [instance, master] of instances) bind(instance, master)
+  shareImages(doc)
+  for (const c of Object.values(lib.components)) c.tree = capture(c.tree!)
 }
