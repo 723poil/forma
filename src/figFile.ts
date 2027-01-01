@@ -139,6 +139,7 @@ function add(
         color: { ...solid(e.type === 'blur' ? '#000000' : e.color)[0].color, a: e.opacity ?? 1 },
         offset: e.type === 'shadow' ? { x: e.x, y: e.y } : { x: 0, y: 0 },
         radius: e.blur * 2,
+        showShadowBehindNode: e.type === 'shadow' ? e.showShadowBehindNode : undefined,
         spread: e.type === 'shadow' ? (e.spread ?? 0) : 0,
       })) ?? [],
     fills,
@@ -365,6 +366,9 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
             color: hex(e),
             opacity: e.color.a,
             visible: e.visible,
+            ...(e.showShadowBehindNode !== undefined
+              ? { showShadowBehindNode: e.showShadowBehindNode }
+              : {}),
             ...(e.spread ? { spread: e.spread } : {}),
             ...(e.type === 'INNER_SHADOW' ? { inner: true } : {}),
           },
@@ -580,13 +584,14 @@ export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces
       if (id && graph.variables.has(id)) node.boundVariables = { ...node.boundVariables, fontWeight: id }
     }
   }
-  return fromFigGraph(graph, filename, faces, deleted)
+  return fromFigGraph(graph, filename, faces, deleted, nodeChanges)
 }
 export function fromFigGraph(
   graph: SceneGraph,
   filename: string,
   faces: Faces = new Map(),
   deleted = new Set<string>(),
+  records: NodeChange[] = [],
 ) {
   const context: ImportContext = { images: new Map(), layers: new Map() }
   const pages = graph
@@ -599,7 +604,7 @@ export function fromFigGraph(
     }))
   if (!pages.length) throw Error('가져올 페이지가 없습니다.')
   const doc: Doc = { version: 1, name: name(filename.replace(/\.fig$/i, '')), pages }
-  linkComponents(doc, graph, faces, context, deleted)
+  linkComponents(doc, graph, faces, context, deleted, records)
   if (context.images.size && !doc.library) shareImages(doc)
   prepare(doc)
   serialize(doc)
@@ -614,6 +619,7 @@ function linkComponents(
   faces: Faces,
   context: ImportContext,
   deleted: Set<string>,
+  records: NodeChange[],
 ) {
   const { layers } = context
   const visible = new Set(layers.keys())
@@ -641,7 +647,7 @@ function linkComponents(
     sources: {},
     tokens: {},
   }
-  importLibrary(graph, lib, layers, deleted, (n) =>
+  importLibrary(graph, lib, layers, deleted, records, (n) =>
     layer(graph, n, faces, { images: new Map(), layers: new Map() }),
   )
   if (!definitions.size && !lib.styles && !Object.keys(lib.tokens).length) return

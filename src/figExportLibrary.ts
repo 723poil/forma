@@ -1,11 +1,28 @@
 import { VARIABLE_BINDING_FIELDS, makeCanvasNodeChange } from '@open-pencil/fig/node-change'
 import type { NodeChange, VariableDataEntry } from '@open-pencil/kiwi/fig/codec'
 import { fractionalPosition } from '@open-pencil/scene-graph/order-keys'
-import type { Token, VariableRefs, Bindings } from '../packages/design-system/catalog.ts'
+import type {
+  FigOrigin,
+  FigCollection,
+  Token,
+  VariableRefs,
+  Bindings,
+} from '../packages/design-system/catalog.ts'
 import { getLibrary } from './library.ts'
 import { entries, make, type Doc, type Layer } from './model.ts'
 
 type Guid = NonNullable<NodeChange['guid']>
+function assetFields(info?: FigOrigin) {
+  return {
+    ...info?.asset,
+    ...(info?.publishable !== undefined ? { isPublishable: info.publishable } : {}),
+  }
+}
+function reference(guid: Guid, info?: FigOrigin): NonNullable<NodeChange['styleIdForEffect']> {
+  if (!info?.asset) return { guid }
+  const { key, version } = info.asset
+  return { assetRef: { key, version } }
+}
 const effectKeys = {
   color: 'colorVar',
   radius: 'radiusVar',
@@ -108,7 +125,7 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
     const ref: VariableDataEntry = {
       dataType: 'ALIAS',
       resolvedDataType: variableType(tokens[key]),
-      value: { alias: { guid: id } },
+      value: { alias: reference(id, tokens[key].fig) },
     }
     if (scale === 1) return ref
     return {
@@ -122,26 +139,42 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
       },
     }
   }
-  const groups = new Map<string, { id: Guid; light: Guid; dark?: Guid }>()
+  type Group = { id: Guid; name: string; info?: FigCollection; light: Guid; dark?: Guid }
+  const groups = new Map<string, Group>()
   const vars = Object.entries(tokens).map(([key, t]) => {
     const def = definition(t.name || key)
-    const split = def.name.endsWith('/') ? -1 : def.name.indexOf('/')
+    const source = t.fig?.collection
+    const split =
+      source && def.name.startsWith(source.name + '/')
+        ? source.name.length
+        : def.name.endsWith('/')
+          ? -1
+          : def.name.indexOf('/')
     const collection = split > 0 ? def.name.slice(0, split) : 'Forma'
     if (split > 0) def.name = def.name.slice(split + 1)
-    const group = groups.get(collection) ?? { id: guid(), light: guid(), dark: undefined }
-    if (t.dark) group.dark ??= guid()
-    groups.set(collection, group)
+    const info = source?.name === collection ? source : undefined
+    const groupKey = info?.asset ? 'asset:' + info.asset.key : 'local:' + collection
+    const group: Group = groups.get(groupKey) ?? {
+      id: guid(),
+      name: collection,
+      info,
+      light: info?.lightID ?? guid(),
+    }
+    if (!group.info && info) group.info = info
+    if (t.dark) group.dark ??= info?.darkID ?? guid()
+    groups.set(groupKey, group)
     return { key, t, def, group }
   })
-  for (const [name, { id, light, dark }] of groups) {
-    const modes = [{ id: light, name: '기본', sortPosition: '!' }]
-    if (dark) modes.push({ id: dark, name: '다크', sortPosition: '"' })
+  for (const { name, id, light, dark, info } of groups.values()) {
+    const modes = [{ id: light, name: info?.light ?? '기본', sortPosition: '!' }]
+    if (dark) modes.push({ id: dark, name: info?.dark ?? '다크', sortPosition: '"' })
     changes.push({
       type: 'VARIABLE_SET',
       phase: 'CREATED',
       guid: id,
       parentIndex: parent(),
       name,
+      ...assetFields(info),
       variableSetModes: modes,
     })
   }
@@ -155,10 +188,11 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
       guid: ids.get(key),
       parentIndex: parent(),
       ...def,
-      variableSetID: { guid: group.id },
+      ...assetFields(t.fig),
+      variableSetID: reference(group.id, group.info),
       variableResolvedType: variableType(t),
       variableDataValues: { entries: values },
-      variableScopes: [
+      variableScopes: t.fig?.scopes ?? [
         t.type === 'radius'
           ? 'CORNER_RADIUS'
           : t.type === 'space'
@@ -215,7 +249,10 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
     function emit(kind: Kind, layer: Layer) {
       const n = sample(layer)
       n.guid = links[kind] = guid()
-      Object.assign(n, definition(s.name), { parentIndex: parent(), styleType: kind })
+      Object.assign(n, definition(s.name), assetFields(s.fig), {
+        parentIndex: parent(),
+        styleType: kind,
+      })
       bind(
         n,
         Object.fromEntries(
@@ -297,7 +334,7 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
       for (const kind of Object.keys(links) as Kind[]) {
         if (kind === 'TEXT' && l.type !== 'text') continue
         if (kind === 'FILL' && !style.fills && !style.props.background && l.type !== 'text') continue
-        n[styleKeys[kind]] = { guid: links[kind]! }
+        n[styleKeys[kind]] = reference(links[kind]!, style.fig)
         if (kind === 'FILL') delete refs['fills/0/color']
         if (kind === 'TEXT') {
           delete refs.fontSize

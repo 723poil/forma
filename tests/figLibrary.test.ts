@@ -282,3 +282,70 @@ test('내보낸 .fig의 표준 레코드에 컬렉션과 별칭, 다크 모드, 
     ['표면/가', '표면/나'],
   )
 })
+
+test('외부 자산, 모드 이름, 변수 적용 범위와 그림자 표시를 저장하고 다시 내보낸다', async () => {
+  const { parseFigBuffer } = await import('@open-pencil/fig')
+  const d = fixture()
+  const asset = (key: string) => ({
+    key: key.repeat(40),
+    version: '4:2',
+    sourceLibraryKey: 'lk-' + 'a'.repeat(128),
+    publishID: { sessionID: 4, localID: 10 },
+    userFacingVersion: '4:2',
+  })
+  const frame = d.pages[0].children.at(-1)!
+  const key = frame.variableRefs!.paddingLeft.token
+  const token = d.library!.tokens[key]
+  token.name = 'Space/Indent'
+  token.fig = {
+    asset: asset('a'),
+    scopes: ['WIDTH_HEIGHT', 'GAP'],
+    publishable: false,
+    collection: {
+      name: 'Space',
+      light: 'Baseline',
+      lightID: { sessionID: 4, localID: 3 },
+      asset: asset('b'),
+      publishable: false,
+    },
+  }
+  const style = {
+    name: 'Depth',
+    props: {},
+    fig: { asset: asset('c'), publishable: false },
+    effects: [
+      { type: 'shadow' as const, x: 0, y: 2, blur: 4, color: '#000000', showShadowBehindNode: false },
+    ],
+  }
+  d.library!.styles!.depth = style
+  frame.sharedStyle = 'depth'
+  prepare(d)
+  const data = Uint8Array.from(await writeFig(parseDocument(Buffer.from(serialize(d))))).buffer
+  const ns = parseFigBuffer(data).nodeChanges
+  const v = ns.find((n) => n.name === 'Indent')!
+  assert.deepEqual(v.variableScopes, ['WIDTH_HEIGHT', 'GAP'])
+  assert.equal(v.variableSetID?.assetRef?.key, asset('b').key)
+  assert.equal(ns.find((n) => n.styleIdForEffect)?.styleIdForEffect?.assetRef?.key, asset('c').key)
+  assert.equal(ns.find((n) => n.styleIdForEffect)?.effects?.[0].showShadowBehindNode, false)
+  const copy = await readFig(data, 'copy.fig')
+  const target = copy.pages[0].children.at(-1)!
+  assert.deepEqual(copy.library!.tokens[target.variableRefs!.paddingLeft.token].fig, token.fig)
+  assert.deepEqual(copy.library!.styles![target.sharedStyle!].fig, style.fig)
+  const again = parseFigBuffer(Uint8Array.from(await writeFig(copy)).buffer).nodeChanges
+  assert.equal(again.find((n) => n.styleType === 'EFFECT')?.effects?.[0].showShadowBehindNode, false)
+  assert.equal(again.find((n) => n.name === 'Space')?.variableSetModes?.[0].name, 'Baseline')
+  const edited = changeLibrary(copy, [
+    {
+      op: 'token',
+      id: target.variableRefs!.paddingLeft.token,
+      token: {
+        name: token.name,
+        type: copy.library!.tokens[target.variableRefs!.paddingLeft.token].type,
+        value: 12,
+      },
+    },
+  ])
+  assert.deepEqual(edited.library!.tokens[target.variableRefs!.paddingLeft.token].fig, token.fig)
+  token.fig.asset!.key = ''
+  assert.throws(() => prepare(d))
+})

@@ -14,6 +14,9 @@ import {
   slots,
   swatches,
   type Component,
+  type FigID,
+  type FigOrigin,
+  type FigToken,
   type TokenDefinition,
   type Bindings,
   type Library,
@@ -48,8 +51,53 @@ function label(value: unknown) {
   return typeof value === 'string' && value.trim() && value.length <= 80
 }
 const color = (value: unknown) => typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value)
+function validateOrigin(origin: FigOrigin, extra: string[] = []) {
+  record(origin, ['asset', 'publishable', ...extra])
+  check(origin.publishable === undefined || typeof origin.publishable === 'boolean', '게시 설정')
+  if (origin.asset !== undefined) {
+    const a = origin.asset
+    record(a, ['key', 'version', 'sourceLibraryKey', 'publishID', 'userFacingVersion'])
+    const version = (s: string) => typeof s === 'string' && /^\d{1,10}:\d{1,10}$/.test(s)
+    check(
+      typeof a.key === 'string' &&
+        /^[a-f0-9]{40}$/i.test(a.key) &&
+        typeof a.sourceLibraryKey === 'string' &&
+        /^[a-z0-9_-]{1,512}$/i.test(a.sourceLibraryKey) &&
+        version(a.version) &&
+        (a.userFacingVersion === undefined || version(a.userFacingVersion)),
+      'Figma 외부 자산',
+    )
+    if (a.publishID !== undefined) validateFigID(a.publishID)
+  }
+}
+function validateFigID(id: FigID) {
+  record(id, ['sessionID', 'localID'])
+  check(
+    [id.sessionID, id.localID].every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff),
+    'Figma ID',
+  )
+}
+function validateFigToken(f: FigToken) {
+  validateOrigin(f, ['collection', 'scopes'])
+  const c = f.collection
+  validateOrigin(c, ['name', 'light', 'dark', 'lightID', 'darkID'])
+  check(
+    [c.name, c.light, ...(c.dark === undefined ? [] : [c.dark])].every(
+      (n) => typeof n === 'string' && n.length > 0 && n.length <= 1024,
+    ),
+    '컬렉션과 모드 이름',
+  )
+  for (const id of [c.lightID, c.darkID]) if (id !== undefined) validateFigID(id)
+  if (f.scopes !== undefined)
+    check(
+      Array.isArray(f.scopes) &&
+        f.scopes.length <= 64 &&
+        f.scopes.every((v) => typeof v === 'string' && /^[A-Z_0-9]{1,64}$/.test(v)),
+      '변수 적용 범위',
+    )
+}
 function validateToken(key: string, token: Token, project = false) {
-  record(token, ['type', 'value', 'dark', 'name', 'alpha'])
+  record(token, ['type', 'value', 'dark', 'name', 'alpha', 'fig'])
   const { type, value, dark, name } = token
   check(typeof type === 'string' && (name === undefined || label(name)), key)
   if (token.alpha !== undefined)
@@ -91,12 +139,13 @@ function resolveTokens(raw: Library['tokens'], project: boolean) {
     if (result[id]) return result[id]
     check(!path.has(id) && path.size < 64, '토큰 별칭 순환 또는 깊이 초과, ' + id)
     const item = raw[id]
-    record(item, ['name', 'type', 'value', 'dark', 'alias', 'alpha'])
+    record(item, ['name', 'type', 'value', 'dark', 'alias', 'alpha', 'fig'])
+    if (item.fig !== undefined) validateFigToken(item.fig)
     if (item.alias === undefined) {
       validateToken(id, item as Token, project)
       return (result[id] = item as Token)
     }
-    record(item, ['name', 'type', 'alias'])
+    record(item, ['name', 'type', 'alias', 'fig'])
     path.add(id)
     const target = visit(item.alias)
     path.delete(id)
@@ -290,6 +339,7 @@ export function getLibrary(doc: Doc) {
     record(library.styles)
     for (const [id, style] of Object.entries(library.styles)) {
       record(style, [
+        'fig',
         'name',
         'props',
         'stroke',
@@ -300,6 +350,7 @@ export function getLibrary(doc: Doc) {
         'variableRefs',
         'fills',
       ])
+      if (style.fig !== undefined) validateOrigin(style.fig)
       check(label(style.name), id + ' 스타일 이름')
       record(style.props, ['background', 'foreground', 'fontSize', 'weight', 'radius'])
       checkProps(style.props, tokens, id)
@@ -895,7 +946,10 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
         record(item, ['op', 'id', 'style'])
         check(project && item.style, '공유 스타일')
         lib.styles ??= {}
-        lib.styles[id] = structuredClone(item.style)
+        lib.styles[id] = structuredClone({
+          ...(lib.styles[id]?.fig ? { fig: lib.styles[id].fig } : {}),
+          ...item.style,
+        })
         break
       case 'deleteStyle':
         record(item, ['op', 'id'])
@@ -943,7 +997,13 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
             check(entry && !entry.locked, '색상 견본 ' + id)
             entry.layer.fill = String(mode === 'light' ? item.token.value : item.token.dark)
           }
-        } else lib.tokens[id] = structuredClone(item.token)
+        } else {
+          const previous = lib.tokens[id]
+          lib.tokens[id] = structuredClone({
+            ...(previous?.fig && previous.type === item.token.type ? { fig: previous.fig } : {}),
+            ...item.token,
+          })
+        }
         break
       case 'component':
         record(item, ['op', 'id', 'component'])

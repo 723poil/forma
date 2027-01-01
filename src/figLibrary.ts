@@ -1,6 +1,14 @@
 import type { SceneGraph, SceneNode } from '@open-pencil/scene-graph'
 import type { Layer } from './model.ts'
-import type { Library, SharedStyle, TokenType, VariableRefs } from '../packages/design-system/catalog.ts'
+import type { NodeChange } from '@open-pencil/kiwi/fig/codec'
+import type {
+  FigOrigin,
+  FigID,
+  Library,
+  SharedStyle,
+  TokenType,
+  VariableRefs,
+} from '../packages/design-system/catalog.ts'
 import { variableKind } from './variableRefs.ts'
 import { bindable } from './library.ts'
 
@@ -19,6 +27,17 @@ export function hex(p?: { color: { r: number; g: number; b: number } }) {
   )
 }
 
+function origin(n: NodeChange): FigOrigin {
+  const { key, version, sourceLibraryKey, publishID, userFacingVersion, isPublishable } = n
+  const out: FigOrigin = {}
+  if (isPublishable !== undefined) out.publishable = isPublishable
+  if (typeof sourceLibraryKey === 'string' && typeof key === 'string' && typeof version === 'string') {
+    out.asset = { key, version, sourceLibraryKey }
+    if (publishID) out.asset.publishID = publishID as FigID
+    if (typeof userFacingVersion === 'string') out.asset.userFacingVersion = userFacingVersion
+  }
+  return out
+}
 type Destination = Layer | SharedStyle
 // IDs are independent of labels. Prefixes keep components, styles and variables apart.
 export function importLibrary(
@@ -26,9 +45,15 @@ export function importLibrary(
   lib: Library,
   layers: Map<SceneNode, Layer>,
   deleted: Set<string>,
+  records: NodeChange[],
   sample: (n: SceneNode) => Layer,
 ) {
   const vars = graph.variables
+  const byId = new Map<string, NodeChange>()
+  const guid = (id: FigID) => id.sessionID + ':' + id.localID
+  for (const n of records)
+    if (n.guid && (n.type === 'VARIABLE' || n.type === 'VARIABLE_SET' || n.styleType))
+      byId.set(guid(n.guid), n)
   const ids = new Map<string, string>()
   const names = (id: string, name: string) =>
     ((deleted.has(id) ? '[삭제됨] ' : '') + name).trim().slice(0, 80) || id
@@ -122,6 +147,27 @@ export function importLibrary(
         }
       } else throw Error('지원하지 않는 Figma 변수 값입니다. ' + name)
     }
+    const source = byId.get(v.id),
+      set = byId.get(v.collectionId)
+    if (source && set) {
+      const light =
+        set.variableSetModes?.find((m) => guid(m.id) === collection.defaultModeId) ??
+        set.variableSetModes?.[0]
+      const dark = set.variableSetModes?.find((m) => m !== light && /dark|다크|어두/i.test(m.name))
+      const info = origin(set)
+      lib.tokens[id].fig = {
+        ...origin(source),
+        ...(source.variableScopes ? { scopes: source.variableScopes } : {}),
+        collection: {
+          ...info,
+          name: collection.name,
+          light: light?.name || '기본',
+          ...(dark ? { dark: dark.name } : {}),
+          ...(info.asset && light ? { lightID: light.id } : {}),
+          ...(info.asset && dark ? { darkID: dark.id } : {}),
+        },
+      }
+    }
   }
   function refs(n: SceneNode, target: Destination) {
     const extra: VariableRefs = {}
@@ -200,6 +246,8 @@ export function importLibrary(
     else if (n.sharedStyleType === 'FILL')
       s.fills = l.fills ?? (l.fill === 'none' ? [] : [{ type: 'solid', color: l.fill }])
     else continue
+    const source = byId.get(n.id)
+    if (source && (source.sourceLibraryKey || source.isPublishable !== undefined)) s.fig = origin(source)
     refs(n, s)
     const id = 'fig-style-' + (styles.size + 1)
     styles.set(n.id, id)

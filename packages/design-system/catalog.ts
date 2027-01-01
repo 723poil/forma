@@ -25,7 +25,27 @@ export const unit = (type: TokenType) =>
     : ['text', 'size', 'radius', 'space', 'effect', 'measure', 'line'].includes(type)
       ? 'px'
       : ''
+export type FigID = { sessionID: number; localID: number }
+export type FigOrigin = {
+  publishable?: boolean
+  asset?: {
+    key: string
+    version: string
+    sourceLibraryKey: string
+    publishID?: FigID
+    userFacingVersion?: string
+  }
+}
+export type FigCollection = FigOrigin & {
+  name: string
+  light: string
+  dark?: string
+  lightID?: FigID
+  darkID?: FigID
+}
+export type FigToken = FigOrigin & { scopes?: string[]; collection: FigCollection }
 export type Token = {
+  fig?: FigToken
   type: TokenType
   value: string | number
   alpha?: number
@@ -34,7 +54,7 @@ export type Token = {
   alias?: string
 }
 export type TokenDefinition =
-  Token | { type: TokenType; alias: string; name?: string; value?: never; dark?: never }
+  Token | { fig?: FigToken; type: TokenType; alias: string; name?: string; value?: never; dark?: never }
 export const swatches = ['canvas', 'panel', 'soft', 'ink', 'muted', 'line', 'accent', 'highlight-fill']
 export const slots = {
   background: 'color',
@@ -81,6 +101,7 @@ export type Component = Variant & {
 export type ThemeMode = 'light' | 'dark'
 export type VariableRefs = Record<string, { token: string; scale?: number }>
 export type SharedStyle = {
+  fig?: FigOrigin
   typography?: Required<Pick<Layer, 'font' | 'fontSize' | 'weight' | 'leading' | 'tracking'>>
   fills?: Layer['fills']
   variableRefs?: VariableRefs

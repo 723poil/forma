@@ -50,7 +50,7 @@
 | F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | [내보내기](evidence/exchange/figma-export.png), [0044 파일 교환](../adr/0044-figma.md) |
 | F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | [가져오기](evidence/exchange/editor-pick.png), [0044 파일 교환](../adr/0044-figma.md) |
 | F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | [0044 파일 교환](../adr/0044-figma.md) |
-| F41 | [Figma 파일 가져오기와 내보내기](delivery.md#f41) | [가져오기](evidence/exchange/import-formats.png), [내보내기](evidence/exchange/figma-formats.png), [WebP와 등록 서체](delivery.md#f41-webp와-등록-서체-내보내기), [반복 이미지](delivery.md#f41-반복-이미지가-많은-로컬-사본), [변수와 스타일 내보내기](delivery.md#f41-변수와-공유-스타일-내보내기) |
+| F41 | [Figma 파일 가져오기와 내보내기](delivery.md#f41) | [가져오기](evidence/exchange/import-formats.png), [내보내기](evidence/exchange/figma-formats.png), [WebP와 등록 서체](delivery.md#f41-webp와-등록-서체-내보내기), [반복 이미지](delivery.md#f41-반복-이미지가-많은-로컬-사본), [변수와 스타일 내보내기](delivery.md#f41-변수와-공유-스타일-내보내기), [Figma 편집 전파](delivery.md#f41-원본-라이브러리-정보와-편집-전파) |
 | F42 | [공유 폴더에서 문서 열기와 저장](workspace.md#f42) | [기존 문서 이동](evidence/shared-file/move.png), [저장과 열기](evidence/shared-file/flow.png), [최근 작업](evidence/shared-file/recent.png), [파일 재연결](evidence/shared-file/recovery.png), [앱 검사](workspace.md#구현-검사), 진행 |
 
 ## 같은 기록을 이어 쓰는 방법
