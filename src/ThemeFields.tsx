@@ -51,6 +51,8 @@ export function ThemeFields({
   )
   const allowed = bindable(layer)
   const compatible = (style: SharedStyle) =>
+    (!style.typography || layer.type === 'text') &&
+    (!style.fills || !['image', 'line'].includes(layer.type)) &&
     Object.keys(style.props).every((k) => allowed.some((a) => a === k))
   const selected = layer.sharedStyle
   function run(ops: LibraryOp[]) {

@@ -2,6 +2,7 @@ import type { Layer } from '../../src/model.ts'
 import { metrics } from './metrics.ts'
 // Values in the project are data. Only these types and application slots can emit CSS.
 export const ranges = {
+  number: [-1e6, 1e6],
   measure: [1, 1600],
   line: [0.05, 8],
   stroke: [0.1, 6],
@@ -17,7 +18,7 @@ export const ranges = {
   leading: [1, 2.5],
 } as const
 export const families = ['Pretendard', 'Inter', 'Space Grotesk', 'system-ui']
-export type TokenType = keyof typeof ranges | 'color' | 'font'
+export type TokenType = keyof typeof ranges | 'color' | 'font' | 'string' | 'boolean'
 export const unit = (type: TokenType) =>
   type === 'motion'
     ? 'ms'
@@ -27,6 +28,7 @@ export const unit = (type: TokenType) =>
 export type Token = {
   type: TokenType
   value: string | number
+  alpha?: number
   dark?: string
   name?: string
   alias?: string
@@ -77,7 +79,11 @@ export type Component = Variant & {
   transitions?: Transition[]
 }
 export type ThemeMode = 'light' | 'dark'
+export type VariableRefs = Record<string, { token: string; scale?: number }>
 export type SharedStyle = {
+  typography?: Required<Pick<Layer, 'font' | 'fontSize' | 'weight' | 'leading' | 'tracking'>>
+  fills?: Layer['fills']
+  variableRefs?: VariableRefs
   name: string
   props: Pick<Bindings, 'background' | 'foreground' | 'fontSize' | 'weight' | 'radius'>
   stroke?: string

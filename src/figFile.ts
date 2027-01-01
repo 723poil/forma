@@ -1,3 +1,4 @@
+import { hex, importLibrary } from './figLibrary.ts'
 import { geometryPath, glyphs } from './figGeometry.ts'
 import { layoutKey } from './layout.ts'
 import { capture } from './componentTree.ts'
@@ -5,7 +6,12 @@ import { shareImages } from './sharedImages.ts'
 import { fileFamily, figFace, type Faces } from './figFonts.ts'
 import { isLocalFont } from './fontNames.ts'
 import { deflateSync } from 'fflate'
-import { figArchiveMetaJSON, materializeFigArchive, writeFigArchive } from '@open-pencil/fig'
+import {
+  figArchiveMetaJSON,
+  parseFigBuffer,
+  materializeDocument,
+  writeFigArchive,
+} from '@open-pencil/fig'
 import {
   FigBlobTable,
   figImageEntries,
@@ -246,20 +252,6 @@ export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new M
   })
   checkSize(file.length)
   return file
-}
-function hex(p?: Pick<Fill, 'color'>) {
-  if (!p) return 'none'
-  return (
-    '#' +
-    [p.color.r, p.color.g, p.color.b]
-      .map((v) =>
-        Math.max(0, Math.min(255, Math.round(v * 255)))
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-      .toUpperCase()
-  )
 }
 function name(s: string) {
   return s.trim().slice(0, 200) || '이름 없음'
@@ -503,10 +495,40 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
 export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces = new Map()) {
   checkSize(bytes.byteLength)
   await initCodec()
-  const { graph } = materializeFigArchive(bytes)
-  return fromFigGraph(graph, filename, faces)
+  const { nodeChanges, blobs, images } = parseFigBuffer(bytes)
+  const deleted = new Set<string>()
+  for (const n of nodeChanges) {
+    if (n.isSoftDeleted && n.guid && (n.styleType || n.type === 'VARIABLE')) {
+      deleted.add(n.guid.sessionID + ':' + n.guid.localID)
+      // Read archived style definitions, never resurrect deleted page layers.
+      if (n.styleType) n.isSoftDeleted = false
+    }
+  }
+  const { graph } = materializeDocument(nodeChanges, blobs, { images: new Map(images) })
+  // A FONT_STYLE record may wrap a numeric font weight reference. The graph
+  // reader materializes its value but omits that nested binding on text nodes.
+  const assets = new Map([...graph.variables.values()].filter((v) => v.key).map((v) => [v.key, v.id]))
+  for (const n of nodeChanges) {
+    if (!n.guid || !n.variableConsumptionMap) continue
+    const node = graph.getNode(n.guid.sessionID + ':' + n.guid.localID)
+    if (!node || node.type !== 'TEXT') continue
+    for (const item of n.variableConsumptionMap.entries ?? []) {
+      if (item.variableField !== 'FONT_STYLE') continue
+      const alias = item.variableData?.value?.fontStyleValue?.asFloat?.value?.alias
+      const id = alias?.guid
+        ? alias.guid.sessionID + ':' + alias.guid.localID
+        : alias?.assetRef && assets.get(alias.assetRef.key)
+      if (id && graph.variables.has(id)) node.boundVariables = { ...node.boundVariables, fontWeight: id }
+    }
+  }
+  return fromFigGraph(graph, filename, faces, deleted)
 }
-export function fromFigGraph(graph: SceneGraph, filename: string, faces: Faces = new Map()) {
+export function fromFigGraph(
+  graph: SceneGraph,
+  filename: string,
+  faces: Faces = new Map(),
+  deleted = new Set<string>(),
+) {
   const context: ImportContext = { images: new Map(), layers: new Map() }
   const pages = graph
     .getPages()
@@ -518,7 +540,7 @@ export function fromFigGraph(graph: SceneGraph, filename: string, faces: Faces =
     }))
   if (!pages.length) throw Error('가져올 페이지가 없습니다.')
   const doc: Doc = { version: 1, name: name(filename.replace(/\.fig$/i, '')), pages }
-  linkComponents(doc, graph, faces, context)
+  linkComponents(doc, graph, faces, context, deleted)
   if (context.images.size && !doc.library) shareImages(doc)
   prepare(doc)
   serialize(doc)
@@ -527,7 +549,13 @@ export function fromFigGraph(graph: SceneGraph, filename: string, faces: Faces =
 
 // Instances on public pages can reference masters on Figma's internal page.
 // Import only the definitions reachable from visible pages and their instances.
-function linkComponents(doc: Doc, graph: SceneGraph, faces: Faces, context: ImportContext) {
+function linkComponents(
+  doc: Doc,
+  graph: SceneGraph,
+  faces: Faces,
+  context: ImportContext,
+  deleted: Set<string>,
+) {
   const { layers } = context
   const visible = new Set(layers.keys())
   const keys = new Map<SceneNode, string>()
@@ -547,7 +575,6 @@ function linkComponents(doc: Doc, graph: SceneGraph, faces: Faces, context: Impo
     l.component = key(source)
     instances.push([l, master])
   }
-  if (!definitions.size) return
   const lib: NonNullable<Doc['library']> = {
     scope: 'project',
     version: 1,
@@ -555,6 +582,10 @@ function linkComponents(doc: Doc, graph: SceneGraph, faces: Faces, context: Impo
     sources: {},
     tokens: {},
   }
+  importLibrary(graph, lib, layers, deleted, (n) =>
+    layer(graph, n, faces, { images: new Map(), layers: new Map() }),
+  )
+  if (!definitions.size && !lib.styles && !Object.keys(lib.tokens).length) return
   doc.library = lib
   for (const [id, tree] of definitions)
     lib.components[id] = { name: tree.name.trim().slice(0, 80), props: {}, tree }

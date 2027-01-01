@@ -70,6 +70,61 @@ export function syncTree(live: Layer, old: Layer, next: Layer, root = true) {
     'maskId',
     ...(root ? ['x', 'y', 'component', 'part', 'variant', 'icons'] : []),
   ])
+  // A detached instance can have exactly the same literal as its master.
+  // Compare the source of a value as well as its previously resolved value.
+  if (old.bindings)
+    for (const [field, token] of Object.entries(old.bindings)) {
+      if (live.bindings?.[field as keyof typeof old.bindings] === token) continue
+      if (field === 'foreground' || field === 'background') keep.add('fill')
+      else if (field === 'padding') {
+        keep.add('paddingLeft')
+        keep.add('paddingRight')
+      } else keep.add(field === 'height' ? 'h' : field)
+    }
+  if (old.variableRefs)
+    for (const [field, ref] of Object.entries(old.variableRefs)) {
+      if (JSON.stringify(live.variableRefs?.[field]) === JSON.stringify(ref)) continue
+      if (field.startsWith('effects/')) keep.add('effects')
+      else if (field.startsWith('fills/')) {
+        keep.add('fill')
+        keep.add('fills')
+      } else if (field.startsWith('strokes/')) {
+        keep.add('stroke')
+        keep.add('strokeOpacity')
+      } else if (field.endsWith('Radius') && field !== 'cornerRadius') keep.add('corners')
+      else
+        keep.add(
+          (
+            {
+              itemSpacing: 'gap',
+              cornerRadius: 'radius',
+              letterSpacing: 'tracking',
+              lineHeight: 'leading',
+              fontWeight: 'weight',
+              width: 'w',
+              height: 'h',
+              strokeWeight: 'strokeWidth',
+              visible: 'hidden',
+              characters: 'text',
+            } as Record<string, string>
+          )[field] ?? field,
+        )
+    }
+  if (old.sharedStyle && old.sharedStyle !== live.sharedStyle)
+    for (const key of [
+      'font',
+      'weight',
+      'fontSize',
+      'tracking',
+      'leading',
+      'effects',
+      'fills',
+      'fill',
+      'radius',
+      'stroke',
+      'strokeWidth',
+    ])
+      keep.add(key)
   for (const key of new Set([...Object.keys(old), ...Object.keys(next)]) as Set<keyof Layer>) {
     if (keep.has(key) || JSON.stringify(live[key]) !== JSON.stringify(old[key])) continue
     if (next[key] === undefined) delete live[key]

@@ -12,6 +12,7 @@ import {
   type IconSlots,
   type IconSlot,
   type Bindings,
+  type VariableRefs,
   type Library,
 } from '../packages/design-system/catalog.ts'
 import { resolveComponents, refreshSources } from './library.ts'
@@ -69,6 +70,9 @@ export type Layer = LayoutProps &
     flowStart?: boolean
     frameMode?: 'light' | 'dark'
     sharedStyle?: string
+    additionalStyles?: string[]
+    effectScale?: number
+    variableRefs?: VariableRefs
     bindings?: Bindings
     children?: Layer[]
     maskId?: string
@@ -358,6 +362,8 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
             (key === 'sharedStyle' &&
               doc.library?.scope === 'project' &&
               typeof l.sharedStyle === 'string') ||
+            (['variableRefs', 'additionalStyles', 'effectScale'].includes(key) &&
+              doc.library?.scope === 'project') ||
             (key === 'bindings' && !!doc.library) ||
             ((key === 'part' || key === 'variant') && !!l.component && typeof l[key] === 'string') ||
             ((l.type === 'image' || l.type === 'frame') &&
@@ -471,7 +477,12 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
         if (images && l.figText && l.figText.key !== textKey(l)) delete l.figText
         if (l.paragraphAlign !== undefined)
           check(validParagraphs(l.text!, l.paragraphAlign), 'paragraphAlign')
-        if (l.textStyles !== undefined) check(validStyles(l.text!, l.textStyles), 'textStyles')
+        if (l.textStyles !== undefined) {
+          check(validStyles(l.text!, l.textStyles), 'textStyles')
+          for (const run of l.textStyles)
+            if (run.colorToken !== undefined)
+              check(doc.library?.scope === 'project' && !!run.colorToken, '문자 색상 토큰')
+        }
         if (l.textWrap !== undefined) check(l.textWrap === 'manual' || l.textWrap === 'word', 'textWrap')
         numeric(l.fontSize, 'fontSize', 1, 2000)
         numeric(l.weight, 'weight', 100, 900)

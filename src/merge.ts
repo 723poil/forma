@@ -25,6 +25,7 @@ export function mergeLibrary(
   selection?: string[],
   linked?: MergeRow[],
   roots?: Layer[],
+  includeDefinitions = false,
 ) {
   if (!source.library) throw Error('원본에 라이브러리가 없습니다.')
   const from = getLibrary(source)
@@ -108,6 +109,7 @@ export function mergeLibrary(
     const styles = source.library!.styles!
     const value = structuredClone(styles[id])
     mapProps(value.props)
+    for (const ref of Object.values(value.variableRefs ?? {})) ref.token = token(ref.token)
     if (value.stroke) value.stroke = token(value.stroke)
     if (value.shadow) value.shadow = token(value.shadow)
     const key = assign('style', id, value, (lib.styles ??= {}), styles)
@@ -131,11 +133,15 @@ export function mergeLibrary(
       importImage(layer)
       if (layer.component) layer.component = component(layer.component)
       if (layer.bindings) mapProps(layer.bindings)
+      for (const run of layer.textStyles ?? [])
+        if (run.colorToken) run.colorToken = token(run.colorToken)
+      for (const ref of Object.values(layer.variableRefs ?? {})) ref.token = token(ref.token)
+      if (layer.additionalStyles) layer.additionalStyles = layer.additionalStyles.map(style)
       if (layer.sharedStyle) layer.sharedStyle = style(layer.sharedStyle)
     }
   }
   if (roots) roots.forEach(mapTree)
-  else if (!selection) {
+  if (includeDefinitions || (!roots && !selection)) {
     Object.keys(raw).forEach(token)
     Object.keys(source.library.styles ?? {}).forEach(style)
   }

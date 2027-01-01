@@ -46,6 +46,9 @@ import './library.css'
 
 const typeNames: Record<TokenType, string> = {
   color: '색상',
+  number: '수치',
+  string: '문자열',
+  boolean: '참과 거짓',
   font: '글꼴',
   text: '글자 크기',
   weight: '굵기',
@@ -64,6 +67,10 @@ const typeNames: Record<TokenType, string> = {
 function sample(token: Token): CSSProperties {
   const v = token.value
   switch (token.type) {
+    case 'string':
+    case 'number':
+    case 'boolean':
+      return {}
     case 'color':
       return { background: 'light-dark(' + v + ', ' + (token.dark ?? v) + ')' }
     case 'font':
@@ -300,6 +307,9 @@ export function LibraryPanel({
     />
   )
   const project = scope === 'project'
+  const tokenTypes = Object.entries(typeNames).filter(
+    ([key]) => project || !['string', 'boolean', 'number'].includes(key),
+  )
   const first = (index: number) =>
     index
       ? components.primary
@@ -396,6 +406,7 @@ export function LibraryPanel({
   function startToken(type: TokenType): Token {
     if (type === 'color') return { type, value: '#714757', dark: '#e2b5c6' }
     if (type === 'font') return { type, value: families[0] }
+    if (type === 'string' || type === 'boolean') return { type, value: type === 'string' ? '' : 'false' }
     return { type, value: ranges[type][0] }
   }
   function start() {
@@ -499,7 +510,7 @@ export function LibraryPanel({
             {!tab && (
               <Select aria-label="토큰 종류" value={group} onChange={(e) => filter(e.target.value)}>
                 <option value="">모든 종류</option>
-                {Object.entries(typeNames).map(([key, name]) => (
+                {tokenTypes.map(([key, name]) => (
                   <option key={key} value={key}>
                     {name}
                   </option>
@@ -700,7 +711,7 @@ export function LibraryPanel({
                         update({ ...startToken(e.target.value as TokenType), name: item.name })
                       }
                     >
-                      {Object.entries(typeNames).map(([key, name]) => (
+                      {tokenTypes.map(([key, name]) => (
                         <option key={key} value={key}>
                           {name}
                         </option>
@@ -775,6 +786,26 @@ export function LibraryPanel({
                       </div>
                     </label>
                   ))
+                ) : item.type === 'string' || item.type === 'boolean' ? (
+                  <label>
+                    값
+                    {item.type === 'string' ? (
+                      <Input
+                        aria-label="토큰 값"
+                        value={item.value}
+                        onChange={(e) => update({ ...item, value: e.target.value })}
+                      />
+                    ) : (
+                      <Select
+                        aria-label="토큰 값"
+                        value={item.value}
+                        onChange={(e) => update({ ...item, value: e.target.value })}
+                      >
+                        <option value="true">참</option>
+                        <option value="false">거짓</option>
+                      </Select>
+                    )}
+                  </label>
                 ) : item.type === 'font' ? (
                   <label>
                     글꼴

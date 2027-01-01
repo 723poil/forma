@@ -1,0 +1,185 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { SceneGraph } from '@open-pencil/scene-graph'
+import { fromFigGraph } from '../src/figFile.ts'
+import { parseDocument, serialize } from '../src/format.ts'
+import { changeLibrary, describeLibrary, layerTheme } from '../src/library.ts'
+import { portion, appendDesign } from '../src/figmaScope.ts'
+import { prepare } from '../src/model.ts'
+
+function fixture() {
+  const g = new SceneGraph()
+  const page = g.getPages()[0].id
+  const c = g.createCollection('Palette')
+  const base = g.createVariable('Base', 'COLOR', c.id, { r: 1, g: 0, b: 0, a: 1 })
+  const alias = g.createVariable('Label', 'COLOR', c.id, { aliasId: base.id })
+  const space = g.createVariable('Indent', 'FLOAT', c.id, 8)
+  const type = g.createNode('TEXT', page, {
+    sharedStyleType: 'TEXT',
+    name: 'Body',
+    fontSize: 17,
+    fontFamily: 'Inter',
+    fontWeight: 700,
+  })
+  const f = g.createNode('FRAME', page, {
+    layoutMode: 'VERTICAL',
+    paddingLeft: 4,
+    boundVariables: { paddingLeft: space.id },
+    variableBindingScales: { paddingLeft: 0.5 },
+  })
+  g.createNode('TEXT', f.id, {
+    name: 'Hello',
+    text: 'Hello',
+    fontSize: 17,
+    fontWeight: 700,
+    fontFamily: 'Inter',
+    textStyleId: type.id,
+    boundVariables: { 'fills/0/color': alias.id },
+    fills: [{ type: 'SOLID', color: { r: 1, g: 0, b: 0, a: 1 }, opacity: 1, visible: true }],
+  })
+  return fromFigGraph(g, 'tokens.fig')
+}
+
+test('컴포넌트 없는 .fig의 별칭, 글자 스타일, 배율과 여백을 편집하고 다시 연다', () => {
+  const d = fixture()
+  const { styles, tokens, uses } = describeLibrary(d)
+  assert.equal(Object.keys(tokens).length, 3)
+  const frame = d.pages[0].children.at(-1)!
+  const text = frame.children![0]
+  assert.equal(styles[text.sharedStyle!].name, 'Body')
+  const key = text.bindings!.foreground!
+  const base = tokens[key].alias!
+  const indent = frame.variableRefs!.paddingLeft.token
+  assert.ok(uses[indent].some((x) => x.includes(frame.id)))
+  const edited = changeLibrary(d, [
+    { op: 'token', id: base, token: { type: 'color', value: '#112233' } },
+    { op: 'token', id: indent, token: { type: tokens[indent].type, value: 16 } },
+    {
+      op: 'style',
+      id: text.sharedStyle!,
+      style: {
+        ...styles[text.sharedStyle!],
+        typography: { ...styles[text.sharedStyle!].typography!, fontSize: 21 },
+      },
+    },
+  ])
+  const copy = parseDocument(Buffer.from(serialize(edited)))
+  const result = copy.pages[0].children.at(-1)!
+  assert.equal(result.paddingLeft, 8)
+  assert.equal(layerTheme(copy, result.id).resolved.paddingLeft, 8)
+  assert.equal(result.children![0].fontSize, 21)
+  assert.equal(result.children![0].fill, '#112233')
+  const sub = portion(d, d.pages, new Set([frame.id]))
+  const merged = appendDesign(copy, sub).doc
+  assert.equal(merged.pages.at(-1)!.children[0].paddingLeft, 4)
+  assert.equal(merged.pages.at(-1)!.children[0].children![0].fill, '#FF0000')
+  assert.equal(merged.pages.at(-1)!.children[0].children![0].fontSize, 17)
+  frame.variableRefs!.paddingLeft.token = 'missing'
+  assert.throws(() => prepare(d))
+})
+
+test('인스턴스에서 풀어 둔 색상은 원본 토큰과 값이 같아도 따라가지 않는다', () => {
+  const g = new SceneGraph(),
+    page = g.getPages()[0].id
+  const c = g.createCollection('예제')
+  const color = g.createVariable('흰색', 'COLOR', c.id, { r: 1, g: 1, b: 1, a: 1 })
+  const main = g.createNode('COMPONENT', page, { name: '버튼' })
+  const instance = g.createNode('INSTANCE', page, { componentId: main.id })
+  for (const parent of [main, instance]) {
+    g.createNode('TEXT', parent.id, {
+      name: '본문',
+      text: '본문',
+      fills: [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 1, b: 1, a: 1 } }],
+      boundVariables: parent === main ? { 'fills/0/color': color.id } : {},
+    })
+  }
+  const d = fromFigGraph(g, 'sample.fig')
+  const [a, b] = changeLibrary(d, [
+    { op: 'token', id: Object.keys(d.library!.tokens)[0], token: { type: 'color', value: '#0000FF' } },
+  ]).pages[0].children
+  assert.equal(a.children![0].fill, '#0000FF')
+  assert.equal(b.children![0].fill, '#FFFFFF')
+})
+
+test('문자 범위의 토큰과 그림자 변수는 스타일, 배율과 함께 저장된다', () => {
+  const g = new SceneGraph(),
+    p = g.getPages()[0].id
+  const c = g.createCollection('Shared')
+  const shade = g.createVariable('Shade', 'COLOR', c.id, { r: 0, g: 0, b: 0, a: 0.25 })
+  const ink = g.createVariable('Ink', 'COLOR', c.id, { r: 1, g: 1, b: 1, a: 1 })
+  const blur = g.createVariable('Blur', 'FLOAT', c.id, 4)
+  const shadow = {
+    type: 'DROP_SHADOW' as const,
+    color: { r: 0, g: 0, b: 0, a: 0.25 },
+    offset: { x: 0, y: 4 },
+    radius: 4,
+    spread: 0,
+    visible: true,
+  }
+  const style = g.createNode('RECTANGLE', p, {
+    name: '음영',
+    sharedStyleType: 'EFFECT',
+    effects: [shadow],
+    boundVariables: { 'effects/0/color': shade.id, 'effects/0/radius': blur.id },
+  })
+  const font = g.createNode('TEXT', p, {
+    name: '본문',
+    sharedStyleType: 'TEXT',
+    fontSize: 16,
+    fontWeight: 400,
+  })
+  g.createNode('TEXT', p, {
+    text: 'AB',
+    fontSize: 16,
+    fontWeight: 400,
+    textStyleId: font.id,
+    effectStyleId: style.id,
+    effects: [{ ...shadow, offset: { x: 0, y: 2 }, radius: 2 }],
+    styleRuns: [
+      {
+        start: 0,
+        length: 1,
+        style: {
+          fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1, a: 1 }, opacity: 1, visible: true }],
+          boundVariables: { 'fills/0/color': ink.id },
+        },
+      },
+    ],
+  })
+  const doc = fromFigGraph(g, 'style.fig')
+  const selected = doc.pages[0].children.at(-1)!
+  const sub = portion(doc, doc.pages, new Set([selected.id]))
+  const { styles, tokens } = describeLibrary(sub)
+  assert.equal(Object.keys(styles).length, 2)
+  assert.equal(Object.keys(tokens).length, 3)
+  const blurId = styles[selected.additionalStyles![0]].variableRefs!['effects/0/radius'].token
+  const inkId = selected.textStyles![0].colorToken!
+  const edited = changeLibrary(sub, [
+    { op: 'token', id: inkId, token: { type: 'color', value: '#123456' } },
+    { op: 'token', id: blurId, token: { type: 'number', value: 12 } },
+  ])
+  const layer = parseDocument(Buffer.from(serialize(edited))).pages[0].children[0]
+  assert.equal(layer.textStyles![0].color, '#123456')
+  assert.equal(layer.effects![0].opacity, 0.25)
+  assert.equal(layer.effects![0].blur, 3)
+  assert.throws(() => changeLibrary(sub, [{ op: 'deleteToken', id: inkId }]))
+  assert.throws(() => changeLibrary(sub, [{ op: 'deleteToken', id: blurId }]))
+})
+
+test('전체 가져오기는 사용 전인 토큰과 삭제 표시를 보존하고 부분 선택은 참조만 가져온다', () => {
+  const g = new SceneGraph()
+  const page = g.getPages()[0].id
+  const c = g.createCollection('종류')
+  const n = g.createVariable('대기', 'FLOAT', c.id, -1)
+  g.createVariable('문구', 'STRING', c.id, '시작')
+  g.createVariable('표시', 'BOOLEAN', c.id, true)
+  g.createNode('RECTANGLE', page)
+  g.createNode('RECTANGLE', page)
+  const d = fromFigGraph(g, 'document.fig', new Map(), new Set([n.id]))
+  const all = portion(d, d.pages)
+  assert.equal(Object.keys(all.library!.tokens).length, 3)
+  assert.ok(
+    Object.values(all.library!.tokens).some((t) => t.name === '[삭제됨] 종류/대기' && t.value === -1),
+  )
+  assert.equal(portion(d, d.pages, new Set([d.pages[0].children[0].id])).library, undefined)
+})

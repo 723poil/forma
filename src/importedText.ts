@@ -14,7 +14,7 @@ export function textKey(l: Layer) {
     l.tracking,
     l.align,
     l.verticalAlign,
-    l.textStyles,
+    l.textStyles?.map(({ colorToken, ...values }) => values),
     l.paragraphAlign,
     l.textWrap,
     l.w,

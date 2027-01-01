@@ -122,6 +122,8 @@ export function protectLibrary(file: string, before: Doc, after: Doc, library = 
         (e) =>
           e.layer.component ||
           e.layer.bindings ||
+          e.layer.variableRefs ||
+          e.layer.textStyles?.some((r) => r.colorToken) ||
           e.layer.sourceNode ||
           e.layer.sharedStyle ||
           e.layer.frameMode,
@@ -132,6 +134,10 @@ export function protectLibrary(file: string, before: Doc, after: Doc, library = 
         l.variant,
         l.part,
         l.bindings,
+        l.variableRefs,
+        l.textStyles?.flatMap((r) => (r.colorToken ? [r.colorToken] : [])),
+        l.effectScale,
+        l.additionalStyles,
         l.icons,
         l.sourceNode,
         l.sharedStyle,

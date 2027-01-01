@@ -1,5 +1,5 @@
+import { applyRefs } from './variableRefs.ts'
 import { copyDoc } from './sharedImages.ts'
-import { validateAppearance } from './appearance.ts'
 import {
   unit as tokenUnit,
   controls,
@@ -49,13 +49,25 @@ function label(value: unknown) {
 }
 const color = (value: unknown) => typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value)
 function validateToken(key: string, token: Token, project = false) {
-  record(token, ['type', 'value', 'dark', 'name'])
+  record(token, ['type', 'value', 'dark', 'name', 'alpha'])
   const { type, value, dark, name } = token
   check(typeof type === 'string' && (name === undefined || label(name)), key)
+  if (token.alpha !== undefined)
+    check(
+      project &&
+        type === 'color' &&
+        Number.isFinite(token.alpha) &&
+        token.alpha >= 0 &&
+        token.alpha <= 1,
+      key,
+    )
   if (type === 'color') check(color(value) && (color(dark) || (project && dark === undefined)), key)
   else {
     check(dark === undefined, key)
-    if (type === 'font') check(typeof value === 'string' && families.includes(value), key)
+    if (type === 'boolean') check(project && (value === 'true' || value === 'false'), key)
+    else if (type === 'string')
+      check(project && typeof value === 'string' && value.length <= 100000, key)
+    else if (type === 'font') check(typeof value === 'string' && families.includes(value), key)
     else {
       check(Object.hasOwn(ranges, type), key)
       const [min, max] = ranges[type]
@@ -79,7 +91,7 @@ function resolveTokens(raw: Library['tokens'], project: boolean) {
     if (result[id]) return result[id]
     check(!path.has(id) && path.size < 64, '토큰 별칭 순환 또는 깊이 초과, ' + id)
     const item = raw[id]
-    record(item, ['name', 'type', 'value', 'dark', 'alias'])
+    record(item, ['name', 'type', 'value', 'dark', 'alias', 'alpha'])
     if (item.alias === undefined) {
       validateToken(id, item as Token, project)
       return (result[id] = item as Token)
@@ -92,7 +104,12 @@ function resolveTokens(raw: Library['tokens'], project: boolean) {
       target.type === item.type && (item.name === undefined || label(item.name)),
       id + ' 별칭 타입 또는 이름',
     )
-    return (result[id] = { ...item, value: target.value, ...(target.dark ? { dark: target.dark } : {}) })
+    return (result[id] = {
+      ...item,
+      value: target.value,
+      ...(target.alpha !== undefined ? { alpha: target.alpha } : {}),
+      ...(target.dark ? { dark: target.dark } : {}),
+    })
   }
   for (const id of Object.keys(raw)) visit(id)
   return result
@@ -272,7 +289,17 @@ export function getLibrary(doc: Doc) {
   if (library?.styles !== undefined) {
     record(library.styles)
     for (const [id, style] of Object.entries(library.styles)) {
-      record(style, ['name', 'props', 'stroke', 'strokeWidth', 'shadow', 'effects'])
+      record(style, [
+        'name',
+        'props',
+        'stroke',
+        'strokeWidth',
+        'shadow',
+        'effects',
+        'typography',
+        'variableRefs',
+        'fills',
+      ])
       check(label(style.name), id + ' 스타일 이름')
       record(style.props, ['background', 'foreground', 'fontSize', 'weight', 'radius'])
       checkProps(style.props, tokens, id)
@@ -286,15 +313,32 @@ export function getLibrary(doc: Doc) {
             style.strokeWidth <= 5000,
           id + ' 선 두께',
         )
-      if (style.effects !== undefined)
-        validateAppearance(make('rect', { id: 'style-probe', effects: style.effects }), check)
+      if (style.typography !== undefined) {
+        record(style.typography, ['font', 'fontSize', 'weight', 'tracking', 'leading'])
+        check(Object.keys(style.typography).length === 5, id + ' 글자 스타일')
+      }
+      const sample = make(style.typography ? 'text' : 'rect', {
+        ...style.typography,
+        ...(style.effects !== undefined ? { effects: structuredClone(style.effects) } : {}),
+        ...(style.fills !== undefined ? { fills: structuredClone(style.fills) } : {}),
+      })
+      if (style.variableRefs !== undefined) applyRefs(sample, style.variableRefs, tokens, false, check)
+      validate({
+        version: 1,
+        name: '스타일',
+        pages: [{ id: 'sample', name: '스타일', children: [sample] }],
+      })
       if (style.shadow !== undefined)
         check(
           style.effects?.some((e) => e.type === 'shadow'),
           id + ' 그림자 효과',
         )
       check(
-        Object.keys(style.props).length || style.stroke || style.effects !== undefined,
+        Object.keys(style.props).length ||
+          style.stroke ||
+          style.effects !== undefined ||
+          style.typography ||
+          style.fills,
         id + ' 스타일 속성',
       )
     }
@@ -356,6 +400,14 @@ export function inheritedVariant(doc: Doc, layer?: Layer) {
     return doc.library?.components[parent.component].parts?.find((p) => p.id === layer.part)?.variant
 }
 
+function refIds(item: Pick<Layer, 'variableRefs' | 'textStyles'>) {
+  const refs = Object.fromEntries(
+    Object.entries(item.variableRefs ?? {}).map(([key, ref]) => [key, ref.token]),
+  )
+  for (const run of item.textStyles ?? [])
+    if (run.colorToken) refs['text/' + run.start + '-' + run.end + '/color'] = run.colorToken
+  return refs
+}
 export function layerTheme(
   doc: Doc,
   id: string,
@@ -386,6 +438,9 @@ export function layerTheme(
     for (const slot of ['foreground', 'fontSize', 'weight'] as const)
       if (props[slot]) inherited[slot] = props[slot]
   }
+  const styleRefs = { ...style?.variableRefs }
+  for (const key of layer.additionalStyles ?? [])
+    Object.assign(styleRefs, doc.library?.styles?.[key]?.variableRefs)
   const refs = {
     ...inherited,
     ...component?.props,
@@ -393,15 +448,20 @@ export function layerTheme(
     ...style?.props,
     ...(style?.stroke ? { stroke: style.stroke } : {}),
     ...(style?.shadow ? { shadow: style.shadow } : {}),
+    ...refIds({ variableRefs: styleRefs }),
+    ...refIds(layer),
     ...layer.bindings,
   }
   if (style?.stroke && !layer.bindings?.strokeWidth) delete refs.strokeWidth
   const values = (dark: boolean) =>
     Object.fromEntries(
-      Object.entries(refs).map(([k, ref]) => [
-        k,
-        (dark ? tokens[ref].dark : undefined) ?? tokens[ref].value,
-      ]),
+      Object.entries(refs).map(([k, ref]) => {
+        const value = (dark ? tokens[ref].dark : undefined) ?? tokens[ref].value
+        const scale =
+          layer.variableRefs?.[k]?.scale ??
+          (styleRefs[k]?.scale ?? 1) * (k.startsWith('effects/') ? (layer.effectScale ?? 1) : 1)
+        return [k, typeof value === 'number' ? value * scale : value]
+      }),
     )
   const missingDark = [
     ...new Set(
@@ -416,6 +476,7 @@ export function layerTheme(
     modeSource: source.layer.frameMode ? source.layer.id : null,
     frameMode: layer.frameMode ?? null,
     sharedStyle: layer.sharedStyle ?? null,
+    ...(layer.additionalStyles ? { additionalStyles: layer.additionalStyles } : {}),
     refs,
     resolved: values(mode === 'dark'),
     light: values(false),
@@ -451,6 +512,12 @@ function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Libr
     modes.set(layer, mode)
     const paint = (id: string) =>
       String(mode === 'dark' ? (tokens[id].dark ?? tokens[id].value) : tokens[id].value)
+    for (const run of layer.textStyles ?? []) {
+      if (run.colorToken !== undefined) {
+        check(validId(run.colorToken) && tokens[run.colorToken]?.type === 'color', '문자 색상 토큰')
+        run.color = paint(run.colorToken)
+      }
+    }
     let props: Bindings = {}
     if (layer.component !== undefined) {
       check(
@@ -477,14 +544,36 @@ function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Libr
       checkVariant(c, variant)
       props = { ...c.props, ...(variant && variant !== 'default' ? c.variants![variant].props : {}) }
     }
-    if (layer.sharedStyle !== undefined) {
-      const id = layer.sharedStyle
+    if (layer.additionalStyles !== undefined)
+      check(
+        layer.sharedStyle && Array.isArray(layer.additionalStyles) && layer.additionalStyles.length <= 3,
+        '추가 스타일',
+      )
+    if (layer.effectScale !== undefined)
+      check(
+        layer.sharedStyle &&
+          Number.isFinite(layer.effectScale) &&
+          layer.effectScale > 0 &&
+          layer.effectScale <= 1e6,
+        '효과 배율',
+      )
+    for (const id of layer.sharedStyle === undefined
+      ? []
+      : [layer.sharedStyle, ...(layer.additionalStyles ?? [])]) {
       const style = doc.library?.styles?.[id]
       check(validId(id) && style, layer.id + ' 공유 스타일 ' + id)
       check(
         Object.keys(style.props).every((k) => bindable(layer).includes(k as Slot)),
         layer.id + '에 맞지 않는 스타일',
       )
+      if (style.typography) {
+        check(layer.type === 'text', '글자 스타일 연결')
+        Object.assign(layer, style.typography)
+      }
+      if (style.fills) {
+        layer.fills = structuredClone(style.fills)
+        if (layer.fills[0]?.type === 'solid') layer.fill = layer.fills[0].color
+      }
       Object.assign(props, style.props)
       if (style.stroke) {
         props.stroke = style.stroke
@@ -495,7 +584,19 @@ function resolveStyles(doc: Doc, tokens: Record<string, Token>, components: Libr
         layer.effects = style.effects.map((e) =>
           e.type === 'shadow' && style.shadow ? { ...e, color: paint(style.shadow) } : { ...e },
         )
+      if (style.variableRefs) applyRefs(layer, style.variableRefs, tokens, mode === 'dark', check)
+      if (style.effects && layer.effectScale)
+        for (const f of layer.effects ?? []) {
+          f.blur *= layer.effectScale
+          if (f.type === 'shadow') {
+            f.x *= layer.effectScale
+            f.y *= layer.effectScale
+            if (f.spread !== undefined) f.spread *= layer.effectScale
+          }
+        }
     }
+    if (layer.variableRefs !== undefined)
+      applyRefs(layer, layer.variableRefs, tokens, mode === 'dark', check)
     if (layer.bindings !== undefined) {
       checkProps(layer.bindings, tokens, layer.id)
       check(
@@ -818,6 +919,8 @@ export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
         } else {
           record(item, ['op', 'id', 'style'])
           check(item.style === null || validId(item.style), '스타일 ID')
+          delete entry.layer.effectScale
+          delete entry.layer.additionalStyles
           if (item.style === null) delete entry.layer.sharedStyle
           else entry.layer.sharedStyle = item.style
         }
@@ -997,6 +1100,7 @@ export function describeLibrary(doc: Doc) {
   for (const [id, style] of Object.entries(styles)) {
     for (const [key, ref] of Object.entries({
       ...style.props,
+      ...refIds(style),
       stroke: style.stroke,
       shadow: style.shadow,
     }))
@@ -1009,17 +1113,19 @@ export function describeLibrary(doc: Doc) {
       for (const [prop, key] of Object.entries(variant.props)) uses[key].push(id + '.' + v + '.' + prop)
     if (c.tree)
       for (const node of treeLayers(c.tree)) {
-        if (node.sharedStyle) styleUses[node.sharedStyle].push(id + '.tree.' + node.id)
+        for (const key of node.sharedStyle ? [node.sharedStyle, ...(node.additionalStyles ?? [])] : [])
+          styleUses[key].push(id + '.tree.' + node.id)
         if (node.component) parents[node.component].push(id + '.tree.' + node.id)
-        for (const [prop, key] of Object.entries(node.bindings ?? {}))
+        for (const [prop, key] of Object.entries({ ...node.bindings, ...refIds(node) }))
           uses[key].push(id + '.tree.' + node.id + '.' + prop)
       }
     for (const part of c.parts ?? []) parents[part.component].push(id + '.' + part.id)
   }
   visitLayers(doc, (layer) => {
-    if (layer.sharedStyle) styleUses[layer.sharedStyle].push(layer.id)
+    for (const key of layer.sharedStyle ? [layer.sharedStyle, ...(layer.additionalStyles ?? [])] : [])
+      styleUses[key].push(layer.id)
     if (layer.component) instances[layer.component].push(layer.id)
-    for (const [prop, key] of Object.entries(layer.bindings ?? {}))
+    for (const [prop, key] of Object.entries({ ...layer.bindings, ...refIds(layer) }))
       uses[key].push('layer:' + layer.id + '.' + prop)
   })
   return {

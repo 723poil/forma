@@ -156,6 +156,8 @@ SVG에서는 최상위 프레임과 그룹을 각각 묶음 하나로, 연속된
 {"revision":"조회한 리비전","ops":[{"op":"variant","id":"offer-1","variant":"compact"},{"op":"bind","id":"offer-1","slot":"radius","token":"pill"}]}
 ```
 
+[.fig 라이브러리 가져오기](adr/0044-figma.md#2027-01-01-변수와-스타일-연결)는 [변환기](../src/figLibrary.ts)에서 프로젝트 토큰과 별칭, 공유 스타일로 옮긴다. 레이어는 기본 슬롯을 우선 사용한다. 네 방향 여백, 모서리별 반경과 효과 속성 등은 `variableRefs`에 토큰 ID와 배율을 저장한다. 문자 구간의 `colorToken`, 글자 스타일의 `typography`, 함께 적용한 스타일의 `additionalStyles`와 그림자 배율 `effectScale`도 검증한다. [계산](../src/variableRefs.ts)은 배치 전에 수행한다. 사용처 조회와 선택 병합에서 참조를 따라간다.
+
 [공유 스타일](adr/0039-shared-styles.md)은 일반 프로젝트에서 사용한다. 문서 모드를 상위 프레임부터 물려받고 `frameMode`가 있으면 그 지점부터 바꾼다. 다크 값 누락 시 라이트 값을 사용한다. `uses`의 `style:ID.속성`은 스타일이 참조하는 토큰이다. 트리 병합과 동기화에서는 스타일과 관련 토큰도 함께 옮긴다.
 
 기본 속성, 상속하거나 선택한 변형, `sharedStyle`, 개별 `bindings` 순서로 적용한다. 프레임은 `background`, `foreground`, `height`, `radius`, `padding`, `gap`, `fontSize`, `weight`를 받는다. 텍스트는 글자색과 크기, 굵기, 사각형은 배경, 반경, 높이, 타원은 배경과 높이를 받는다. 여백과 간격은 자동 배치에서만 효과가 있다. 모드와 연결을 해석한 뒤 배치를 계산한다. 중첩 정의 깊이 16, 정의마다 직접 하위 항목 64개, 펼친 프레임 512개, 한 번에 생성하는 중첩 프레임 4096개로 제한한다. 참조 순환은 인스턴스가 없어도 거부한다.

@@ -10,11 +10,30 @@ function combine(target: Doc, source: Doc, pages: Page[]) {
   const roots = pages.flatMap((p) => p.children)
   const nodes = roots.flatMap(treeLayers)
   const ids = new Set(nodes.map((n) => n.id))
+  const fullLibrary =
+    source.library?.scope === 'project' &&
+    pages.length === source.pages.length &&
+    source.pages.every(
+      (p, i) =>
+        p.id === pages[i].id &&
+        p.children.length === pages[i].children.length &&
+        p.children.every((l) => ids.has(l.id)),
+    )
   const sources = Object.entries(source.library?.sources ?? {}).filter(([, id]) => ids.has(id))
   if (
     source.library &&
-    (sources.length ||
-      nodes.some((l) => l.component || l.bindings || l.sharedStyle || l.frameMode || l.sourceNode))
+    (fullLibrary ||
+      sources.length ||
+      nodes.some(
+        (l) =>
+          l.component ||
+          l.bindings ||
+          l.variableRefs ||
+          l.textStyles?.some((run) => run.colorToken) ||
+          l.sharedStyle ||
+          l.frameMode ||
+          l.sourceNode,
+      ))
   ) {
     const { doc, rows } = mergeLibrary(
       target,
@@ -22,6 +41,7 @@ function combine(target: Doc, source: Doc, pages: Page[]) {
       sources.length ? sources.map(([key]) => key) : undefined,
       undefined,
       roots,
+      fullLibrary,
     )
     const lib = doc.library!
     for (const [key, id] of sources) {

@@ -60,6 +60,7 @@ export type TextStyle = {
   weight?: number
   underline?: true
   color?: string
+  colorToken?: string
   font?: RangeFont
   fontSize?: number
   lineHeight?: number
@@ -84,6 +85,7 @@ export function validStyles(text: string, styles: TextStyle[]) {
             'weight',
             'underline',
             'color',
+            'colorToken',
             'font',
             'fontSize',
             'lineHeight',
@@ -107,6 +109,7 @@ export function validStyles(text: string, styles: TextStyle[]) {
           !/^https?:\/\/[^\s]+$/iu.test(s.hyperlink))) ||
       (s.font !== undefined && !isLocalFont(s.font) && !rangeFonts.includes(s.font)) ||
       (s.underline !== undefined && s.underline !== true) ||
+      (s.colorToken !== undefined && (!s.color || typeof s.colorToken !== 'string')) ||
       (s.color !== undefined && (typeof s.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(s.color))) ||
       s.start < last ||
       !(s.start < s.end) ||
@@ -149,7 +152,7 @@ function replace(styles: TextStyle[], start: number, end: number, size: number, 
   function add(
     a: number,
     b: number,
-    { weight, color, underline, font, fontSize, lineHeight, hyperlink }: TextStyle,
+    { weight, color, colorToken, underline, font, fontSize, lineHeight, hyperlink }: TextStyle,
   ) {
     if (a >= b || (!weight && !color && !underline && !font && !fontSize && !lineHeight && !hyperlink))
       return
@@ -158,6 +161,7 @@ function replace(styles: TextStyle[], start: number, end: number, size: number, 
       prev?.end === a &&
       prev.weight === weight &&
       prev.color === color &&
+      prev.colorToken === colorToken &&
       prev.font === font &&
       prev.fontSize === fontSize &&
       prev.lineHeight === lineHeight &&
@@ -170,6 +174,7 @@ function replace(styles: TextStyle[], start: number, end: number, size: number, 
     const run: TextStyle = { start: a, end: b }
     if (weight) run.weight = weight
     if (color) run.color = color
+    if (colorToken && color) run.colorToken = colorToken
     if (font) run.font = font
     if (fontSize) run.fontSize = fontSize
     if (lineHeight) run.lineHeight = lineHeight
@@ -190,7 +195,11 @@ export function formatRange(
   patch: Omit<TextStyle, 'start' | 'end'>,
 ) {
   if (start === end) return styles
-  const runs = styleReader(styles)(start, end).map((r) => ({ ...r, ...patch }))
+  const runs = styleReader(styles)(start, end).map((r) => ({
+    ...r,
+    ...('color' in patch ? { colorToken: undefined } : {}),
+    ...patch,
+  }))
   return replace(styles, start, end, end - start, runs)
 }
 
