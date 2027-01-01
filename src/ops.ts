@@ -1,3 +1,4 @@
+import { copyDoc } from './sharedImages.ts'
 import { type BooleanMode } from './boolean.ts'
 import { nodePatch, type Contour } from './pathNodes.ts'
 import { transfer } from './tree.ts'
@@ -70,7 +71,7 @@ function containsLayer(parent: Page | Layer, id: string): boolean {
 
 export function apply(doc: Doc, ops: Operation[], guard?: (before: Doc, after: Doc) => void) {
   if (!Array.isArray(ops) || !ops.length) throw Error('작업 배열이 필요합니다.')
-  const next = structuredClone(doc)
+  const next = copyDoc(doc)
   const changed: string[] = []
   for (const [index, item] of ops.entries()) {
     try {
@@ -276,7 +277,7 @@ export function wrapSelection(page: Page, ids: string[]) {
 // Width and height trials are isolated from storage and history. The caller
 // may explicitly commit this exact document if the frame is editable.
 export function previewFrame(doc: Doc, id: string, w?: number, h?: number, mode?: string) {
-  const next = structuredClone(doc)
+  const next = copyDoc(doc)
   const entry = next.pages.flatMap(entries).find((e) => e.layer.id === id)
   if (!entry || entry.layer.type !== 'frame') throw Error('미리볼 프레임을 선택하세요.')
   const frame = entry.layer

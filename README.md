@@ -16,7 +16,7 @@ brew trust --cask 723poil/tap/forma
 brew install --cask 723poil/tap/forma
 ```
 
-응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.3)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
+응용 프로그램에서 Forma를 여세요. ⌘O로 프로젝트를 선택하세요. **Forma → AI 도구 연결**에서 Codex나 Claude Code를 한 번 선택하세요. 다음 대화부터 “포르마에서 지금 열린 문서의 레이어를 확인해 줘”라고 요청할 수 있습니다. [AI 연결과 해제](docs/usage.md#앱만-설치하고-ai로-편집하기) [설치 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.4)은 Apple 공증을 받지 않았습니다. [저장 위치와 업데이트](docs/usage.md#macos-앱), [빌드와 배포](desktop/README.md)를 참고하세요.
 
 0.2.0부터 ⌘O로 프로젝트를 만들고 파일을 이동하거나 복원할 수 있습니다. 문서는 128MiB, 이동용 파일은 144MiB까지 지원합니다. 0.1.0에서는 32MiB를 넘는 문서를 열 수 없습니다. 업데이트 전에 시안을 백업하고 앱을 종료한 뒤 `brew update`와 `brew upgrade --cask 723poil/tap/forma`를 차례로 실행하세요.
 
@@ -157,6 +157,8 @@ Forma의 소스 코드는 [MIT 라이선스](LICENSE)를 따릅니다. 글꼴, �
 ## Figma 파일 교환
 
 **내보내기 → Figma로 내보내기**에서 범위를 고르고 **Figma 파일 저장 (.fig)**을 누르세요. Figma 파일 목록에서 가져오면 됩니다. 반대로 Figma의 **파일 → 로컬 복사본 저장**으로 만든 파일은 프로젝트 홈이나 문서명 메뉴의 **Figma에서 가져오기**에서 엽니다.
+
+0.14.4부터 같은 이미지를 여러 번 쓴 .fig는 원본을 한 번만 저장합니다. [공유 이미지가 있는 문서](docs/usage.md#플러그인-없이-fig-옮기기)는 0.14.3 이하에서 열 수 없습니다. 기존 문서를 구버전에서도 써야 한다면 **새 문서 만들기**를 선택하세요.
 
 정지 WebP와 음영이 있는 이미지는 투명도를 유지한 PNG로 저장합니다. 내부 패밀리에만 TTF나 OTF가 붙은 서체는 등록명으로 전달합니다.
 

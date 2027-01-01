@@ -1,3 +1,4 @@
+import { imageSource } from './sharedImages.ts'
 import { glyphStrokeWidth } from './appearance.ts'
 import { absolute, entries, type Doc, type Layer } from './model.ts'
 import { extentOf } from './transform.ts'
@@ -6,7 +7,7 @@ import { getLibrary, layerTheme, inheritedVariant } from './library.ts'
 import { fontName, isLocalFont } from './fontNames.ts'
 import { textLayout } from './text.ts'
 
-function assets(layer: Layer) {
+function assets(layer: Layer, images: Doc['images']) {
   const out: { id: string; type: string; w: number; h: number; format?: string }[] = []
   function visit(l: Layer) {
     if (l.hidden) return
@@ -16,7 +17,10 @@ function assets(layer: Layer) {
         type: l.glyph ? 'icon' : l.type,
         w: l.w,
         h: l.h,
-        format: l.type === 'image' ? (l.src?.match(/^data:image\/(\w+);/)?.[1] ?? 'png') : 'svg',
+        format:
+          l.type === 'image'
+            ? (imageSource(l.src!, images).match(/^data:image\/(\w+);/)?.[1] ?? 'png')
+            : 'svg',
       })
     l.children?.forEach(visit)
   }
@@ -107,7 +111,10 @@ export function inspectLayers(doc: Doc, ids: string[]) {
         : undefined,
       sharedStyle: l.sharedStyle,
       tokens: theme ? { mode: theme.mode, refs: theme.refs, resolved: theme.resolved } : undefined,
-      export: { formats: entry.hidden ? [] : ['SVG', 'PNG'], assets: entry.hidden ? [] : assets(l) },
+      export: {
+        formats: entry.hidden ? [] : ['SVG', 'PNG'],
+        assets: entry.hidden ? [] : assets(l, doc.images),
+      },
     }
   })
   const [a, b] = layers

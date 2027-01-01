@@ -11,7 +11,7 @@ import type { Folder } from './api/projects.ts'
 import { documents, projectFiles } from './api/client.ts'
 import { backupPath, checkSize, parseDocument, serialize, summary } from './format.ts'
 
-function Thumbnail({ layer }: { layer: Layer }) {
+function Thumbnail({ layer, images }: { layer: Layer; images?: Doc['images'] }) {
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -28,7 +28,9 @@ function Thumbnail({ layer }: { layer: Layer }) {
         const image = new Image()
         image.alt = ''
         url = URL.createObjectURL(
-          new Blob([svg([{ ...layer, hidden: false }], art)], { type: 'image/svg+xml' }),
+          new Blob([svg([{ ...layer, hidden: false }], art, '', 'crop', images)], {
+            type: 'image/svg+xml',
+          }),
         )
         image.src = url
         el.replaceChildren(image)
@@ -43,7 +45,7 @@ function Thumbnail({ layer }: { layer: Layer }) {
       observer.disconnect()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [layer])
+  }, [layer, images])
   return <span className="item-thumb" ref={ref} />
 }
 type Candidate = { doc: Doc; source: File; bytes: ArrayBuffer; info: ReturnType<typeof summary> }
@@ -308,7 +310,7 @@ export function ImportDialog({
                       setSelected(next)
                     }}
                   />
-                  <Thumbnail layer={l} />
+                  <Thumbnail layer={l} images={candidate.doc.images} />
                   <span>
                     <strong>{l.name}</strong>
                     <small>

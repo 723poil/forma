@@ -1,3 +1,4 @@
+import { copyDoc, imageSource, shareImages } from '../src/sharedImages.ts'
 import { localReferences, isLocalFont, fontName } from '../src/fontNames.ts'
 import { fontAsset as face, knot } from './assets.ts'
 import { lstatSync, readFileSync } from 'node:fs'
@@ -55,12 +56,16 @@ function checkSize(n: number) {
 }
 
 export function pack(doc: Doc) {
-  const document = structuredClone(doc)
+  const document = copyDoc(doc)
+  delete document.images
   const images: Bundle['images'] = {}
   const ids = new Map<string, string>()
   let example: string | undefined
   const { fonts, systemFonts } = visit(document, (l) => {
-    const src = l.src === 'knot.png' ? (example ??= 'data:image/png;base64,' + knot()) : l.src!
+    const src =
+      l.src === 'knot.png'
+        ? (example ??= 'data:image/png;base64,' + knot())
+        : imageSource(l.src!, doc.images)
     let id = ids.get(src)
     if (!id) {
       id = 'image-' + (ids.size + 1)
@@ -119,6 +124,7 @@ export function unpack(bytes: Uint8Array, replacements: Record<string, string> =
     throw Error('이동용 파일의 형식과 버전을 확인하세요.')
   const { document: doc, images, fonts } = bundle
   if (doc.version !== 1) throw Error('지원하지 않는 문서 버전입니다.')
+  if (doc.images !== undefined) throw Error('묶음의 이미지 목록을 확인하세요.')
   const rows = new Map<string, BundleInfo['images'][number]>()
   let total = 0
   const used = visit(doc, (l) => {
@@ -132,7 +138,6 @@ export function unpack(bytes: Uint8Array, replacements: Record<string, string> =
       if (typeof value !== 'string' || !value.startsWith('data:image/'))
         throw Error('외부 이미지를 연결할 수 없습니다.')
       total += value.length
-      if (total > maxBytes) throw Error('이미지를 포함한 문서가 128MiB를 넘습니다.')
       if (!rows.has(id)) {
         const prefix = value.slice(0, value.indexOf(','))
         const type = imageType(Buffer.from(value.slice(prefix.length + 1, prefix.length + 25), 'base64'))
@@ -166,6 +171,8 @@ export function unpack(bytes: Uint8Array, replacements: Record<string, string> =
     )
       throw Error(name + ' 글꼴이나 라이선스가 설치본과 다릅니다.')
   }
+  // Preserve the inline representation of small legacy bundles.
+  if (total + bytes.length > maxBytes) shareImages(doc)
   serialize(prepare(doc))
   const info: BundleInfo = {
     name: doc.name,

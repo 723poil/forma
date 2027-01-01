@@ -140,16 +140,18 @@ export function design(path: string, guard?: (before: Doc, after: Doc, library?:
           return renderSVG(
             [forExport(trial.doc.pages.flatMap(entries).find((e) => e.layer.id === id)!)],
             extent,
+            '',
+            doc.images,
           )
         }
         if (id) {
           const e = doc.pages.flatMap(entries).find((e) => e.layer.id === id)
           if (!e) throw Error('레이어 ID를 확인하세요. ' + id)
-          return renderSVG([forExport(e)], extent)
+          return renderSVG([forExport(e)], extent, '', doc.images)
         }
         const target = page ? doc.pages.find((p) => p.id === page) : doc.pages[0]
         if (!target) throw Error('페이지를 찾을 수 없습니다.')
-        return renderSVG(target.children, extent)
+        return renderSVG(target.children, extent, '', doc.images)
       },
       preview(id, w, h, events, mode) {
         if (events !== undefined) return previewFrame(simulate(doc, events), id, w, h, mode).frame

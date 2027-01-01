@@ -18,14 +18,14 @@ figma.ui.onmessage = async (m) => {
       pending = null
       const warnings = await inspect(figma, m.roots)
       if (!cancelled) {
-        pending = m.roots
+        pending = m
         send({ action: 'ready', warnings })
       }
     } else if (m.action === 'insert') {
       if (!pending) throw Error('항목을 다시 확인하세요.')
-      const roots = pending
+      const { roots, images } = pending
       pending = null
-      const nodes = await insert(figma, roots, () => cancelled)
+      const nodes = await insert(figma, roots, () => cancelled, images)
       figma.commitUndo()
       figma.viewport.scrollAndZoomIntoView(nodes)
       send({ action: 'done', count: nodes.length })

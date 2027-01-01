@@ -5,7 +5,7 @@ import { Button, Input, Select, Badge, Toggle } from '../packages/design-system/
 import { mergeLibrary } from './merge.ts'
 import { treeLayers } from './componentTree.ts'
 import { parseDocument, maxBytes } from './format.ts'
-import { draw } from './render.ts'
+import { drawLayers } from './render.ts'
 import { changeLibrary } from './library.ts'
 import type { Doc, Layer } from './model.ts'
 
@@ -183,7 +183,7 @@ export function LibraryTools({
                   width={layer.w}
                   height={layer.h}
                   viewBox={`${layer.x} ${layer.y} ${layer.w} ${layer.h}`}
-                  dangerouslySetInnerHTML={{ __html: draw(layer, false, 'knot.png', 'source-') }}
+                  dangerouslySetInnerHTML={{ __html: drawLayers([layer], doc.images, 'source-') }}
                 />
               </div>
               {trees.length > 0 && (

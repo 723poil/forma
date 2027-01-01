@@ -1,3 +1,4 @@
+import { copyDoc } from './sharedImages.ts'
 import { useEffect, useRef, useState } from 'react'
 import { type Doc, prepare } from './model.ts'
 import { apply, type Operation } from './ops.ts'
@@ -76,7 +77,7 @@ export function useStorage(
   }
   function commit(next: Doc, remember = true) {
     try {
-      if (next.library) next = structuredClone(next)
+      if (next.library) next = copyDoc(next)
       prepare(next)
     } catch (e) {
       notify((e as Error).message)

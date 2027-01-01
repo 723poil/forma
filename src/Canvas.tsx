@@ -1,3 +1,4 @@
+import type { Images } from './sharedImages.ts'
 import { canPreview, Overview, overviewCache, overviewHit } from './Overview.tsx'
 import { ScreenLinks } from './ScreenLinks.tsx'
 import { PathEditor } from './PathEditor.tsx'
@@ -32,7 +33,7 @@ import {
 } from './model.ts'
 import { canvasIndex, renderWindow } from './canvasWindow.ts'
 import { useCanvasView, type Viewport } from './useViewport.ts'
-import { draw } from './render.ts'
+import { draw, imageDefs } from './render.ts'
 import type { View } from './navigation.ts'
 export type Tool = Exclude<Kind, 'image' | 'group'> | 'select' | 'hand'
 export const zoom = (v: View, z: number, x: number, y: number) => {
@@ -78,6 +79,7 @@ type Drag = {
   point?: { clientX: number; clientY: number; shiftKey: boolean; target: EventTarget }
 }
 type Props = {
+  images?: Images
   pageIndex: Map<string, Entry>
   pagesToWarm: Page[]
   revision: string
@@ -118,6 +120,7 @@ const LayerGroup = memo(
 )
 
 export function Canvas({
+  images,
   pageIndex: byId,
   pagesToWarm,
   revision,
@@ -213,6 +216,7 @@ export function Canvas({
   const overview = small || (previewable && held === page)
   const [visible] = useState(canvasIndex)
   const large = all.length >= 500
+  const defs = useMemo(() => imageDefs(page.children, images), [page, images])
   const svg = useMemo(() => {
     if (overview || !size.w || !size.h) return null
     const layers = large ? visible(page.children, areaToDraw) : page.children
@@ -578,6 +582,20 @@ export function Canvas({
             <Overview page={page} area={areaToDraw} view={v} render={renderOverview} />
           ) : (
             <svg width="1" height="1" overflow="visible">
+              {defs.length > 0 && (
+                <defs>
+                  {defs.map(({ id, aspect, src }) => (
+                    <image
+                      key={id}
+                      id={id}
+                      width="100%"
+                      height="100%"
+                      preserveAspectRatio={aspect}
+                      href={src}
+                    />
+                  ))}
+                </defs>
+              )}
               {svg}
             </svg>
           )}

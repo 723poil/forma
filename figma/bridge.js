@@ -1,3 +1,4 @@
+import { imageSource } from '../src/sharedImages.ts'
 import { canAlignStroke, textStrokeJoin } from '../src/appearance.ts'
 
 const sides = ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom']
@@ -103,7 +104,15 @@ export async function inspect(api, roots) {
   return warnings
 }
 
-export async function insert(api, roots, cancelled = () => false) {
+export async function insert(api, roots, cancelled = () => false, images = {}) {
+  const hashes = new Map()
+  function imageHash(src) {
+    if (!hashes.has(src)) {
+      const data = imageSource(src, images)
+      hashes.set(src, api.createImage(api.base64Decode(data.split(',')[1])).hash)
+    }
+    return hashes.get(src)
+  }
   const page = api.currentPage,
     selection = page.selection,
     created = [],
@@ -200,7 +209,7 @@ export async function insert(api, roots, cancelled = () => false) {
       paints = [
         {
           type: 'IMAGE',
-          imageHash: api.createImage(api.base64Decode(l.src.split(',')[1])).hash,
+          imageHash: imageHash(l.src),
           scaleMode: l.imageFit === 'contain' ? 'FIT' : 'FILL',
         },
       ]

@@ -1,3 +1,4 @@
+import { imageSource, type Images } from './sharedImages.ts'
 import { glyphStrokeWidth, textStrokeJoin } from './appearance.ts'
 import { isLocalFont, fontStack } from './fontNames.ts'
 import { svgTransform } from './transform.ts'
@@ -7,6 +8,48 @@ import { imageFocuses, type Layer } from './model.ts'
 import { enabled, exportBounds, filterSVG, gradient, outline, type Extent } from './paint.ts'
 const escape = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+function imageReference(l: Layer, prefix: string) {
+  const index = imageFocuses.indexOf(l.imageFocus ?? 'center')
+  const x = index % 3,
+    y = Math.floor(index / 3)
+  const align = ['Min', 'Mid', 'Max']
+  const fit = l.imageFit === 'contain' ? 'meet' : 'slice'
+  const aspect = `x${align[x]}Y${align[y]} ${fit}`
+  return {
+    x,
+    y,
+    aspect,
+    id: l.src?.startsWith('asset:') ? prefix + 'asset-' + l.src.slice(6) + '-' + index + '-' + fit : '',
+  }
+}
+
+// Each use gets a viewport of its own. The original bytes are included only
+// once per alignment, even when the layer sizes or crop zooms differ.
+export function imageDefs(layers: Layer[], images?: Images, prefix = '') {
+  if (!images) return []
+  const defs = new Map<string, { id: string; aspect: string; src: string }>()
+  function visit(layer: Layer) {
+    if (layer.hidden) return
+    if (layer.type === 'image' && layer.src?.startsWith('asset:')) {
+      const { id, aspect } = imageReference(layer, prefix)
+      if (!defs.has(id)) defs.set(id, { id, aspect, src: imageSource(layer.src, images) })
+    }
+    layer.children?.forEach(visit)
+  }
+  layers.forEach(visit)
+  return [...defs.values()]
+}
+export function drawLayers(layers: Layer[], images?: Images, prefix = '', art = 'knot.png') {
+  const defs = imageDefs(layers, images, prefix)
+    .map(
+      ({ id, aspect, src }) =>
+        `<image id="${id}" width="100%" height="100%" preserveAspectRatio="${aspect}" href="${src}"/>`,
+    )
+    .join('')
+  return (
+    (defs ? '<defs>' + defs + '</defs>' : '') + layers.map((l) => draw(l, false, art, prefix)).join('')
+  )
+}
 export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = ''): string {
   if (l.hidden) return ''
   const { id, w, h, stroke, strokeWidth, fill } = l
@@ -82,10 +125,7 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
   let body = '',
     border = ''
   if (l.type === 'image') {
-    const index = imageFocuses.indexOf(l.imageFocus ?? 'center')
-    const x = index % 3,
-      y = Math.floor(index / 3)
-    const align = ['Min', 'Mid', 'Max']
+    const { x, y, aspect, id: ref } = imageReference(l, prefix)
     const zoom = l.imageFit === 'crop' ? (l.imageZoom ?? 150) / 100 : 1
     const offset = zoom === 1 ? '' : ` x="${((w - w * zoom) * x) / 2}" y="${((h - h * zoom) * y) / 2}"`
     let tint = ''
@@ -98,7 +138,10 @@ export function draw(l: Layer, interactive = false, art = 'knot.png', prefix = '
       defs += `<filter id="${key}" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="${matrix}"/></filter>`
       tint = ` filter="url(#${key})"`
     }
-    body = `<image${offset} href="${l.src === 'knot.png' ? art : l.src}" width="${w * zoom}" height="${h * zoom}" preserveAspectRatio="x${align[x]}Y${align[y]} ${l.imageFit === 'contain' ? 'meet' : 'slice'}"${tint} clip-path="url(#${clipId})"/>`
+    const size = `width="${w * zoom}" height="${h * zoom}"`
+    body = l.src?.startsWith('asset:')
+      ? `<g${tint} clip-path="url(#${clipId})"><svg${offset} ${size}><use href="#${ref}"/></svg></g>`
+      : `<image${offset} href="${l.src === 'knot.png' ? art : l.src}" ${size} preserveAspectRatio="${aspect}"${tint} clip-path="url(#${clipId})"/>`
   } else if (!l.fills && !l.strokeAlign && !separateStroke) {
     body = geometry(fill, stroke, strokeWidth)
   } else {
@@ -190,9 +233,9 @@ export function needsPretendard(layers: Layer[]): boolean {
 export function fontCSS(family: string, url: string, license: string) {
   return `/*${escape(license)}*/@font-face{font-display:swap;font-family:${family};font-weight:100 900;src:url(${url})}`
 }
-export function svg(layers: Layer[], art: string, css = '', extent: Extent = 'crop') {
+export function svg(layers: Layer[], art: string, css = '', extent: Extent = 'crop', images?: Images) {
   const visible = layers.filter((l) => !l.hidden)
   if (!visible.length) throw Error('내보낼 레이어가 없습니다.')
   const { x, y, w, h } = exportBounds(visible, extent)
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><style>${css}</style>${visible.map((l) => draw(l, false, art)).join('')}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><style>${css}</style>${drawLayers(visible, images, '', art)}</svg>`
 }

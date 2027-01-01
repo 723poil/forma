@@ -1625,6 +1625,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
           }}
         >
           <Canvas
+            images={doc.images}
             pagesToWarm={committedDoc.pages}
             revision={revision}
             pageEntries={pageEntries}
@@ -2138,7 +2139,14 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
                             ),
                           ]
                         }
-                        const warning = await exportImage(layers, outputName, format, scale, extent)
+                        const warning = await exportImage(
+                          layers,
+                          outputName,
+                          format,
+                          scale,
+                          extent,
+                          doc.images,
+                        )
                         if (warning) notify(warning)
                       }
                       setModal('')

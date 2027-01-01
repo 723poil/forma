@@ -1,3 +1,4 @@
+import { imageSource } from '../src/sharedImages.ts'
 import { pack, unpack } from '../application/bundle.ts'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
@@ -300,8 +301,9 @@ try {
   const [plain, red, copy] = result.pages[0].children
   assert.equal(red.src, copy.src)
   function rgba(layer) {
-    assert.match(layer.src, /^data:image\/png;base64,/)
-    const png = Uint8Array.from(Buffer.from(layer.src.split(',')[1], 'base64'))
+    const dataUrl = imageSource(layer.src, result.images)
+    assert.match(dataUrl, /^data:image\/png;base64,/)
+    const png = Uint8Array.from(Buffer.from(dataUrl.split(',')[1], 'base64'))
     const data = new Uint8Array(upng.default.toRGBA8(upng.default.decode(png.buffer))[0])
     assert.equal(data[11], 0)
     return [...data.slice(0, 8)]
@@ -311,6 +313,40 @@ try {
   assert.equal(raw(), source)
   assert.deepEqual(errors, [])
   console.log('F41 WebP, alpha, tint and duplicate references passed')
+
+  await page.goto('about:blank')
+  write(
+    {
+      version: 1,
+      name: '공유',
+      images: { 'image-1': src },
+      pages: [
+        {
+          id: 'p',
+          name: '목록',
+          children: [avatar, banner].map((l) => ({ ...l, src: 'asset:image-1' })),
+        },
+      ],
+    },
+    revision(file),
+    file,
+  )
+  await page.goto(origin)
+  await page.locator('[data-layer="avatar"] > rect').click()
+  await page.locator('.sheet defs image').first().waitFor({ state: 'attached' })
+  assert.equal(await page.locator('.sheet use').count(), 2)
+  assert.deepEqual(await pixels(), center)
+  await save(() => fit.selectOption('contain'))
+  assert.deepEqual(await pixels(), contain)
+  await save(() => fit.selectOption('crop'))
+  await save(() => field('이미지 초점').selectOption('top-right'))
+  await zoom.fill('200')
+  await save(() => zoom.press('Enter'))
+  assert.deepEqual(await pixels(), crop)
+  assert.deepEqual(JSON.parse(raw()).images, { 'image-1': src })
+  await snap('shared-images')
+  assert.deepEqual(errors, [])
+  console.log('F41 shared image viewports, CLI, SVG and edits passed')
 } catch (e) {
   await page?.screenshot({ path: join(dir, 'failure.png') }).catch(() => {})
   throw e

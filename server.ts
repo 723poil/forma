@@ -207,7 +207,13 @@ const server = createServer(async (req, res) => {
       )
       res.end(
         layers.length
-          ? svg(layers, needsKnot(layers) ? 'data:image/png;base64,' + knot() : 'knot.png')
+          ? svg(
+              layers,
+              needsKnot(layers) ? 'data:image/png;base64,' + knot() : 'knot.png',
+              '',
+              'crop',
+              doc.images,
+            )
           : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 70"><rect x="37" y="6" width="46" height="58" rx="4" fill="white" stroke="#d8d0d4"/></svg>',
       )
     } else if (key === 'api/projects/catalog' && req.method === 'GET') {

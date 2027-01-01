@@ -1,3 +1,4 @@
+import { copyDoc } from './sharedImages.ts'
 import type { Doc } from './model.ts'
 import { eachText, fontName, isLocalFont, fontUsage, type FontInfo } from './fontNames.ts'
 
@@ -31,7 +32,7 @@ export function figFace(font: string, weight: number, faces: Faces, familyFor = 
 // names and weights on the export copy, never in the source design.
 export function pluginDocument(doc: Doc, faces: Faces) {
   if (!faces.size) return doc
-  const copy = structuredClone(doc)
+  const copy = copyDoc(doc)
   eachText(copy, (l) => {
     const base = l.font!,
       weight = l.weight!

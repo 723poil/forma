@@ -1,3 +1,4 @@
+import { withoutUnusedImages } from '../sharedImages.ts'
 import type { Operation } from '../ops.ts'
 import type { report } from '../../application/plan.ts'
 import type { Versions, HistoryAction, Difference, ConflictPair } from './history.ts'
@@ -119,7 +120,8 @@ export const documents = {
     const response = await request('document', { headers: { 'If-None-Match': revision } })
     if (response.status !== 304) return json<State>(response)
   },
-  save: (doc: Doc, revision: string) => put<{ revision: string }>('document', { doc, revision }),
+  save: (doc: Doc, revision: string) =>
+    put<{ revision: string }>('document', { doc: withoutUnusedImages(doc), revision }),
   async import(bytes: ArrayBuffer, revision?: string) {
     const headers = new Headers({ 'Content-Type': 'application/json' })
     if (revision) headers.set('If-Match', revision)

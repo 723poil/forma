@@ -1,3 +1,4 @@
+import { shareImages } from './sharedImages.ts'
 import { fileFamily, figFace, type Faces } from './figFonts.ts'
 import { isLocalFont } from './fontNames.ts'
 import { deflateSync } from 'fflate'
@@ -234,7 +235,8 @@ function hex(p?: Pick<Fill, 'color'>) {
 function name(s: string) {
   return s.trim().slice(0, 200) || '이름 없음'
 }
-function layer(graph: SceneGraph, n: SceneNode, faces: Faces): Layer {
+type ImportedImages = Map<Uint8Array, string>
+function layer(graph: SceneGraph, n: SceneNode, faces: Faces, images: ImportedImages): Layer {
   const children = graph.getChildren(n.id)
   const paint = n.fills.find((p) => p.visible && p.type === 'IMAGE') ?? n.fills.find((p) => p.visible)
   const stroke = n.strokes.find((p) => p.visible)
@@ -300,7 +302,7 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces): Layer {
   }
   if (n.flipX) l.flipX = true
   if (n.flipY) l.flipY = true
-  if (container) l.children = children.map((c) => layer(graph, c, faces))
+  if (container) l.children = children.map((c) => layer(graph, c, faces, images))
   if (type === 'text') {
     if (stroke) l.strokeJoin = n.strokeJoin.toLowerCase() as Layer['strokeJoin']
     l.text = n.text
@@ -339,21 +341,26 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces): Layer {
     l.tracking = n.letterSpacing.value * (n.letterSpacing.unit === 'PIXELS' ? 1 : l.fontSize / 100)
   }
   if (type === 'image' && image) {
-    const mime =
-      image[0] === 137
-        ? 'png'
-        : image[0] === 255
-          ? 'jpeg'
-          : image[0] === 71
-            ? 'gif'
-            : image[0] === 82
-              ? 'webp'
-              : null
-    if (!mime) throw Error(l.name + ' 이미지 형식을 확인하세요.')
-    let raw = ''
-    for (let i = 0; i < image.length; i += 16384)
-      raw += String.fromCharCode(...image.subarray(i, i + 16384))
-    l.src = 'data:image/' + mime + ';base64,' + btoa(raw)
+    let item = images.get(image)
+    if (!item) {
+      const mime =
+        image[0] === 137
+          ? 'png'
+          : image[0] === 255
+            ? 'jpeg'
+            : image[0] === 71
+              ? 'gif'
+              : image[0] === 82
+                ? 'webp'
+                : null
+      if (!mime) throw Error(l.name + ' 이미지 형식을 확인하세요.')
+      let raw = ''
+      for (let i = 0; i < image.length; i += 16384)
+        raw += String.fromCharCode(...image.subarray(i, i + 16384))
+      item = 'data:image/' + mime + ';base64,' + btoa(raw)
+      images.set(image, item)
+    }
+    l.src = item
     l.imageFit = paint?.imageScaleMode === 'FIT' ? 'contain' : 'cover'
   }
   if (type === 'path' && n.vectorNetwork)
@@ -371,16 +378,19 @@ export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces
   checkSize(bytes.byteLength)
   await initCodec()
   const { graph } = materializeFigArchive(bytes)
+  const images: ImportedImages = new Map()
   const pages = graph
     .getPages()
     .filter((p) => !p.internalOnly)
     .map((p) => ({
       id: uid(),
       name: name(p.name),
-      children: graph.getChildren(p.id).map((n) => layer(graph, n, faces)),
+      children: graph.getChildren(p.id).map((n) => layer(graph, n, faces, images)),
     }))
   if (!pages.length) throw Error('가져올 페이지가 없습니다.')
-  const doc = prepare({ version: 1, name: name(filename.replace(/\.fig$/i, '')), pages })
+  const doc: Doc = { version: 1, name: name(filename.replace(/\.fig$/i, '')), pages }
+  if (images.size) shareImages(doc)
+  prepare(doc)
   serialize(doc)
   return doc
 }

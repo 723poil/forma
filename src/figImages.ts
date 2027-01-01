@@ -1,3 +1,4 @@
+import { imageSource } from './sharedImages.ts'
 import UPNG from '@pdf-lib/upng'
 import { computeImageHash, imageHeader } from '@open-pencil/scene-graph/images'
 import { entries, type Doc, type Layer } from './model.ts'
@@ -50,9 +51,10 @@ export async function figImages(doc: Doc, images: Map<string, Uint8Array>, knot?
   for (const page of doc.pages)
     for (const { layer } of entries(page)) {
       if (layer.type !== 'image' || !layer.src) continue
-      const group = groups.get(layer.src) ?? []
+      const src = imageSource(layer.src, doc.images)
+      const group = groups.get(src) ?? []
       group.push(layer)
-      groups.set(layer.src, group)
+      groups.set(src, group)
     }
   const hashes = new Map<Layer, string>()
   // Decode one source at a time. Reuse its pixels across all tint variants and pages.

@@ -55,7 +55,7 @@ export async function exportBatch(doc: Doc, directory: string, opts: Record<stri
                   'data:application/octet-stream;base64,' + fontBytes(font.id).toString('base64'),
                 )
             }
-          return renderSVG([frame], extent, css)
+          return renderSVG([frame], extent, css, doc.images)
         },
         png: async (data) => {
           chrome ??= renderer()

@@ -48,6 +48,7 @@ export async function imageSource(
   extent: Extent,
   raster: boolean,
   fonts = snapshotFonts(),
+  images?: Doc['images'],
 ) {
   const families = ['Inter', 'Space Grotesk']
   if (needsPretendard(layers)) families.push('Pretendard')
@@ -64,7 +65,13 @@ export async function imageSource(
         )
     }
   }
-  return svg(layers, needsKnot(layers) ? await local('knot.png') : 'knot.png', css.join(''), extent)
+  return svg(
+    layers,
+    needsKnot(layers) ? await local('knot.png') : 'knot.png',
+    css.join(''),
+    extent,
+    images,
+  )
 }
 export async function exportImage(
   layers: Layer[],
@@ -72,6 +79,7 @@ export async function exportImage(
   format: string,
   scale: number,
   extent: Extent = 'crop',
+  images?: Doc['images'],
 ) {
   const refs = visibleFonts(layers)
   const fonts = refs.length ? await refreshFonts() : snapshotFonts()
@@ -82,7 +90,7 @@ export async function exportImage(
     !confirm('글꼴 누락: ' + missing.map(fontName).join(', ') + '. Pretendard로 대체할까요?')
   )
     return
-  const source = await imageSource(layers, extent, format === 'PNG', fonts)
+  const source = await imageSource(layers, extent, format === 'PNG', fonts, images)
   if (format === 'SVG') {
     download(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }), name + '.svg')
     return refs.length ? 'SVG에서 로컬 글꼴을 Pretendard로 대체했습니다.' : undefined

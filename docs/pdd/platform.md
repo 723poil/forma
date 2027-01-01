@@ -212,3 +212,7 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 [소스 커밋](https://github.com/723poil/forma/commit/5376bec915b80b763d8eb3b30e886b3f0029e77d)의 [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.3)과 로컬 SHA256이 일치했다. DMG는 `c776fad18b02cb96cfb4d364781761e8521729008a9079be430e987833250e6d`, ZIP은 `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다.
 
 탭 `268d47f`에서 `brew upgrade --cask 723poil/tap/forma`로 0.14.2에서 0.14.3으로 업데이트했다. Homebrew 영수증, 서명, 앱 버전, 업데이트 기록과 figWorker.js를 확인했다. `(cd desktop && node test.mjs /Applications/Forma.app)`에서 임시 프로필로 두 번 열고 760, 1061, 1440px에서 가려진 버튼 0개를 확인했다. 업데이트한 앱으로 [WebP 검사](delivery.md#f41-webp와-등록-서체-내보내기)를 반복했다. CLI의 PNG와 SVG 1배, 2배 출력은 배포용 앱과 일치했다. Apple 공증과 이전 버전 복구는 진행하지 않았다.
+
+### Forma 0.14.4 Figma 가져오기 배포
+
+[반복 이미지가 많은 파일](delivery.md#f41-반복-이미지가-많은-로컬-사본)을 임시 프로필의 앱에서 가져온다. 새 문서를 다시 열어 페이지 수와 이미지 참조를 확인한다. 설치 파일에 개인 문서를 넣지 않는다. 공개한 DMG와 소스 ZIP의 해시가 로컬 파일과 일치할 때만 Homebrew 탭과 앱 업데이트 기록을 바꾼다. 검증에 실패하면 기존 배포본을 유지한다.

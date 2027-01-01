@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
 import { readFig, writeFig } from '../src/figFile.ts'
 import { make, prepare } from '../src/model.ts'
-import { parseDocument } from '../src/format.ts'
-import { portion } from '../src/figmaScope.ts'
+import { parseDocument, serialize } from '../src/format.ts'
+import { apply } from '../src/ops.ts'
+import { appendDesign, portion } from '../src/figmaScope.ts'
 
 test('F41 선택한 프레임의 위치와 편집 가능한 문구를 .fig로 전달한다', async () => {
   const doc = parseDocument(readFileSync('examples/figma.json'))
@@ -226,4 +227,93 @@ test('F41 손상된 WebP를 참조만 있는 파일로 내보내지 않는다', 
   const before = structuredClone(doc)
   await assert.rejects(writeFig(doc), /테스트 사진.*변환할 수 없습니다/)
   assert.deepEqual(doc, before)
+})
+
+test('F41 반복 이미지가 펼치면 한도를 넘어도 원본을 한 번만 저장한다', async () => {
+  const src = 'data:image/png;base64,' + readFileSync('examples/knot.png').toString('base64')
+  const children = Array.from({ length: 70 }, () => make('image', { src }))
+  const file = await writeFig({ version: 1, name: '반복', pages: [{ id: 'p', name: '목록', children }] })
+  assert(file.byteLength < 2 * 1024 * 1024)
+  const doc = await readFig(file.slice().buffer, '반복.fig')
+  assert.deepEqual(Object.values(doc.images!), [src])
+  assert.equal(doc.pages[0].children.length, 70)
+  assert(doc.pages[0].children.every((l) => l.src === 'asset:image-1'))
+})
+
+test('F41 이미지 공유 문서를 부분 선택하고 같은 키가 있는 문서에 추가한다', async () => {
+  const first =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+  const second = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=='
+  const source = prepare({
+    version: 1,
+    name: '사본',
+    images: { 'image-1': first, 'image-2': second },
+    pages: [
+      {
+        id: 'a',
+        name: '목록',
+        children: [
+          make('image', { id: 'i', src: 'asset:image-1' }),
+          make('image', { src: 'asset:image-2' }),
+        ],
+      },
+    ],
+  })
+  const part = portion(source, source.pages, new Set(['i']))
+  assert.deepEqual(Object.values(part.images!), [first])
+  const target = prepare({
+    version: 1,
+    name: '작업',
+    images: { 'image-1': second },
+    pages: [{ id: 'b', name: '목록', children: [make('image', { src: 'asset:image-1' })] }],
+  })
+  const { doc } = appendDesign(target, part, 'b')
+  assert.deepEqual(
+    doc.pages[0].children.map((l) => l.src),
+    ['asset:image-1', 'asset:image-2'],
+  )
+  assert.equal(doc.images!['image-2'], first)
+  assert.equal(part.pages[0].children[0].src, 'asset:image-1')
+  assert.equal(Object.keys(target.images!).length, 1)
+  const edited = apply(doc, [{ op: 'set', id: doc.pages[0].children[0].id, props: { x: 32 } }]).doc
+  assert.equal(edited.images, doc.images)
+  assert.equal(doc.pages[0].children[0].x, 0)
+  assert.deepEqual(parseDocument(Buffer.from(serialize(edited))), edited)
+  const remaining = {
+    ...edited,
+    pages: [{ ...edited.pages[0], children: edited.pages[0].children.slice(1) }],
+  }
+  assert.deepEqual(JSON.parse(serialize(remaining)).images, { 'image-2': first })
+  assert.equal(Object.keys(edited.images!).length, 2)
+  const file = await writeFig(edited)
+  const restored = await readFig(file.slice().buffer, '문서.fig')
+  assert.deepEqual(
+    restored.pages[0].children.map((l) => l.src),
+    [second, first],
+  )
+})
+
+test('F41 누락된 이미지, 파일 경로와 외부 주소는 거부한다', () => {
+  for (const images of [
+    {},
+    { 'image-1': '/file.png' },
+    { 'image-1': 'https://example.com/test.png' },
+    { 'image-1': 'asset:image-2' },
+    { 'image-1': 'knot.png' },
+  ]) {
+    assert.throws(
+      () =>
+        parseDocument(
+          Buffer.from(
+            JSON.stringify({
+              version: 1,
+              name: '검사',
+              images,
+              pages: [{ id: 'p', name: '목록', children: [make('image', { src: 'asset:image-1' })] }],
+            }),
+          ),
+        ),
+      /이미지/,
+    )
+  }
 })

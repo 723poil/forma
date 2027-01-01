@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { bounds, entries, type Doc, type Layer } from './model.ts'
 import { previewFrame } from './ops.ts'
 import { Playback } from './Playback.tsx'
-import { draw } from './render.ts'
+import { drawLayers } from './render.ts'
 
 export function Preview({
   flow,
@@ -146,7 +146,7 @@ function SizePreview({
         <svg
           viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
           dangerouslySetInnerHTML={{
-            __html: target.map((l) => draw(l, false, 'knot.png', 'preview-')).join(''),
+            __html: drawLayers(target, doc.images, 'preview-'),
           }}
         />
       )}

@@ -63,7 +63,7 @@ export function BatchExport({
       const result = await runBatch(doc, settings, {
         signal: controller.signal,
         hasFont: (name) => fonts.has(name),
-        source: (frame, extent, raster) => imageSource([frame], extent, raster, fonts),
+        source: (frame, extent, raster) => imageSource([frame], extent, raster, fonts, doc.images),
         png: async (data) => {
           const url = await pngURL(data)
           const bytes = atob(url.slice(url.indexOf(',') + 1))

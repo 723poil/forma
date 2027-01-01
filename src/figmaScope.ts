@@ -1,3 +1,4 @@
+import { copyDoc, imageImporter } from './sharedImages.ts'
 import { bounds, entries, prepare, uid, type Doc, type Layer, type Page } from './model.ts'
 import { treeLayers } from './componentTree.ts'
 import { place, extentOf } from './transform.ts'
@@ -7,15 +8,17 @@ import { serialize } from './format.ts'
 
 function combine(target: Doc, source: Doc, pages: Page[]) {
   const roots = pages.flatMap((p) => p.children)
-  const doc =
+  if (
     source.library &&
     roots.some((root) =>
       treeLayers(root).some(
         (l) => l.component || l.bindings || l.sharedStyle || l.frameMode || l.sourceNode,
       ),
     )
-      ? mergeLibrary(target, source, undefined, undefined, roots).doc
-      : structuredClone(target)
+  )
+    return mergeLibrary(target, source, undefined, undefined, roots).doc
+  const doc = copyDoc(target)
+  if (source.images) roots.flatMap(treeLayers).forEach(imageImporter(doc, source.images))
   return doc
 }
 

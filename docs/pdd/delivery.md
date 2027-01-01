@@ -220,6 +220,20 @@ Figma에서 로컬 사본으로 저장한 .fig를 프로젝트 홈이나 편집�
 
 2026-12-29, macOS, Node.js 24.24.0. Forma CLI에서 프로젝트 페이지의 [두 형식](evidence/exchange/import-formats.png)과 [파일 선택 후 화면](evidence/exchange/import-pick.png)을 갱신했다. `FORMA_PROJECT=forma node cli.ts validate projects/forma.json`을 통과했다. 각 프레임을 SVG로 내보내고 PNG로 렌더링해 파일명, 항목 수, 저장 위치와 버튼을 대조했다. 여기까지는 시안 검사다.
 
+### F41 반복 이미지가 많은 로컬 사본
+
+5페이지, 76,390,289바이트인 .fig를 가져온다. 수정 전에는 이미지 48개를 872개 레이어에 넣은 뒤 전체 문서를 직렬화하다가 `RangeError: Invalid string length`로 멈췄다. 항목을 선택할 수도 없었다.
+
+전체를 새 문서로 가져와 5페이지와 이미지 레이어 872개를 확인한다. 원본 이미지 48개는 바이트를 바꾸지 않고 한 번씩 저장한다. 작업창에서 위치를 바꾸고 저장한 뒤 다시 열어 원본과 위치를 대조한다. 일부만 가져올 때 선택하지 않은 이미지는 제외한다. 연결이 끊겼거나 외부 URL인 사본은 거부하고 현재 문서와 원본을 유지한다.
+
+2027-01-01, macOS, Node.js 24.6.0, Chrome 159. [이미지 공유 결정](../adr/0006-format.md#문서-안에서-이미지-공유), [변환 검사](../../tests/figFile.test.ts), [화면 검사](../../tests/image.mjs)
+
+1. 임시 `FORMA_FILE`로 서버를 띄우고 프로젝트 홈에서 **Figma에서 가져오기**를 눌렀다. 파일 선택 후 3.86초에 36개 항목이 표시됐다. **새 문서 만들기**로 저장한 파일은 87,140,476바이트, 5페이지, 레이어 5,427개였다. 이미지 레이어 872개가 가리키는 원본 48개의 SHA-256이 .fig 안의 이미지와 모두 일치했다.
+2. 다섯 페이지를 차례로 열었다. 네 번째 페이지의 이미지 470곳이 SVG 정의 32개를 사용했다. 다섯 페이지 모두 누락된 참조가 없었다. 마지막 페이지에서 오른쪽 방향키로 이동하고 실행 취소했다. 저장 두 건은 HTTP 200이었다. 다시 열어 이동 전 위치와 이미지 48개가 같은지 대조했다. `node cli.ts validate`에서 valid가 true였고 이동용 파일로 왕복해도 레이어와 이미지 수가 같았다.
+3. `npm run build`, `npm test` 239개, `npm run test:ui`, `npm run test:proof`가 통과했다. 전체 화면과 배치 검사는 개발 중 실행했다. 마지막으로 사용하지 않는 이미지의 저장을 막은 뒤 빌드, 단위 검사, 실제 파일 가져오기와 `node tests/figma-workspace.mjs`, `node tests/image.mjs`를 다시 실행했다. 가상 이미지의 [서로 다른 자르기](evidence/exchange/shared-images.png)를 확인하고 CLI와 브라우저의 SVG, 채움, 맞춤, 확대 결과의 픽셀을 비교했다.
+
+사용자 파일과 화면은 저장소에 넣지 않았다. 설치 앱과 실제 Figma 플러그인 실행, 원본과 모든 레이어의 시각적 일치는 확인하지 않았다.
+
 ### 2026-12-29 양방향 검사
 
 macOS arm64, Node.js 24.24.0, Chrome 159, Electron 45.8.1, Figma 데스크톱, Forma 0.10.0. [결정과 제약](../adr/0044-figma.md), [변환 검사](../../tests/figFile.test.ts), [사용법](../usage.md#figma-파일-교환)

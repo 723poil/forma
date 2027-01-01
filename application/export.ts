@@ -1,3 +1,4 @@
+import type { Images } from '../src/sharedImages.ts'
 import { fontAsset, knot } from './assets.ts'
 import type { Extent } from '../src/paint.ts'
 import type { Layer } from '../src/model.ts'
@@ -13,9 +14,9 @@ function bundledCSS(font: string) {
   }
   return css
 }
-export function renderSVG(layers: Layer[], extent?: Extent, rasterFonts = '') {
+export function renderSVG(layers: Layer[], extent?: Extent, rasterFonts = '', images?: Images) {
   const families = ['Inter', 'Space Grotesk']
   if (needsPretendard(layers)) families.push('Pretendard')
   const art = needsKnot(layers) ? 'data:image/png;base64,' + knot() : 'knot.png'
-  return svg(layers, art, families.map(bundledCSS).join('') + rasterFonts, extent)
+  return svg(layers, art, families.map(bundledCSS).join('') + rasterFonts, extent, images)
 }

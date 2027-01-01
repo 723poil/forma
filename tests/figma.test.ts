@@ -359,3 +359,20 @@ test('F38, F39 텍스트 선 연결을 세 가지로 설정해 플러그인에�
     assert.deepEqual(compare(roots, result, 'Forma'), [])
   }
 })
+
+test('F38 공유 원본 하나로 두 이미지 레이어를 만든다', async () => {
+  let count = 0
+  const api = {
+    ...host(),
+    base64Decode: (s: string) => Buffer.from(s, 'base64'),
+    createImage: (b: Buffer) => {
+      assert.equal(b.toString(), 'GIF89a')
+      count++
+      return { hash: 'image' }
+    },
+  }
+  const roots = [make('image', { src: 'asset:image-1' }), make('image', { src: 'asset:image-1' })]
+  const result = await insert(api, roots, () => false, { 'image-1': 'data:image/gif;base64,R0lGODlh' })
+  assert.equal(result.length, 2)
+  assert.equal(count, 1)
+})

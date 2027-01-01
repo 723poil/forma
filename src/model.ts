@@ -1,3 +1,4 @@
+import type { Images } from './sharedImages.ts'
 import { validInteraction, type Interaction } from './prototype.ts'
 import { isLocalFont } from './fontNames.ts'
 import { validParagraphs, type ParagraphAlign, validStyles, type TextStyle } from './textStyles.ts'
@@ -90,7 +91,7 @@ export type Layer = LayoutProps &
     imageTint?: [number, number, number, number]
   }
 export type Page = { id: string; name: string; children: Layer[] }
-export type Doc = { library?: Library; version: 1; name: string; pages: Page[] }
+export type Doc = { images?: Images; library?: Library; version: 1; name: string; pages: Page[] }
 export type Box = Pick<Layer, 'x' | 'y' | 'w' | 'h'>
 export const fonts = [
   'Inter',
@@ -250,6 +251,7 @@ export function validate(doc: Doc) {
   return validateDocument(doc)
 }
 
+const validatedImages = new WeakSet<Images>()
 function validateDocument(doc: Doc, images?: Map<Layer, string>) {
   let start = false
   const ids = new Set<string>()
@@ -268,6 +270,24 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
   }
   function numeric(value: unknown, field: string, min = -1e6, max = 1e6) {
     check(typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max, field)
+  }
+  function validateImage(src: string | undefined) {
+    check(
+      typeof src === 'string' &&
+        (src === 'knot.png' || /^data:image\/(png|jpeg|webp|gif);base64,[a-zA-Z\d+/]+=*$/.test(src)),
+      '로컬 이미지 참조',
+      'reference',
+    )
+    if (src !== 'knot.png') {
+      const data = src!.slice(src!.indexOf(',') + 1)
+      const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
+      check(data.length % 4 === 0 && !data.endsWith('==='), '이미지 데이터', 'reference')
+      check(
+        (data.length * 3) / 4 - padding <= 10 * 1024 * 1024,
+        '이미지는 최대 10MB입니다.',
+        'image_size',
+      )
+    }
   }
   function walk(children: Layer[], depth: number, parent?: Layer) {
     check(depth <= 32, '중첩 깊이는 최대 32입니다.', 'depth')
@@ -437,23 +457,9 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
         if (l.imageFocus !== undefined) check(imageFocuses.includes(l.imageFocus), 'imageFocus')
         if (l.imageZoom !== undefined) numeric(l.imageZoom, 'imageZoom', 100, 1000)
         if (!images?.has(l) || images.get(l) !== l.src) {
-          check(
-            typeof l.src === 'string' &&
-              (l.src === 'knot.png' ||
-                /^data:image\/(png|jpeg|webp|gif);base64,[a-zA-Z\d+/]+=*$/.test(l.src)),
-            '로컬 이미지 참조',
-            'reference',
-          )
-          if (l.src !== 'knot.png') {
-            const data = l.src!.slice(l.src!.indexOf(',') + 1)
-            const padding = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
-            check(data.length % 4 === 0 && !data.endsWith('==='), '이미지 데이터', 'reference')
-            check(
-              (data.length * 3) / 4 - padding <= 10 * 1024 * 1024,
-              '이미지는 최대 10MB입니다.',
-              'image_size',
-            )
-          }
+          if (typeof l.src === 'string' && l.src.startsWith('asset:')) {
+            check(doc.images && Object.hasOwn(doc.images, l.src.slice(6)), '이미지 원본', 'reference')
+          } else validateImage(l.src)
           images?.set(l, l.src!)
         }
       }
@@ -469,9 +475,17 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
   check(
     doc &&
       typeof doc === 'object' &&
-      Object.keys(doc).every((k) => ['name', 'version', 'pages', 'library'].includes(k)),
+      Object.keys(doc).every((k) => ['name', 'version', 'pages', 'library', 'images'].includes(k)),
     '문서',
   )
+  if (doc.images !== undefined && !validatedImages.has(doc.images)) {
+    check(doc.images && typeof doc.images === 'object' && !Array.isArray(doc.images), '이미지 목록')
+    for (const [key, value] of Object.entries(doc.images)) {
+      check(/^image-[1-9]\d*$/.test(key) && value !== 'knot.png', '이미지 원본', 'reference')
+      validateImage(value)
+    }
+    validatedImages.add(Object.freeze(doc.images))
+  }
   name(doc.name)
   check(doc.version === 1 && Array.isArray(doc.pages) && doc.pages.length, 'pages')
   for (const p of doc.pages) {

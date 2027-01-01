@@ -26,7 +26,7 @@ export function canPreview(entries: Entry[]) {
         l.textRendering ||
         l.imageTint ||
         (l.type === 'text' && (localReferences(l).length || l.fills || l.stroke !== 'none')) ||
-        (l.type === 'image' && l.src?.startsWith('data:image/gif')) ||
+        (l.type === 'image' && (l.src?.startsWith('data:image/gif') || l.src?.startsWith('asset:'))) ||
         (l.effects?.length &&
           (l.effects.length > 1 || l.effects[0].type === 'blur' || l.fill === 'none'))
       ),

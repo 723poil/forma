@@ -1,3 +1,4 @@
+import { copyDoc, imageImporter } from './sharedImages.ts'
 import { getLibrary, reconcile } from './library.ts'
 import { treeLayers } from './componentTree.ts'
 import { prepare, type Doc, type Layer } from './model.ts'
@@ -27,7 +28,7 @@ export function mergeLibrary(
 ) {
   if (!source.library) throw Error('원본에 라이브러리가 없습니다.')
   const from = getLibrary(source)
-  const doc = structuredClone(target)
+  const doc = copyDoc(target)
   const lib = (doc.library ??= {
     version: 1,
     scope: 'project',
@@ -124,8 +125,10 @@ export function mergeLibrary(
     cm.set(id, key)
     return key
   }
+  const importImage = imageImporter(doc, source.images)
   function mapTree(root: Layer) {
     for (const layer of treeLayers(root)) {
+      importImage(layer)
       if (layer.component) layer.component = component(layer.component)
       if (layer.bindings) mapProps(layer.bindings)
       if (layer.sharedStyle) layer.sharedStyle = style(layer.sharedStyle)

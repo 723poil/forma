@@ -2,7 +2,7 @@ import { extentOf, forExport } from './transform.ts'
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { entries, type Layer, type Doc, type Entry, type Box } from './model.ts'
 import { inheritedVariant } from './library.ts'
-import { draw } from './render.ts'
+import { drawLayers } from './render.ts'
 import { rules, simulate, type PlaybackEvent } from './transitions.ts'
 import { Button } from '../packages/design-system/index.ts'
 
@@ -137,7 +137,7 @@ export function Playback({
       >
         <g
           dangerouslySetInnerHTML={{
-            __html: layers.map((l) => draw(l, false, 'knot.png', prefix)).join(''),
+            __html: drawLayers(layers, doc.images, prefix),
           }}
         />
         {actions

@@ -1,3 +1,4 @@
+import { copyDoc } from './sharedImages.ts'
 import {
   triggers,
   type Transition,
@@ -56,7 +57,7 @@ export function rules(doc: Doc, l: Layer, parent?: Layer) {
 }
 export function simulate(doc: Doc, events: PlaybackEvent[]) {
   if (!Array.isArray(events) || events.length > 256) throw Error('전환 입력 배열을 확인하세요.')
-  const next = structuredClone(doc)
+  const next = copyDoc(doc)
   const all = new Map(next.pages.flatMap(entries).map((e) => [e.layer.id, e]))
   for (const event of events) {
     const e = all.get(event?.id)

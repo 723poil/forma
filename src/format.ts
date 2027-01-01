@@ -1,3 +1,4 @@
+import { withoutUnusedImages } from './sharedImages.ts'
 import { entries, FileIssue, prepare, type Doc } from './model.ts'
 
 export const maxBytes = 128 * 1024 * 1024
@@ -6,6 +7,7 @@ export function checkSize(size: number) {
 }
 
 export function serialize(doc: Doc) {
+  doc = withoutUnusedImages(doc)
   const compact = JSON.stringify(doc)
   const data = (compact.length > 1024 * 1024 ? compact : JSON.stringify(doc, null, 2)) + '\n'
   checkSize(new TextEncoder().encode(data).byteLength)

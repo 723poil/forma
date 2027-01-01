@@ -32,7 +32,7 @@ function error(e) {
 function send(action, roots) {
   state(true)
   log('처리 중…')
-  parent.postMessage({ pluginMessage: { action, roots } }, '*')
+  parent.postMessage({ pluginMessage: { action, roots, images: roots ? doc?.images : undefined } }, '*')
 }
 el('reset').onclick = () => {
   clear()

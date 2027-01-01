@@ -32,7 +32,7 @@ import {
   type TokenType,
 } from '../packages/design-system/catalog.ts'
 import { ComponentFields, propNames } from './ComponentFields.tsx'
-import { draw } from './render.ts'
+import { drawLayers } from './render.ts'
 import {
   inheritedVariant,
   bindable,
@@ -211,6 +211,7 @@ function ComponentPreview({
 }
 
 const TreePreview = memo(function TreePreview({
+  images,
   id,
   item,
   variant,
@@ -219,6 +220,7 @@ const TreePreview = memo(function TreePreview({
   styles,
   mode,
 }: {
+  images?: Doc['images']
   styles: NonNullable<Doc['library']>['styles']
   id: string
   item: Component
@@ -229,14 +231,20 @@ const TreePreview = memo(function TreePreview({
 }) {
   try {
     const definitions = Object.fromEntries(Object.entries(tokens).map(([k, { alias, ...t }]) => [k, t]))
-    const frame = previewComponent(id, item, variant, { mode, tokens: definitions, styles, components })
+    const frame = previewComponent(
+      id,
+      item,
+      variant,
+      { mode, tokens: definitions, styles, components },
+      images,
+    )
     return (
       <svg
         aria-label="컴포넌트 미리보기"
         width={frame.w}
         height={frame.h}
         viewBox={'0 0 ' + frame.w + ' ' + frame.h}
-        dangerouslySetInnerHTML={{ __html: draw(frame, false, 'knot.png', 'demo-') }}
+        dangerouslySetInnerHTML={{ __html: drawLayers([frame], images, 'demo-') }}
       />
     )
   } catch (e) {
@@ -608,6 +616,7 @@ export function LibraryPanel({
                 {'props' in item ? (
                   project || item.parts?.length || item.tree || item.icons ? (
                     <TreePreview
+                      images={doc.images}
                       id={isNew ? '' : id}
                       item={item}
                       variant={variant}

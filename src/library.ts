@@ -1,3 +1,4 @@
+import { copyDoc } from './sharedImages.ts'
 import { validateAppearance } from './appearance.ts'
 import {
   unit as tokenUnit,
@@ -122,6 +123,7 @@ function validateComponents(
   tokens: Record<string, Token>,
   project: boolean,
   styles?: Library['styles'],
+  images?: Doc['images'],
 ) {
   for (const [id, c] of Object.entries(components)) {
     record(c, ['name', 'props', 'parts', 'variants', 'tree', 'icons', 'transitions'])
@@ -182,6 +184,7 @@ function validateComponents(
       const probe: Doc = {
         version: 1,
         name: '구조 검사',
+        images,
         library: {
           version: 1,
           components,
@@ -310,7 +313,7 @@ export function getLibrary(doc: Doc) {
     })
     for (const id of Object.keys(controls)) check(Object.hasOwn(components, id), '필수 컴포넌트 ' + id)
   }
-  validateComponents(components, tokens, project, library?.styles)
+  validateComponents(components, tokens, project, library?.styles, doc.images)
   return { tokens, components }
 }
 
@@ -717,7 +720,7 @@ export type LibraryOp =
 
 export function changeLibrary(doc: Doc, ops: LibraryOp[]) {
   check(Array.isArray(ops) && ops.length && ops.length <= 500, '작업 배열')
-  const next = structuredClone(doc)
+  const next = copyDoc(doc)
   const fresh = new Set<string>()
   for (const item of ops) {
     check(item && typeof item === 'object', '작업')
@@ -947,6 +950,7 @@ export function previewComponent(
   item: Component,
   variant: string,
   library: Pick<Library, 'components' | 'tokens' | 'styles' | 'mode'>,
+  images?: Doc['images'],
 ) {
   let key = id || 'preview'
   while (!id && Object.hasOwn(library.components, key)) key += 'x'
@@ -965,6 +969,7 @@ export function previewComponent(
   const preview = changeLibrary(
     {
       name: '미리보기',
+      images,
       version: 1,
       pages: [{ id: 'preview', name: '미리보기', children: [] }],
       library: { ...library, version: 1, scope: 'project', components },
