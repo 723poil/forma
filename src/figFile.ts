@@ -1,3 +1,4 @@
+import { componentPlan } from './figComponents.ts'
 import { exportLibrary } from './figExportLibrary.ts'
 import { hex, importLibrary } from './figLibrary.ts'
 import { geometryPath, glyphs } from './figGeometry.ts'
@@ -239,46 +240,62 @@ function add(
 export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new Map()) {
   await initCodec()
   const graph = new SceneGraph()
-  const hashes = await figImages(doc, graph.images, knot)
+  const plan = componentPlan(doc)
+  const pages = [...doc.pages]
+  if (plan.hidden.length)
+    pages.push({ id: 'internal', name: 'Internal Only Canvas', children: plan.hidden })
+  const all = { ...doc, pages }
+  const hashes = await figImages(all, graph.images, knot)
   const root = { sessionID: 0, localID: 0 }
   const changes: NodeChange[] = [makeDocumentNodeChange(root, 'srgb')]
   const blobs = new FigBlobTable()
   const counter = { value: doc.pages.length + 2 }
   const layers = new Map<string, Layer>()
   const nodeIdToGuid = new Map<string, NonNullable<NodeChange['guid']>>()
-  const bind = exportLibrary(doc, changes, (l) => {
+  const bind = exportLibrary(all, changes, (l) => {
     const samples = new SceneGraph()
     const n = add(samples, samples.getPages()[0].id, l, faces, hashes, new Map())
     return sceneNodeToKiwi(n, root, 0, counter, samples, blobs)[0]
   })
   const backgroundColor = { r: 0.95, g: 0.95, b: 0.95, a: 1 }
-  for (const [index, p] of doc.pages.entries()) {
+  for (const [index, p] of pages.entries()) {
     const page = index ? graph.addPage(p.name) : graph.getPages()[0]
-    const guid = { sessionID: 0, localID: index + 1 }
-    changes.push(
-      makeCanvasNodeChange(guid, root, fractionalPosition(index), p.name, {
-        backgroundColor,
-        backgroundEnabled: true,
-        backgroundOpacity: 1,
-      }),
-    )
+    const internal = index === doc.pages.length
+    const canvas = internal ? changes.find((c) => c.internalOnly) : undefined
+    const guid = canvas?.guid ?? { sessionID: 0, localID: index + 1 }
+    if (!canvas)
+      changes.push(
+        makeCanvasNodeChange(guid, root, fractionalPosition(index), p.name, {
+          backgroundColor,
+          backgroundEnabled: true,
+          backgroundOpacity: 1,
+        }),
+      )
+    if (internal && !canvas) Object.assign(changes.at(-1)!, { internalOnly: true, visible: false })
+    const offset = canvas ? changes.length : 0
     for (const layer of p.children) add(graph, page.id, layer, faces, hashes, layers)
     for (const [i, node] of graph.getChildren(page.id).entries()) {
-      const records = sceneNodeToKiwi(node, guid, i, counter, graph, blobs, { nodeIdToGuid })
-      if (bind) {
+      const records = sceneNodeToKiwi(node, guid, offset + i, counter, graph, blobs, { nodeIdToGuid })
+      if (bind || doc.library) {
         const byId = new Map(records.map((n) => [n.guid!.localID, n]))
-        for (const [id, g] of nodeIdToGuid) bind(byId.get(g.localID)!, layers.get(id)!, id === node.id)
+        for (const [id, g] of nodeIdToGuid) {
+          const record = byId.get(g.localID)!,
+            layer = layers.get(id)!
+          bind?.(record, layer, id === node.id && !internal)
+          plan.records.set(layer, record)
+        }
         nodeIdToGuid.clear()
       }
       for (const record of records) changes.push(record)
     }
   }
-  const images = figImageEntries(graph.images, nameImagesForFigma(changes, graph.images))
+  const nodeChanges = plan.link(changes)
+  const images = figImageEntries(graph.images, nameImagesForFigma(nodeChanges, graph.images))
   const kiwiData = encodeMessage({
     type: 'NODE_CHANGES',
     sessionID: 0,
     ackID: 0,
-    nodeChanges: changes,
+    nodeChanges,
     blobs: blobs.blobs.map((bytes) => ({ bytes })),
   })
   const size = { width: 1, height: 1 }
@@ -658,10 +675,14 @@ function linkComponents(
   // Assign source IDs before capturing the master. Local overrides remain on the live tree.
   function bind(instance: Layer, source: Layer) {
     if (instance.type !== source.type) return
-    instance.sourceNode = source.id
+    // A nested instance uses its slot in the outer master for sibling order.
+    // Its component key still points to the inner master for edits.
+    instance.sourceNode ??= source.id
     instance.children?.forEach((c, i) => {
       const child = source.children?.[i]
-      if (child && !c.component) bind(c, child)
+      if (!child) return
+      if (!c.component) bind(c, child)
+      else if (child.component === c.component) c.sourceNode = child.id
     })
   }
   for (const [instance, master] of instances) bind(instance, master)

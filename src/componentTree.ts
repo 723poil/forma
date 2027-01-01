@@ -158,7 +158,9 @@ export function syncTree(live: Layer, old: Layer, next: Layer, root = true) {
     else delete live.maskId
   }
   live.children = result
-  if (root) live.sourceNode = next.id
+  // Nested instances can be children of another master. Preserve the outer
+  // child ID when refreshing the inner definition.
+  if (root && (!live.sourceNode || live.sourceNode === old.id)) live.sourceNode = next.id
 }
 
 export function arrangeIcons(layer: Layer, def: Component) {
