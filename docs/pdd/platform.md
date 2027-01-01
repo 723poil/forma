@@ -260,3 +260,12 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 ### Forma 0.14.8 Figma 라이브러리 정보 배포
 
 0.14.7에서 작업한 문서를 백업하고 0.14.8로 업데이트한다. [실제 Figma에서 대조한 수정본](delivery.md#f41-원본-라이브러리-정보와-편집-전파)을 새 문서로 열어 외부 참조, 변수 연결과 스타일을 확인한다. 이전 프로젝트, 연결한 파일과 글꼴은 변경하지 않는다. 설치나 열기에 실패하면 백업과 원래 파일을 보존한다.
+
+2027-01-01, macOS 26.5.2 arm64, Node.js 24.6.0, Electron 45.8.1. [배포 소스](https://github.com/723poil/forma/commit/fca3ef8ffa238629fb57b7a152a655af2173f7c0), [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.8), [Homebrew와 업데이트 정보](https://github.com/723poil/homebrew-tap/commit/e9e0578b7e090f97d2a0604b7302ff25372cb385).
+
+1. `npm run desktop`, `npm test` 253개, `npm run test:desktop`, desktop 폴더의 `node design-source.test.mjs`, `node shared-files.test.mjs dist/mac-arm64/Forma.app`을 통과했다. 별도 검사 `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`는 Node.js 24.6.0과 25.8.1에서 Electron 모의 모듈을 불러오지 못했고, 24.24.0에서 코드 변경 없이 통과했다.
+2. `hdiutil verify`, `codesign --verify --deep --strict`로 설치 이미지와 앱 서명을 확인했다. 이미지의 앱 787개 항목과 플러그인 파일 3개가 빌드와 일치했다. 내장 CLI의 `validate`, `tokens`로 임시 사본을 확인했다. `desktop/publish.sh` 실행 후 `gh release view`로 확인한 SHA256은 DMG `16588795351e0dda4c47161d2ab65fa02fa5f2c542265dc1556fbea5ac2a4c64`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 두 값과 `gh api`로 받은 Cask, 업데이트 정보가 로컬과 일치했다.
+3. 앱을 종료하고 문서, 연결 정보와 글꼴을 백업했다. `brew upgrade --cask 723poil/tap/forma`로 0.14.7에서 0.14.8로 업데이트했다. 설치본 버전, 앱 서명, CLI 링크, Homebrew 관리 상태와 787개 항목을 확인했다. 수정본을 연 뒤에도 기존 로컬 문서, iCloud 문서 3개와 글꼴은 백업과 바이트가 일치했다.
+4. 홈에서 **Figma에서 가져오기 → 플러그인용 JSON**으로 수정본의 36개 항목을 모두 선택해 새 이름으로 저장했다. 문서 이름 외에 모든 값이 수정본과 같았다. 5페이지, 레이어 5,427개, 토큰 91개, 별칭 42개, 토큰 연결 3,776곳, 스타일 15개, 스타일 연결 463곳, 컴포넌트 연결 335곳, 글자 윤곽 1,849곳이었다. 외부 변수 9개, 외부 컬렉션 5개, 외부 스타일 1개와 도형 뒤 그림자를 숨기는 설정 143곳을 확인했다. 두 번째 페이지의 **라이브러리 → 스타일**에 삭제 표시를 포함해 15개가 보였고 한글 키보드 글자는 320곳, 기본 그림자 4는 165곳에 연결돼 있었다.
+
+임시 폴더 `forma-148.uGjUAPZI`에 `desktop.log`, `unit.log`, `notice-24.log`, `desktop-test.log`, `design.log`, `shared.log`, `dmg.log`, `valid.json`, `tokens.json`, `compare.py`, `checkDoc.cjs`를 남겼다. Apple 공증, 빈 Mac 설치와 이전 버전 복구는 진행하지 않았다.
