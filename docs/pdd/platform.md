@@ -222,3 +222,15 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 별도 `FORMA_HOME`에서 0.14.3 CLI로 [예제](../../examples/figma.json)를 가져왔다. 0.14.4 CLI의 `validate` 전후 파일이 같았다. `set unused --x 42`로 저장한 사본을 0.14.3에서 다시 검사해 2페이지와 레이어 5개를 확인했다. 공유 이미지가 추가된 파일은 0.14.4부터 열린다.
 
 [소스 커밋](https://github.com/723poil/forma/commit/246fb8c80f7857fdab5b5058843a970151d08b54)에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 실행했다. 읽기 전용 DMG의 서명과 빌드 결과 787개 항목을 대조했다. [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.4)의 SHA256은 DMG `88c5aee5181606f2d908a3148d66a66ea23a1f3bbf7ef6a238319e094f82b60d`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`으로 로컬과 일치했다. [탭 커밋](https://github.com/723poil/homebrew-tap/commit/ebf6aa4fb8165c4d28f49c9f4a3edee00d09e3fe)의 Cask와 업데이트 기록도 `gh api`로 받아 대조했다. 기존 앱이 실행 중이어서 실제 설치본은 교체하지 않았다. Apple 공증, 빈 Mac 설치, 이전 버전 복구는 진행하지 않았다.
+
+### Forma 0.14.5 Figma 가져오기 수정 배포
+
+[원본 대조를 마친 사본](delivery.md#f41-가져온-화면과-원본-대조)을 업데이트한 앱에서 새 문서로 연다. 기존 파일은 유지하고 새 문서의 이름만 구분한다. 설치나 가져오기가 실패해도 기존 문서와 업데이트 전 백업을 보존한다.
+
+2027-01-01, macOS 26.5.2 arm64, Node.js 24.6.0. [소스 커밋](https://github.com/723poil/forma/commit/c038a5137d9d2b38a08d326759350ffb39d9ac2a)에서 `python3.13 desktop/codec_sources.py`, `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`, `codesign --verify --deep --strict`를 실행했다. 읽기 전용 DMG와 앱 빌드의 787개 항목이 일치했다. 웹 빌드와 앱에 든 플러그인 ZIP은 생성 시각이 10초 달랐고 내부 파일 3개의 내용은 같았다.
+
+`desktop/publish.sh`로 배포한 뒤 `gh release view`로 확인한 [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.5)의 SHA256은 DMG `cfe59930dc43a11a5fd5dbefba169c647eff652df8605da137837dc969ac33fd`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`으로 로컬과 일치했다. [탭 커밋](https://github.com/723poil/homebrew-tap/commit/456a59ee4c691a8d96cc175b665562730ed9168b)의 Cask와 업데이트 기록도 `gh api`로 받아 대조했다.
+
+로컬 저장을 확인하고 앱을 종료한 뒤 문서, 연결 정보, 글꼴을 백업했다. `brew upgrade --cask 723poil/tap/forma`로 0.14.4에서 0.14.5로 교체했다. 설치 완료 후 Homebrew가 시작한 별도 core 복제를 중단해 명령은 130으로 끝났다. 설치본 버전, 서명, CLI 링크, Homebrew 관리 상태와 787개 항목을 별도로 검사했다.
+
+앱에서 기존 작업 탭을 열고 **Figma에서 가져오기**의 **플러그인용 JSON**에서 사본의 36개 항목을 선택해 **새 문서 만들기**를 눌렀다. 네 번째 페이지에서 로컬 저장을 확인했다. 이름을 제외한 문서 전체가 사본과 같았다. 5페이지, 레이어 5,427개, 이미지 자르기 930개, 마스크 115개를 확인했다. 기존 로컬 문서와 iCloud 문서 3개는 백업과 바이트가 일치했다. Apple 공증, 빈 Mac 설치와 이전 버전 복구는 진행하지 않았다.
