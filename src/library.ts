@@ -78,7 +78,16 @@ function validateFigID(id: FigID) {
   )
 }
 function validateFigToken(f: FigToken) {
-  validateOrigin(f, ['collection', 'scopes'])
+  validateOrigin(f, ['collection', 'scopes', 'codeSyntax'])
+  if (f.codeSyntax !== undefined) {
+    record(f.codeSyntax, ['WEB', 'ANDROID', 'iOS'])
+    check(
+      Object.values(f.codeSyntax).every(
+        (v) => typeof v === 'string' && v.length > 0 && v.length <= 4096 && !v.includes('\0'),
+      ),
+      '변수 코드 표기',
+    )
+  }
   const c = f.collection
   validateOrigin(c, ['name', 'light', 'dark', 'lightID', 'darkID'])
   check(

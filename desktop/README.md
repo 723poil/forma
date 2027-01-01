@@ -43,3 +43,12 @@ bash desktop/check-tap.sh
 4. [Actions](../.github/workflows/desktop.yml)에서는 수동 실행으로 검사만 한다. 자동 게시를 쓰려면 Forma 저장소에 탭 콘텐츠 쓰기 권한이 있는 HOMEBREW_TAP_TOKEN을 등록하고 검증한 main 커밋에 forma-v로 시작하는 앱 버전 태그를 푸시한다. 같은 버전을 로컬과 Actions 양쪽에서 게시하지 않는다.
 
 설치 앱은 임시 서명이며 Apple 공증은 받지 않았다. 개발용 포트와 설치 앱 포트는 분리된다. 기본 프로필을 쓰는 사용자에게는 [설치와 사용법](../docs/usage.md#macos-앱)을 안내한다.
+
+## FIG와 공유 글꼴 검사
+
+저장소 루트에서 빌드한 패키지를 지정한다. [FIG 검사](fig-roundtrip.test.mjs)는 새 문서 열기, 클릭 이동과 키보드로 돌아가기, 내보내기까지 확인한다. [공유 글꼴 검사](../tests/shared-fonts.mjs)는 임시 프로필 두 개와 가상 폴더에서 복사, 등록, 재시도와 CLI 출력을 확인한다. 인자 없이 실행하면 Chrome에서 검사한다.
+
+```sh
+node desktop/fig-roundtrip.test.mjs desktop/dist/mac-arm64/Forma.app
+node tests/shared-fonts.mjs desktop/dist/mac-arm64/Forma.app
+```

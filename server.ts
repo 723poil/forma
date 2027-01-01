@@ -1,3 +1,4 @@
+import { sharedFonts } from './application/sharedFonts.ts'
 import { listFonts, register, unregister, fontBytes } from './application/fonts.ts'
 import { maxFontBytes } from './src/fontNames.ts'
 import { diskPath, isLinked, locationOf } from './application/fileLinks.ts'
@@ -331,6 +332,7 @@ const server = createServer(async (req, res) => {
           'api/projects',
           'api/projects/catalog',
           'api/projects/external',
+          'api/fonts/shared',
           'api/projects/pack',
           'api/projects/check',
           'api/projects/open',
@@ -353,6 +355,7 @@ const server = createServer(async (req, res) => {
       let total = 0
       for await (const chunk of req) {
         total += chunk.length
+        if (key === 'api/fonts/shared' && total > 256 * 1024) throw Error('글꼴 목록이 너무 큽니다.')
         if (total > (bundle ? maxBundleBytes : maxBytes + (key === 'api/document' ? 1024 : 0))) {
           res.writeHead(413).end()
           return
@@ -360,7 +363,13 @@ const server = createServer(async (req, res) => {
         chunks.push(chunk)
       }
       const raw = Buffer.concat(chunks)
-      if (key === 'api/projects/external') {
+      if (key === 'api/fonts/shared') {
+        if (!isLinked(target) || req.headers['x-forma-fonts'] !== '1') {
+          res.writeHead(403).end()
+          return
+        }
+        send(await sharedFonts(target, JSON.parse(raw.toString())))
+      } else if (key === 'api/projects/external') {
         if (!fileActions) throw Error('macOS 앱에서 파일을 여세요.')
         send(await fileActions(target, JSON.parse(raw.toString())))
       } else if (key === 'api/history') {

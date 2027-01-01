@@ -11,9 +11,11 @@
 
 ## 글꼴 관리
 
-[글꼴 관리 시안](pdd/evidence/fonts/design.png)의 일곱 프레임은 공통 대화상자를 사용한다. 문서 메뉴에서 환경 설정 위에 배치한다. [등록 목록](pdd/evidence/fonts/registered.png)은 패밀리를 강조색으로 구분하고 굵기별로 한글과 영문을 같은 크기로 보여 준다. 누락 항목은 [다시 등록](pdd/evidence/fonts/missing.png)할 수 있게 하고 대체 서체를 원래 글꼴 견본으로 보여 주지 않는다. [좁은 창](pdd/evidence/fonts/small.png)에서는 검색과 미리보기 입력란을 위아래로 배치한다.
+[글꼴 관리 시안](pdd/evidence/fonts/design.png)의 기존 일곱 프레임과 [공유 설정](pdd/evidence/fonts/share-design.png)은 공통 대화상자를 사용한다. 문서 메뉴에서 환경 설정 위에 배치한다. [등록 목록](pdd/evidence/fonts/registered.png)은 패밀리를 강조색으로 구분하고 굵기별로 한글과 영문을 같은 크기로 보여 준다. 누락 항목은 [다시 등록](pdd/evidence/fonts/missing.png)할 수 있게 하고 대체 서체를 원래 글꼴 견본으로 보여 주지 않는다. [좁은 창](pdd/evidence/fonts/small.png)에서는 검색과 미리보기 입력란을 위아래로 배치한다.
 
 [해제 확인](pdd/evidence/fonts/impact.png)은 취소에 먼저 초점을 둔다. 사용 문서와 확인하지 못한 문서 수를 구분한다. [Figma 안내](pdd/evidence/fonts/figma.png)는 선택한 범위에 로컬 글꼴이 있을 때 저장 버튼 위에 둔다. 일괄 출력 결과에는 누락으로 실패한 항목과 대체해 저장한 항목을 각각 표시한다.
+
+Finder에서 연결한 문서에만 **글꼴 공유**를 표시한다. 폴더의 자동 등록과 문서별 복사 대상을 구분한다. [좁은 창](pdd/evidence/fonts/share-small.png)에서 목록만 스크롤하고 **목록으로**, **다시 시도**, **선택 적용**은 아래에 둔다.
 
 ## 프로젝트 스타일
 

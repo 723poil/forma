@@ -192,6 +192,16 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
       variableSetID: reference(group.id, group.info),
       variableResolvedType: variableType(t),
       variableDataValues: { entries: values },
+      ...(t.fig?.codeSyntax
+        ? {
+            codeSyntax: {
+              entries: Object.entries(t.fig.codeSyntax).map(([platform, value]) => ({
+                platform,
+                value,
+              })),
+            },
+          }
+        : {}),
       variableScopes: t.fig?.scopes ?? [
         t.type === 'radius'
           ? 'CORNER_RADIUS'

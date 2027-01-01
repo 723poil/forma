@@ -46,7 +46,11 @@ export function historyAction(path: string, input: HistoryAction, cli = false) {
     const doc = version(path, input.id)
     if (cli && (doc.library || current.doc.library)) requireCommand(path, 'library-apply')
     const result = write(doc, revision, path, 'version')
-    return { revision: result.revision, prior: result.prior }
+    return {
+      revision: result.revision,
+      prior: result.prior,
+      ...(result.fontWarning && { fontWarning: result.fontWarning }),
+    }
   }
   throw Error('버전 작업과 입력을 확인하세요.')
 }

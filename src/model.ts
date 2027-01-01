@@ -1,10 +1,12 @@
 import { validFigLayout, type FigLayout } from './figLayout.ts'
+import { validFigFlow, validFigPageFlow, type FigFlow, type FigPageFlow } from './figFlow.ts'
 import { textKey, validImportedText, type ImportedText } from './importedText.ts'
 import type { Images } from './sharedImages.ts'
 import { validInteraction, type Interaction } from './prototype.ts'
 import { isLocalFont } from './fontNames.ts'
 import { validParagraphs, type ParagraphAlign, validStyles, type TextStyle } from './textStyles.ts'
 import { type Transform, type Matrix, compose, local, identity, extentOf } from './transform.ts'
+import { validFigStyle, type FigStyle } from './figStyle.ts'
 import { validPath, type VectorPath } from './vectorPath.ts'
 import { styleKeys, validateAppearance, type Appearance } from './appearance.ts'
 import {
@@ -69,6 +71,8 @@ export type Layer = LayoutProps &
     overlapReason?: string
     interaction?: Interaction | null
     flowStart?: boolean
+    figSection?: true
+    figFlow?: FigFlow
     frameMode?: 'light' | 'dark'
     sharedStyle?: string
     additionalStyles?: string[]
@@ -80,6 +84,7 @@ export type Layer = LayoutProps &
     union?: boolean
     maskStart?: boolean
     clipContent?: boolean
+    figStyle?: FigStyle
     figText?: ImportedText
     figLayout?: FigLayout
     verticalAlign?: 'center' | 'bottom'
@@ -105,7 +110,7 @@ export type Layer = LayoutProps &
     imageZoom?: number
     imageTint?: [number, number, number, number]
   }
-export type Page = { id: string; name: string; children: Layer[] }
+export type Page = { id: string; name: string; children: Layer[]; figFlow?: FigPageFlow }
 export type Doc = { images?: Images; library?: Library; version: 1; name: string; pages: Page[] }
 export type Box = Pick<Layer, 'x' | 'y' | 'w' | 'h'>
 export const fonts = [
@@ -321,10 +326,13 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
             styleKeys.has(key) ||
             ['rotation', 'flipX', 'flipY', 'pivotX', 'pivotY'].includes(key) ||
             (key === 'vector' && (l.type === 'path' || l.type === 'image')) ||
+            (key === 'figStyle' && validFigStyle(l)) ||
             (key === 'union' && l.type === 'frame' && typeof l.union === 'boolean') ||
             (key === 'maskStart' && typeof l.maskStart === 'boolean') ||
             (key === 'clipContent' && l.type === 'frame' && typeof l.clipContent === 'boolean') ||
             (key === 'figLayout' && validFigLayout(l)) ||
+            (key === 'figSection' && l.type === 'frame' && l.figSection === true) ||
+            (key === 'figFlow' && validFigFlow(l.figFlow)) ||
             (key === 'figText' && l.type === 'text' && validImportedText(l.figText!)) ||
             (key === 'verticalAlign' &&
               l.type === 'text' &&
@@ -352,7 +360,7 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
               !!parent?.component &&
               l.type === 'rect' &&
               (l.iconSlot === 'start' || l.iconSlot === 'end')) ||
-            (key === 'flowStart' && l.type === 'frame' && typeof l.flowStart === 'boolean') ||
+            (key === 'flowStart' && l.type === 'frame' && !l.figSection && typeof l.flowStart === 'boolean') ||
             (key === 'overlapReason' &&
               typeof l.overlapReason === 'string' &&
               !!l.overlapReason.trim() &&
@@ -544,7 +552,10 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
   for (const p of doc.pages) {
     identity(p)
     check(
-      Object.keys(p).every((k) => ['name', 'id', 'children'].includes(k)),
+      Object.keys(p).every(
+        (k) =>
+          ['name', 'id', 'children'].includes(k) || (k === 'figFlow' && validFigPageFlow(p.figFlow)),
+      ),
       '페이지',
     )
     walk(p.children, 0)

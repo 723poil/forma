@@ -5,6 +5,7 @@ import { place, extentOf } from './transform.ts'
 import { clearPins } from './layout.ts'
 import { mergeLibrary } from './merge.ts'
 import { serialize } from './format.ts'
+import { remapFigFlow } from './figFlow.ts'
 
 function combine(target: Doc, source: Doc, pages: Page[]) {
   const roots = pages.flatMap((p) => p.children)
@@ -77,14 +78,14 @@ export function portion(source: Doc, pages: Page[], ids?: Set<string>): Doc {
               return l
             })
         : structuredClone(page.children)
-      return { ...page, children }
+      return { ...page, ...(page.figFlow ? { figFlow: structuredClone(page.figFlow) } : {}), children }
     })
     .filter((p) => !ids || p.children.length)
   if (!picked.length) throw Error('가져올 항목을 선택하세요.')
   const nodes = picked.flatMap((p) => p.children.flatMap(treeLayers))
-  const kept = new Set(nodes.map((l) => l.id))
-  for (const l of nodes)
-    if (l.interaction?.target && !kept.has(l.interaction.target)) delete l.interaction
+  const kept = new Map(nodes.map((l) => [l.id, l.id]))
+  for (const p of picked) remapFigFlow(p, kept)
+  for (const l of nodes) remapFigFlow(l, kept)
   const doc = combine(
     { version: 1, name: source.name, pages: [{ ...picked[0], children: [] }] },
     source,
@@ -106,15 +107,16 @@ export function appendDesign(target: Doc, source: Doc, current?: string) {
     return id
   }
   const ids = new Map(nodes.map((l) => [l.id, newId()]))
+  for (const p of pages) {
+    const start = p.children.flatMap(treeLayers).find((l) => l.flowStart)
+    if (start && !current) (p.figFlow ??= {}).start = start.id
+    remapFigFlow(p, ids)
+  }
   for (const l of nodes) {
     l.id = ids.get(l.id)!
+    remapFigFlow(l, ids)
     delete l.flowStart
     if (l.maskId) l.maskId = ids.get(l.maskId)!
-    if (l.interaction?.target) {
-      const key = ids.get(l.interaction.target)
-      if (key) l.interaction.target = key
-      else delete l.interaction
-    }
   }
   if (doc.library?.sources) {
     for (const [key, id] of Object.entries(doc.library.sources)) {
@@ -123,6 +125,7 @@ export function appendDesign(target: Doc, source: Doc, current?: string) {
       const tree = doc.library.components[key].tree!
       for (const c of treeLayers(tree)) {
         c.id = ids.get(c.id) ?? c.id
+        remapFigFlow(c, ids)
         if (c.maskId) c.maskId = ids.get(c.maskId) ?? c.maskId
       }
     }

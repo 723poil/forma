@@ -104,16 +104,15 @@ export interface DesignQueries {
   get(id: string): Layer
   preview(id: string, w?: number, h?: number, events?: PlaybackEvent[], mode?: string): Layer
 }
+type Saved = { revision: string; fontWarning?: string }
 export interface DesignCommands {
-  library(ops: LibraryOp[], expected: string): { changed: string[]; revision: string }
+  library(ops: LibraryOp[], expected: string): Saved & { changed: string[] }
   apply(
     ops: Operation[],
     expected: string,
     planId?: string,
-  ):
-    | { changed: string[]; revision: string }
-    | (ReturnType<typeof report> & { revision: string; applied: true })
-  save(doc: Doc, expected: string): { revision: string }
+  ): (Saved & { changed: string[] }) | (ReturnType<typeof report> & Saved & { applied: true })
+  save(doc: Doc, expected: string): Saved
 }
 
 // A request is bound to a resolved file. File paths never come from a request body.
@@ -164,7 +163,11 @@ export function design(path: string, guard?: (before: Doc, after: Doc, library?:
   function save(doc: Doc, expected: string, restore = false) {
     if (!expected) throw new Conflict('문서 리비전이 필요합니다.')
     const result = write(doc, expected, path, restore)
-    return { revision: result.revision, backup: result.backup }
+    return {
+      revision: result.revision,
+      ...(result.backup && { backup: result.backup }),
+      ...(result.fontWarning && { fontWarning: result.fontWarning }),
+    }
   }
   function current(expected: string) {
     const state = readExisting(path)
@@ -178,10 +181,10 @@ export function design(path: string, guard?: (before: Doc, after: Doc, library?:
       guard?.(before, next, true)
       return {
         changed: ops.map((item) => item.id ?? 'library'),
-        revision: save(next, expected).revision,
+        ...save(next, expected),
       }
     },
-    save: (doc, expected) => ({ revision: save(doc, expected).revision }),
+    save: (doc, expected) => save(doc, expected),
     apply(ops, expected, planId) {
       const before = current(expected)
       const result = batch(before, expected, ops, guard)
@@ -189,9 +192,9 @@ export function design(path: string, guard?: (before: Doc, after: Doc, library?:
         const plan = report(before, expected, ops, result)
         if (plan.planId !== planId)
           throw new Conflict('작업 또는 결과가 달라졌습니다. plan을 다시 실행하세요.')
-        return { ...plan, applied: true, revision: save(result.doc, expected).revision }
+        return { ...plan, applied: true, ...save(result.doc, expected) }
       }
-      return { changed: result.changed, revision: save(result.doc, expected).revision }
+      return { changed: result.changed, ...save(result.doc, expected) }
     },
   }
   return {
@@ -210,8 +213,9 @@ export function design(path: string, guard?: (before: Doc, after: Doc, library?:
       const before = current(expected)
       const { doc, rows } = mergeLibrary(before, source, selection)
       if (apply) guard?.(before, doc, true)
-      const revision = apply && rows.some((row) => !row.reuse) ? save(doc, expected).revision : expected
-      return { revision, rows, applied: apply }
+      const saved =
+        apply && rows.some((row) => !row.reuse) ? save(doc, expected) : { revision: expected }
+      return { ...saved, rows, applied: apply }
     },
     revision: () => revision(path),
     inspect: () => inspect(path),

@@ -1,5 +1,7 @@
 import { importFigLayout, exportFigLayout, finishFigLayout } from './figLayout.ts'
+import { importFigStyle, exportFigStyle, nativeShape, finishFigStyle } from './figAppearance.ts'
 import { componentPlan } from './figComponents.ts'
+import { importFigFlow, exportFigFlow } from './figFlow.ts'
 import { exportLibrary } from './figExportLibrary.ts'
 import { hex, importLibrary } from './figLibrary.ts'
 import { geometryPath, glyphs } from './figGeometry.ts'
@@ -148,9 +150,14 @@ function add(
     strokes: solid(l.stroke).map((p) => ({
       ...p,
       opacity: l.strokeOpacity ?? 1,
-      align: l.strokeAlign === 'inside' ? 'INSIDE' : l.strokeAlign === 'outside' ? 'OUTSIDE' : 'CENTER',
+      align:
+        l.strokeAlign === 'inside'
+          ? 'INSIDE'
+          : l.strokeAlign === 'outside'
+            ? 'OUTSIDE'
+            : (l.figStyle?.strokeAlign ?? 'CENTER'),
       weight: l.strokeWidth,
-      dashPattern: l.dash,
+      dashPattern: l.dash ?? l.figStyle?.dash,
     })),
   }
   if (l.layout === 'horizontal' || l.layout === 'vertical') {
@@ -209,13 +216,15 @@ function add(
         ? null
         : { unit: 'PIXELS', value: l.fontSize! * l.leading! }
     props.letterSpacing = { unit: 'PIXELS', value: l.tracking! }
-    if (l.font === 'local:Pretendard' && !faces.has(l.font)) {
+    if (l.font === 'local:Pretendard' && !faces.has(l.font) && l.figStyle?.face?.font !== l.font) {
       props.fontFamily = 'Noto Sans KR'
       Object.assign(props, fitKoreanText(l))
     }
   }
+  exportFigStyle(props, l)
+  const shape = nativeShape(l)
   const v = l.glyph ? { w: 24, h: 24, d: icons[l.glyph], rule: 'nonzero' } : l.vector
-  if (v) {
+  if (v && !shape) {
     if (l.glyph) {
       props.fills = []
       props.strokes = fills.map((p) => ({
@@ -234,7 +243,11 @@ function add(
     props.vectorNetwork = result.network
   }
   const n = graph.createNode(
-    l.union ? 'BOOLEAN_OPERATION' : l.glyph || l.vector ? 'VECTOR' : types[l.type],
+    l.figSection
+      ? 'SECTION'
+      : l.union
+        ? 'BOOLEAN_OPERATION'
+        : (shape ?? (l.glyph || l.vector ? 'VECTOR' : types[l.type])),
     parent,
     props,
   )
@@ -286,6 +299,7 @@ export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new M
         const record = byId.get(g.localID)!,
           layer = layers.get(id)!
         finishFigLayout(record, layer)
+        finishFigStyle(record, layer)
         bind?.(record, layer, id === node.id && !internal)
         plan.records.set(layer, record)
       }
@@ -294,6 +308,7 @@ export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new M
     }
   }
   const nodeChanges = plan.link(changes)
+  exportFigFlow(doc, plan.records, nodeChanges)
   const images = figImageEntries(graph.images, nameImagesForFigma(nodeChanges, graph.images))
   const kiwiData = encodeMessage({
     type: 'NODE_CHANGES',
@@ -346,7 +361,7 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
           ? 'ellipse'
           : n.type === 'LINE'
             ? 'line'
-            : n.vectorNetwork || (n.type === 'POLYGON' && n.fillGeometry?.length)
+            : (n.vectorNetwork && n.type !== 'ROUNDED_RECTANGLE') || n.type === 'POLYGON'
               ? 'path'
               : 'rect'
   const l = make(type, {
@@ -371,6 +386,7 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
   )
     l.union = true
   if (type === 'frame' && !n.clipsContent) l.clipContent = false
+  if (n.type === 'SECTION') l.figSection = true
   if (n.isMask) l.maskStart = true
   const effects = n.effects
     .filter((e) => ['INNER_SHADOW', 'DROP_SHADOW', 'LAYER_BLUR'].includes(e.type))
@@ -404,7 +420,7 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
     type !== 'image' &&
     type !== 'line' &&
     n.fills.length <= 16 &&
-    colors.some((p) => p.type === 'GRADIENT_LINEAR' || p.opacity < 1 || n.fills.length > 1)
+    colors.some((p) => !p.visible || p.type === 'GRADIENT_LINEAR' || p.opacity < 1 || n.fills.length > 1)
   ) {
     l.fills = colors.map((p): Paint => {
       const base = { visible: p.visible, opacity: p.opacity }
@@ -510,6 +526,7 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
       )
     l.tracking = n.letterSpacing.value * (n.letterSpacing.unit === 'PIXELS' ? 1 : l.fontSize / 100)
   }
+  importFigStyle(l, n)
   if (type === 'text') {
     const shape = glyphs(n, l)
     if (shape) l.figText = shape
@@ -543,7 +560,12 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
     }
     l.imageFit = paint?.imageScaleMode === 'FIT' ? 'contain' : 'cover'
   }
-  if ((type === 'path' || type === 'image') && n.vectorNetwork)
+  if (
+    (type === 'path' || type === 'image') &&
+    n.vectorNetwork &&
+    !l.figStyle?.polygon &&
+    !l.figStyle?.rounded
+  )
     l.vector = {
       d: vectorNetworkToSVGPaths(n.vectorNetwork).join(' '),
       w: l.w,
@@ -616,17 +638,15 @@ export function fromFigGraph(
   records: NodeChange[] = [],
 ) {
   const context: ImportContext = { images: new Map(), layers: new Map() }
-  const pages = graph
-    .getPages()
-    .filter((p) => !p.internalOnly)
-    .map((p) => ({
-      id: uid(),
-      name: name(p.name),
-      children: graph.getChildren(p.id).map((n) => layer(graph, n, faces, context)),
-    }))
+  const visiblePages = graph.getPages().filter((p) => !p.internalOnly)
+  const pages = visiblePages.map((p) => ({
+    id: uid(),
+    name: name(p.name),
+    children: graph.getChildren(p.id).map((n) => layer(graph, n, faces, context)),
+  }))
   if (!pages.length) throw Error('가져올 페이지가 없습니다.')
   const doc: Doc = { version: 1, name: name(filename.replace(/\.fig$/i, '')), pages }
-  linkComponents(doc, graph, faces, context, deleted, records)
+  linkComponents(doc, graph, faces, context, deleted, records, visiblePages)
   if (context.images.size && !doc.library) shareImages(doc)
   prepare(doc)
   serialize(doc)
@@ -642,6 +662,7 @@ function linkComponents(
   context: ImportContext,
   deleted: Set<string>,
   records: NodeChange[],
+  visiblePages: SceneNode[],
 ) {
   const { layers } = context
   const visible = new Set(layers.keys())
@@ -662,6 +683,16 @@ function linkComponents(
     l.component = key(source)
     instances.push([l, master])
   }
+  const byNodeId = new Map([...layers].map(([n, l]) => [n.id, l]))
+  for (const record of records) {
+    if (!record.guid || !record.rotationOrigin) continue
+    const l = byNodeId.get(record.guid.sessionID + ':' + record.guid.localID)
+    if (l) {
+      const { x, y } = record.rotationOrigin as { x: number; y: number }
+      ;(l.figStyle ??= {}).rotationOrigin = { x, y }
+    }
+  }
+  importFigFlow(doc, visiblePages, layers, records)
   const lib: NonNullable<Doc['library']> = {
     scope: 'project',
     version: 1,

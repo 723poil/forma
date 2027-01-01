@@ -32,7 +32,7 @@ export function validInteraction(value: Interaction | null | undefined) {
 }
 export function connections(doc: Doc) {
   const all = doc.pages.flatMap(entries)
-  const frames = all.filter((e) => e.layer.type === 'frame' && !e.hidden)
+  const frames = all.filter((e) => e.layer.type === 'frame' && !e.layer.figSection && !e.hidden)
   const targets = new Set(frames.map((e) => e.layer.id))
   const start = all.find((e) => e.layer.flowStart)?.layer.id
   const links = all.flatMap(({ layer }) =>

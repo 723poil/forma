@@ -71,6 +71,15 @@ const fields = [
   'strokePaints',
   'strokeWeight',
   'strokeAlign',
+  'borderStrokeWeightsIndependent',
+  'borderTopWeight',
+  'borderBottomWeight',
+  'borderLeftWeight',
+  'borderRightWeight',
+  'dashPattern',
+  'strokeCap',
+  'textDecoration',
+  'fontVariations',
   'cornerRadius',
   'effects',
   'fontName',
@@ -95,6 +104,8 @@ function different(a: unknown, b: unknown) {
 // Forma stores placed dimensions. Figma first applies uniform scale, then
 // resizes each constrained axis to the remaining difference.
 function instanceScale(copy: Layer, base: Layer, records: Records) {
+  const saved = copy.figStyle?.instance
+  if (saved && copy.w === saved.w && copy.h === saved.h) return saved.scale
   const x = copy.w / base.w,
     y = copy.h / base.h
   if (!Number.isFinite(x + y) || x <= 0 || y <= 0 || !base.children?.length) return 1
@@ -136,6 +147,9 @@ function unscale(n: NodeChange, scale: number) {
   for (const k of ['fontSize', 'strokeWeight', 'cornerRadius'] as const) {
     if (n[k] !== undefined) result[k] = n[k] / scale
   }
+  for (const k of ['borderTopWeight', 'borderBottomWeight', 'borderLeftWeight', 'borderRightWeight'])
+    if (typeof n[k] === 'number') result[k] = n[k] / scale
+  if (n.dashPattern) result.dashPattern = n.dashPattern.map((v) => v / scale)
   for (const k of ['lineHeight', 'letterSpacing'] as const) {
     const v = n[k]
     if (v?.units === 'PIXELS') result[k] = { ...v, value: v.value / scale }
@@ -170,6 +184,11 @@ function instance(layer: Layer, master: Layer, definitions: Map<string, Layer>, 
       if (props[k] !== undefined && different(props[k], original[k]))
         Object.assign(override, { [k]: props[k] })
     }
+    if (original.textDecoration && !props.textDecoration) override.textDecoration = 'NONE'
+    if (original.dashPattern && !props.dashPattern) override.dashPattern = []
+    if (original.borderStrokeWeightsIndependent && !props.borderStrokeWeightsIndependent)
+      override.borderStrokeWeightsIndependent = false
+    if (original.fontVariations && !props.fontVariations) override.fontVariations = []
     if (Object.keys(override).length > 1) symbolOverrides.push(override)
     if (
       copy !== layer &&

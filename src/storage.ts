@@ -38,6 +38,7 @@ export function useStorage(
       while (current.current !== saved.current) {
         snapshot = current.current
         const body = await documents.save(snapshot, revision.current)
+        if (body.fontWarning) notify(body.fontWarning)
         revision.current = body.revision
         saved.current = snapshot
         rememberPages(snapshot.pages, body.revision)

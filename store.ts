@@ -24,6 +24,7 @@ import {
   saveLocal,
 } from './application/fileLinks.ts'
 import { pack } from './application/bundle.ts'
+import { updateFonts } from './application/sharedFontFiles.ts'
 import { dirname, resolve, join } from 'node:path'
 import { automatic, digest as rev, preserve, preserveConflict } from './application/versions.ts'
 import type { ConflictPair } from './src/api/history.ts'
@@ -332,6 +333,7 @@ export function write(
       }
     }
     validatedRevision = writtenRevision
-    return { doc, revision: writtenRevision, backup, prior }
+    const fontWarning = linked ? updateFonts(path, dest, doc, writtenRevision, expected!) : undefined
+    return { doc, revision: writtenRevision, backup, prior, ...(fontWarning && { fontWarning }) }
   })
 }

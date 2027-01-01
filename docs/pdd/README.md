@@ -51,7 +51,8 @@
 | F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | [가져오기](evidence/exchange/editor-pick.png), [0044 파일 교환](../adr/0044-figma.md) |
 | F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | [0044 파일 교환](../adr/0044-figma.md) |
 | F41 | [Figma 파일 가져오기와 내보내기](delivery.md#f41) | [가져오기](evidence/exchange/import-formats.png), [내보내기](evidence/exchange/figma-formats.png), [WebP와 등록 서체](delivery.md#f41-webp와-등록-서체-내보내기), [반복 이미지](delivery.md#f41-반복-이미지가-많은-로컬-사본), [변수와 스타일 내보내기](delivery.md#f41-변수와-공유-스타일-내보내기), [Figma 편집 전파](delivery.md#f41-원본-라이브러리-정보와-편집-전파), [컴포넌트 연결](delivery.md#f41-컴포넌트-연결과-편집-전파), [오토레이아웃](delivery.md#f41-오토레이아웃과-문구-편집) |
-| F42 | [공유 폴더에서 문서 열기와 저장](workspace.md#f42) | [기존 문서 이동](evidence/shared-file/move.png), [저장과 열기](evidence/shared-file/flow.png), [최근 작업](evidence/shared-file/recent.png), [파일 재연결](evidence/shared-file/recovery.png), [앱 검사](workspace.md#구현-검사), 진행 |
+| F42 | [공유 폴더에서 문서 열기와 저장](workspace.md#f42) | [기존 문서 이동](evidence/shared-file/move.png), [저장과 열기](evidence/shared-file/flow.png), [최근 작업](evidence/shared-file/recent.png), [파일 재연결](evidence/shared-file/recovery.png), [앱 검사](workspace.md#구현-검사), [공유 글꼴](workspace.md#공유-문서의-글꼴-자동-등록), [글꼴 공유 화면](graphics.md#공유-문서의-글꼴), 진행 |
+| F43 | [로컬 FIG 왕복 검사](delivery.md#f43) | [0052 손실 판정](../adr/0052-fig-roundtrip.md), [기준 측정](delivery.md#01410-기준-측정), [재생 정보](delivery.md#가상-fig-재생-정보-검증), [설치 앱](delivery.md#설치-앱과-여러-페이지의-재생-검사), [다음 작업](delivery.md#다음-작업) |
 
 ## 같은 기록을 이어 쓰는 방법
 

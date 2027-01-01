@@ -14,8 +14,8 @@ import { homedir } from 'node:os'
 import { maxBundleBytes } from '../src/api/projects.ts'
 import { unpack } from './bundle.ts'
 
-// Only the desktop runtime configures this directory. All sidecars stay beside
-// the local handle, never beside the document in the provider's directory.
+// The desktop runtime configures this directory. Permissions, history and
+// connection details stay local. Only opted-in font data travels with a document.
 const pattern = /^shared-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
 export type FileLink = {
   id: string

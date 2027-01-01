@@ -2175,6 +2175,7 @@ fieldset .batch-list {
   gap: var(--space-18);
   min-height: var(--control-size);
 }
+.font-choices input[type='checkbox'],
 .batch input[type='checkbox'] {
   appearance: auto;
   accent-color: var(--accent);
@@ -3086,6 +3087,32 @@ fieldset .batch-list {
 .fonts .font-hint {
   white-space: normal;
   margin: var(--space-12) 0 0;
+}
+.font-sharing h3 {
+  margin-top: 0;
+}
+.font-permission,
+.font-choices label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  flex-wrap: wrap;
+}
+.font-permission {
+  justify-content: space-between;
+  margin-top: var(--space-18);
+}
+.font-choices {
+  border-radius: var(--radius-input);
+  background: var(--soft);
+  padding: var(--space-10) var(--space-14);
+}
+.font-choices label {
+  cursor: pointer;
+  min-height: var(--control-size);
+}
+.font-sharing + .font-actions button:first-child {
+  margin-right: auto;
 }
 .font-impact ul {
   background: var(--soft);

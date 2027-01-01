@@ -13,7 +13,7 @@ import { ThemeFields } from './ThemeFields.tsx'
 import { startOverview } from './Overview.tsx'
 import { rememberPages, prefetchPreview } from './previewDisk.ts'
 import { FontManager } from './FontManager.tsx'
-import { restoreFonts } from './localFonts.ts'
+import { refreshFonts, restoreFonts } from './localFonts.ts'
 import { forExport, delta, identity } from './transform.ts'
 import { importSVG, svgLimit } from './svgImport.ts'
 import {
@@ -84,7 +84,7 @@ import { arrange } from './guides.ts'
 import { LayerList, type LayerRow } from './LayerList.tsx'
 import { useTreeDrag } from './treeDrag.ts'
 import { useStorage } from './storage.ts'
-import { documents, projectFiles, type State } from './api/client.ts'
+import { documents, folderFonts, projectFiles, type State } from './api/client.ts'
 import { CliSettings } from './CliSettings.tsx'
 import { icons, Inspector } from './Inspector.tsx'
 import { InlineText } from './InlineText.tsx'
@@ -327,6 +327,7 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
   const { setView, fit, visit, latest } = viewport
   useEffect(() => {
     if (handoff?.notice) notify(handoff.notice)
+    else if (initial.fontNotice) notify(initial.fontNotice)
     if (handoff?.ids?.length) selectMany(handoff.ids)
   }, [handoff])
   useEffect(() => {
@@ -2009,7 +2010,14 @@ function Editor({ initial, publish }: { initial: State; publish: (value: Control
                 }
               />
             ) : modal === 'fonts' ? (
-              <FontManager doc={doc} current={projectId(initial)} />
+              <FontManager
+                doc={doc}
+                current={projectId(initial)}
+                folder={initial.location?.folder}
+                filename={initial.filename}
+                revision={revision}
+                saving={saving || !!error}
+              />
             ) : modal === 'preferences' ? (
               <Preferences />
             ) : modal === 'cli' ? (
@@ -2331,6 +2339,18 @@ async function loadDocument(startup: boolean): Promise<State | undefined> {
   }
   rememberPages(data.doc.pages, data.revision)
   await fontsReady
+  // Only an intentional open may register fonts. Polling, previews and catalog reads are passive.
+  if (data.location) {
+    try {
+      const result = await folderFonts({ action: 'open' })
+      if (result.allowed) await refreshFonts()
+      if (result.issues.length) data.fontNotice = '글꼴 관리에서 공유 상태를 확인하세요.'
+      else if (result.registered.length)
+        data.fontNotice = '공유 글꼴 ' + result.registered.length + '개를 등록했습니다.'
+    } catch {
+      data.fontNotice = '공유 글꼴을 확인하지 못했습니다. 글꼴 관리에서 다시 시도하세요.'
+    }
+  }
   return data
 }
 

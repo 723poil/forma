@@ -15,7 +15,10 @@ export function Preview({
 }: Parameters<typeof SizePreview>[0] & { flow: ReturnType<typeof connections> }) {
   const { doc, frame } = props
   const [trial, setTrial] = useState(false)
-  const start = flow.frames.find((e) => e.layer.flowStart)?.layer ?? frame ?? flow.frames[0]?.layer
+  const start =
+    flow.frames.find((e) => e.layer.flowStart)?.layer ??
+    (frame?.figSection ? undefined : frame) ??
+    flow.frames[0]?.layer
   if (!start || (!flow.start && !flow.links.length)) return <SizePreview {...props} />
   if (trial)
     return (

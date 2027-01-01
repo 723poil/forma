@@ -113,24 +113,42 @@ export async function addFile(path: string, name?: string) {
   if (!info.isFile() || info.size > maxFontBytes) throw Error('64MiB 이하의 글꼴 파일을 선택하세요.')
   const data = readFileSync(path)
   metadata(data, name)
-  // Use the same OpenType sanitizer as raster exports before committing a CLI upload.
-  const { chromium } = await import('playwright-core')
-  const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  const loader = fontLoader()
   try {
-    const page = await browser.newPage({ offline: true })
-    await page
-      .evaluate(async (base64) => {
-        const face = new FontFace(
-          'FormaCheck',
-          'url(data:application/octet-stream;base64,' + base64 + ')',
-        )
-        await face.load()
-      }, data.toString('base64'))
-      .catch(() => {
-        throw Error('Chrome에서 글꼴을 읽을 수 없습니다.')
-      })
+    await loader.load(data)
+    return register(data, name)
   } finally {
-    await browser.close()
+    await loader.close()
   }
-  return register(data, name)
+}
+
+// Reuse one offline Chrome page for a group of files. A launch failure is
+// shared too, so a missing browser never causes one launch per font.
+export function fontLoader() {
+  let browser: import('playwright-core').Browser | undefined
+  let page: Promise<import('playwright-core').Page> | undefined
+  async function start() {
+    const { chromium } = await import('playwright-core')
+    browser = await chromium.launch({ channel: 'chrome', headless: true, timeout: 8000 })
+    return browser.newPage({ offline: true })
+  }
+  return {
+    async load(data: Buffer) {
+      const current = await (page ??= start())
+      await current
+        .evaluate(async (base64) => {
+          const face = new FontFace(
+            'FormaCheck',
+            'url(data:application/octet-stream;base64,' + base64 + ')',
+          )
+          await Promise.race([face.load(), new Promise((_, reject) => setTimeout(reject, 5000))])
+        }, data.toString('base64'))
+        .catch(() => {
+          throw Error('Chrome에서 글꼴을 읽을 수 없습니다.')
+        })
+    },
+    async close() {
+      await browser?.close()
+    },
+  }
 }

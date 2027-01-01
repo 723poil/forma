@@ -43,7 +43,11 @@ export type FigCollection = FigOrigin & {
   lightID?: FigID
   darkID?: FigID
 }
-export type FigToken = FigOrigin & { scopes?: string[]; collection: FigCollection }
+export type FigToken = FigOrigin & {
+  scopes?: string[]
+  codeSyntax?: Partial<Record<'WEB' | 'ANDROID' | 'iOS', string>>
+  collection: FigCollection
+}
 export type Token = {
   fig?: FigToken
   type: TokenType

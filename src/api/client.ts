@@ -16,7 +16,23 @@ import type { SyncAction, SyncStatus, SyncPlan } from './sync.ts'
 import type { Doc } from '../model.ts'
 import type { Access } from './commands.ts'
 
+import type { SharedFonts } from '../../application/sharedFonts.ts'
+
+export type FontAction =
+  | { action: 'status' | 'retry' | 'open' }
+  | { action: 'allow'; enabled: boolean; folderId: string }
+  | { action: 'share'; folderId: string; fonts: { name: string; id: string }[]; revision: string }
+
+export function folderFonts(input: FontAction) {
+  return request('fonts/shared', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forma-Fonts': '1' },
+    body: JSON.stringify(input),
+  }).then(json<SharedFonts>)
+}
+
 export type State = {
+  fontNotice?: string
   doc: Doc
   revision: string
   filename: string
@@ -121,7 +137,10 @@ export const documents = {
     if (response.status !== 304) return json<State>(response)
   },
   save: (doc: Doc, revision: string) =>
-    put<{ revision: string }>('document', { doc: withoutUnusedImages(doc), revision }),
+    put<{ revision: string; fontWarning?: string }>('document', {
+      doc: withoutUnusedImages(doc),
+      revision,
+    }),
   async import(bytes: ArrayBuffer, revision?: string) {
     const headers = new Headers({ 'Content-Type': 'application/json' })
     if (revision) headers.set('If-Match', revision)

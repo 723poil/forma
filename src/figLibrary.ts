@@ -149,15 +149,16 @@ export function importLibrary(
     }
     const source = byId.get(v.id),
       set = byId.get(v.collectionId)
-    if (source && set) {
+    if ((source && set) || v.codeSyntax) {
       const light =
-        set.variableSetModes?.find((m) => guid(m.id) === collection.defaultModeId) ??
-        set.variableSetModes?.[0]
-      const dark = set.variableSetModes?.find((m) => m !== light && /dark|다크|어두/i.test(m.name))
-      const info = origin(set)
+        set?.variableSetModes?.find((m) => guid(m.id) === collection.defaultModeId) ??
+        set?.variableSetModes?.[0]
+      const dark = set?.variableSetModes?.find((m) => m !== light && /dark|다크|어두/i.test(m.name))
+      const info = origin(set ?? {})
       lib.tokens[id].fig = {
-        ...origin(source),
-        ...(source.variableScopes ? { scopes: source.variableScopes } : {}),
+        ...origin(source ?? {}),
+        ...(v.codeSyntax ? { codeSyntax: v.codeSyntax } : {}),
+        ...(source?.variableScopes ? { scopes: source.variableScopes } : {}),
         collection: {
           ...info,
           name: collection.name,

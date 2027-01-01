@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { FontSharing } from './FontSharing.tsx'
 import { Plus } from 'lucide-react'
 import { Button, Input, SegmentedControl } from '../packages/design-system/index.ts'
 import type { Doc } from './model.ts'
@@ -25,7 +26,17 @@ function weight(face: RegisteredFont) {
   return face.range?.join('–') ?? String(face.weight)
 }
 
-export function FontManager({ doc, current }: { doc: Doc; current: string }) {
+type Props = {
+  doc: Doc
+  current: string
+  folder?: string
+  filename: string
+  revision: string
+  saving: boolean
+}
+export function FontManager({ doc, current, folder, filename, revision, saving }: Props) {
+  const [sharing, share] = useState(false)
+  const shareButton = useRef<HTMLButtonElement>(null)
   const [fonts, setFonts] = useState(snapshotFonts)
   const used = useMemo(() => [...fontUsage(doc).keys()].filter(isLocalFont), [doc])
   const missing = used.filter((name) => !fonts.has(name))
@@ -145,6 +156,22 @@ export function FontManager({ doc, current }: { doc: Doc; current: string }) {
     )
   }
 
+  if (sharing && folder)
+    return (
+      <FontSharing
+        folder={folder}
+        filename={filename}
+        used={used}
+        fonts={fonts}
+        revision={revision}
+        saving={saving}
+        close={() => {
+          share(false)
+          requestAnimationFrame(() => shareButton.current?.focus())
+        }}
+      />
+    )
+
   const term = query.trim().normalize('NFC').toLowerCase()
   const matches = (text: string) => text.toLowerCase().includes(term)
   const groups = new Map<string, RegisteredFont[]>()
@@ -180,6 +207,11 @@ export function FontManager({ doc, current }: { doc: Doc; current: string }) {
               ),
             )}
           </SegmentedControl>
+        )}
+        {folder && (
+          <Button ref={shareButton} variant="quiet" disabled={!!busy} onClick={() => share(true)}>
+            글꼴 공유
+          </Button>
         )}
         <Button variant="accent" disabled={!!busy} onClick={() => pick()}>
           <Plus />
