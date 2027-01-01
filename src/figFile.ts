@@ -1,3 +1,4 @@
+import { importFigLayout, exportFigLayout, finishFigLayout } from './figLayout.ts'
 import { componentPlan } from './figComponents.ts'
 import { exportLibrary } from './figExportLibrary.ts'
 import { hex, importLibrary } from './figLibrary.ts'
@@ -172,6 +173,7 @@ function add(
       if ((row ? l.heightMode : l.widthMode) === 'fill') props.layoutAlignSelf = 'STRETCH'
     }
   }
+  exportFigLayout(props, l, parentLayer)
   if (l.corners) {
     props.independentCorners = true
     ;[props.topLeftRadius, props.topRightRadius, props.bottomRightRadius, props.bottomLeftRadius] =
@@ -202,7 +204,10 @@ function add(
         },
       }))
     props.textAlignHorizontal = l.align === 'right' ? 'RIGHT' : l.align === 'center' ? 'CENTER' : 'LEFT'
-    props.lineHeight = { unit: 'PIXELS', value: l.fontSize! * l.leading! }
+    props.lineHeight =
+      l.figLayout?.autoLineHeightAt === l.leading
+        ? null
+        : { unit: 'PIXELS', value: l.fontSize! * l.leading! }
     props.letterSpacing = { unit: 'PIXELS', value: l.tracking! }
     if (l.font === 'local:Pretendard' && !faces.has(l.font)) {
       props.fontFamily = 'Noto Sans KR'
@@ -276,16 +281,15 @@ export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new M
     for (const layer of p.children) add(graph, page.id, layer, faces, hashes, layers)
     for (const [i, node] of graph.getChildren(page.id).entries()) {
       const records = sceneNodeToKiwi(node, guid, offset + i, counter, graph, blobs, { nodeIdToGuid })
-      if (bind || doc.library) {
-        const byId = new Map(records.map((n) => [n.guid!.localID, n]))
-        for (const [id, g] of nodeIdToGuid) {
-          const record = byId.get(g.localID)!,
-            layer = layers.get(id)!
-          bind?.(record, layer, id === node.id && !internal)
-          plan.records.set(layer, record)
-        }
-        nodeIdToGuid.clear()
+      const byId = new Map(records.map((n) => [n.guid!.localID, n]))
+      for (const [id, g] of nodeIdToGuid) {
+        const record = byId.get(g.localID)!,
+          layer = layers.get(id)!
+        finishFigLayout(record, layer)
+        bind?.(record, layer, id === node.id && !internal)
+        plan.records.set(layer, record)
       }
+      nodeIdToGuid.clear()
       for (const record of records) changes.push(record)
     }
   }
@@ -419,6 +423,7 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
   }
   if (n.flipX) l.flipX = true
   if (n.flipY) l.flipY = true
+  importFigLayout(l, n, n.parentId ? graph.getNode(n.parentId) : undefined)
   layers.set(n, l)
   if (container) l.children = children.map((c) => layer(graph, c, faces, context))
   if (container && (n.layoutMode === 'HORIZONTAL' || n.layoutMode === 'VERTICAL')) {

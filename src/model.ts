@@ -1,3 +1,4 @@
+import { validFigLayout, type FigLayout } from './figLayout.ts'
 import { textKey, validImportedText, type ImportedText } from './importedText.ts'
 import type { Images } from './sharedImages.ts'
 import { validInteraction, type Interaction } from './prototype.ts'
@@ -80,6 +81,7 @@ export type Layer = LayoutProps &
     maskStart?: boolean
     clipContent?: boolean
     figText?: ImportedText
+    figLayout?: FigLayout
     verticalAlign?: 'center' | 'bottom'
     imageMatrix?: [number, number, number, number, number, number]
     imageOpacity?: number
@@ -322,6 +324,7 @@ function validateDocument(doc: Doc, images?: Map<Layer, string>) {
             (key === 'union' && l.type === 'frame' && typeof l.union === 'boolean') ||
             (key === 'maskStart' && typeof l.maskStart === 'boolean') ||
             (key === 'clipContent' && l.type === 'frame' && typeof l.clipContent === 'boolean') ||
+            (key === 'figLayout' && validFigLayout(l)) ||
             (key === 'figText' && l.type === 'text' && validImportedText(l.figText!)) ||
             (key === 'verticalAlign' &&
               l.type === 'text' &&

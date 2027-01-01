@@ -283,3 +283,7 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 5. 처음 실행된 빌드 폴더의 0.14.9에서 **Figma에서 가져오기 → Figma 파일 선택**으로 36개 항목 전체를 새 프로젝트에 저장했다. 첫 화면에 `Failed to fetch`가 한 번 표시돼 **파일 다시 열기**로 복구했다. 원인은 확인하지 못했다. 앱을 종료하고 Finder의 응용 프로그램에서 다시 실행해 프로세스 경로가 `/Applications/Forma.app/Contents/MacOS/Forma`임을 확인했다. 프로젝트 홈에서 새 문서를 다시 열었다. 기존 Forma 원본과 세트 2개, 메인 55개, 인스턴스 335개의 참조와 순서가 같았다. 네 번째 페이지의 **라이브러리 → 컴포넌트**에서 두 메인의 연결 수 10개, 13개를 확인하고 **원본으로 이동**했다. 재실행 전후 문서 해시도 일치했다.
 
 로컬 임시 폴더 `forma-149.lFHBvR8f`에 `desktop-final.log`, `unit-final.log`, `ui.log`, `proof.log`, `desktop-test.log`, `design.log`, `shared.log`, `notice.log`, `dmg.log`, `release.json`, `brew.log`, `real.log`, `new.sha`를 남겼다. Apple 공증, 빈 Mac 설치, 이전 버전 복구는 진행하지 않았다.
+
+### Forma 0.14.10 오토레이아웃 배포
+
+0.14.9 문서와 글꼴, 파일 연결을 보관한 뒤 0.14.10으로 업데이트한다. [Figma 편집 검사를 통과한 파일](delivery.md#오토레이아웃-검증-결과)을 설치본에서 새 프로젝트로 가져온다. 전체 페이지와 레이어에서 자동 배치, 텍스트 자동 크기, 선 포함과 정렬을 대조한다. 업데이트나 가져오기가 실패해도 이전 문서와 외부 원본은 남아야 한다.
