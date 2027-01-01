@@ -31,7 +31,7 @@
 | F19 | [회전, 벡터 경로와 도형 연산](graphics.md#f19) | [회전한 부모와 자식 핸들](evidence/transform/nested.png), [펜](evidence/pen/draft.png), [점 편집](evidence/pen/edit.png), [가져온 경로](evidence/pen/imported.png)<br>[도형 연산](evidence/boolean/controls.png), [세 가지 결과](evidence/boolean/results.png), [좁은 창](evidence/boolean/mobile.png) |
 | F20 | [문자 범위 스타일, 인라인 편집, 로컬 글꼴](graphics.md#f20) | [문자 선택](evidence/inline/edit.png), [좁은 창](evidence/inline/mobile.png), [굵게](evidence/inline/bold-mobile.png), [서식 복원](evidence/inline/bold.png), [로컬 글꼴 대체](evidence/inline/font-fallback.png), [글꼴 관리](graphics.md#로컬-글꼴-관리) |
 | F21 | [디자인 토큰과 별칭](library.md#f21) | [사용처](evidence/project-library/token-uses.png), [저장 결과 비교](library.md#f21-검증-결과) |
-| F22 | [공유 스타일, 테마와 모드](library.md#f22) | [카드 비교](evidence/themes/cards.png), [좁은 창](evidence/themes/mobile.png), [출력 검사](../../tests/themes.mjs) |
+| F22 | [공유 스타일, 테마와 모드](library.md#f22) | [스타일 탭](library.md#f22-라이브러리-스타일-탭), [카드 비교](evidence/themes/cards.png), [좁은 창](evidence/themes/mobile.png), [출력 검사](../../tests/themes.mjs) |
 | F23 | [컴포넌트, 인스턴스와 개별 속성](library.md#f23) | [삭제 영향](evidence/kit/impact.png), [원본 자식](evidence/kit/remove.png) |
 | F24 | [상태별 변형, 슬롯, UI 키트와 템플릿](library.md#f24) | [세 화면](evidence/kit/screens.png), [키트](../../examples/screen-kit.json) |
 | F25 | [프레임 연결과 인터랙티브 미리보기](delivery.md#f25) | [화면](evidence/delivery/connections.png), [브라우저 검사](../../tests/delivery.mjs) |
@@ -50,7 +50,7 @@
 | F38 | [Forma JSON 가져오기용 Figma 플러그인](delivery.md#f38) | [내보내기](evidence/exchange/figma-export.png), [0044 파일 교환](../adr/0044-figma.md) |
 | F39 | [Figma 선택 프레임을 Forma JSON으로 내보내기](delivery.md#f39) | [가져오기](evidence/exchange/editor-pick.png), [0044 파일 교환](../adr/0044-figma.md) |
 | F40 | [Figma와 Forma 간 왕복 변환 손실 검사](delivery.md#f40) | [0044 파일 교환](../adr/0044-figma.md) |
-| F41 | [Figma 파일 가져오기와 내보내기](delivery.md#f41) | [가져오기](evidence/exchange/import-formats.png), [내보내기](evidence/exchange/figma-formats.png), [WebP와 등록 서체](delivery.md#f41-webp와-등록-서체-내보내기), [반복 이미지](delivery.md#f41-반복-이미지가-많은-로컬-사본) |
+| F41 | [Figma 파일 가져오기와 내보내기](delivery.md#f41) | [가져오기](evidence/exchange/import-formats.png), [내보내기](evidence/exchange/figma-formats.png), [WebP와 등록 서체](delivery.md#f41-webp와-등록-서체-내보내기), [반복 이미지](delivery.md#f41-반복-이미지가-많은-로컬-사본), [변수와 스타일 내보내기](delivery.md#f41-변수와-공유-스타일-내보내기) |
 | F42 | [공유 폴더에서 문서 열기와 저장](workspace.md#f42) | [기존 문서 이동](evidence/shared-file/move.png), [저장과 열기](evidence/shared-file/flow.png), [최근 작업](evidence/shared-file/recent.png), [파일 재연결](evidence/shared-file/recovery.png), [앱 검사](workspace.md#구현-검사), 진행 |
 
 ## 같은 기록을 이어 쓰는 방법

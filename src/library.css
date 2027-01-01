@@ -12,6 +12,8 @@
 }
 .library .tabs {
   padding-inline: var(--space-24);
+  overflow-x: auto;
+  flex-shrink: 0;
 }
 .library-body {
   display: grid;
@@ -473,4 +475,18 @@
   cursor: pointer;
   color: var(--accent);
   padding-block: var(--space-8);
+}
+.style-preview {
+  text-align: center;
+  gap: var(--space-12);
+}
+.style-preview small,
+.library-create small {
+  color: var(--muted);
+}
+.style-detail .library-refs + h3 {
+  margin-top: var(--space-20);
+}
+.library .tabs button {
+  flex-shrink: 0;
 }

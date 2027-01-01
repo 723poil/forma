@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SceneGraph } from '@open-pencil/scene-graph'
-import { fromFigGraph } from '../src/figFile.ts'
+import { fromFigGraph, readFig, writeFig } from '../src/figFile.ts'
 import { parseDocument, serialize } from '../src/format.ts'
 import { changeLibrary, describeLibrary, layerTheme } from '../src/library.ts'
 import { portion, appendDesign } from '../src/figmaScope.ts'
-import { prepare } from '../src/model.ts'
+import { prepare, make } from '../src/model.ts'
 
 function fixture() {
   const g = new SceneGraph()
@@ -101,7 +101,7 @@ test('인스턴스에서 풀어 둔 색상은 원본 토큰과 값이 같아도 
   assert.equal(b.children![0].fill, '#FFFFFF')
 })
 
-test('문자 범위의 토큰과 그림자 변수는 스타일, 배율과 함께 저장된다', () => {
+test('문자 범위의 토큰과 그림자 변수는 스타일, 배율과 함께 저장된다', async () => {
   const g = new SceneGraph(),
     p = g.getPages()[0].id
   const c = g.createCollection('Shared')
@@ -146,7 +146,9 @@ test('문자 범위의 토큰과 그림자 변수는 스타일, 배율과 함께
       },
     ],
   })
-  const doc = fromFigGraph(g, 'style.fig')
+  const original = fromFigGraph(g, 'style.fig')
+  const doc = await readFig(Uint8Array.from(await writeFig(original)).buffer, 'round.fig')
+  assert.equal(doc.pages[0].children.at(-1)!.effectScale, 0.5)
   const selected = doc.pages[0].children.at(-1)!
   const sub = portion(doc, doc.pages, new Set([selected.id]))
   const { styles, tokens } = describeLibrary(sub)
@@ -182,4 +184,101 @@ test('전체 가져오기는 사용 전인 토큰과 삭제 표시를 보존하�
     Object.values(all.library!.tokens).some((t) => t.name === '[삭제됨] 종류/대기' && t.value === -1),
   )
   assert.equal(portion(d, d.pages, new Set([d.pages[0].children[0].id])).library, undefined)
+})
+
+test('전체 .fig와 선택 범위를 내보내도 글자 스타일, 색상 별칭과 여백 배율이 남는다', async () => {
+  const doc = fixture()
+  for (const source of [doc, portion(doc, doc.pages, new Set([doc.pages[0].children.at(-1)!.id]))]) {
+    const bytes = await writeFig(source)
+    const copy = await readFig(Uint8Array.from(bytes).buffer, 'copy.fig')
+    const { tokens, styles } = describeLibrary(copy)
+    assert.equal(Object.keys(tokens).length, 3)
+    const frame = copy.pages[0].children.at(-1)!
+    const text = frame.children![0]
+    assert.equal(styles[text.sharedStyle!].name, 'Body')
+    assert.equal(frame.variableRefs!.paddingLeft.scale, 0.5)
+    const base = tokens[text.bindings!.foreground!].alias!
+    assert.equal(tokens[base].name, 'Palette/Base')
+    const next = changeLibrary(copy, [
+      { op: 'token', id: base, token: { type: 'color', value: '#112233' } },
+    ])
+    assert.equal(next.pages[0].children.at(-1)!.children![0].fill, '#112233')
+  }
+})
+
+test('내보낸 .fig의 표준 레코드에 컬렉션과 별칭, 다크 모드, 공유 채우기와 문자별 토큰을 쓴다', async () => {
+  const doc = prepare({
+    version: 1,
+    name: '모드',
+    pages: [
+      {
+        id: 'p',
+        name: '화면',
+        children: [
+          make('frame', {
+            sharedStyle: 'card',
+            frameMode: 'dark',
+            children: [
+              make('text', {
+                text: 'abcd',
+                textStyles: [
+                  { start: 0, end: 1, color: '#AAAAAA', colorToken: 'a' },
+                  { start: 2, end: 3, color: '#AAAAAA', colorToken: 'b' },
+                ],
+              }),
+            ],
+          }),
+        ],
+      },
+    ],
+    library: {
+      scope: 'project',
+      version: 1,
+      components: {},
+      tokens: {
+        bg: { name: '표면/배경', type: 'color', value: '#FFFFFF', dark: '#111111' },
+        ink: { name: '표면/글자', type: 'color', value: '#000000', dark: '#EEEEEE' },
+        a: { name: '표면/가', type: 'color', value: '#AAAAAA' },
+        b: { name: '표면/나', type: 'color', alias: 'a' },
+        old: { name: '[삭제됨] 표면/옛값', type: 'number', value: -1 },
+        flag: { name: '표면/표시', type: 'boolean', value: 'true' },
+        msg: { name: '표면/문구', type: 'string', value: '문구' },
+      },
+      styles: { card: { name: '카드', props: { background: 'bg', foreground: 'ink' } } },
+    },
+  })
+  const prev = serialize(doc)
+  const data = Uint8Array.from(await writeFig(doc)).buffer
+  assert.equal(serialize(doc), prev)
+  const { parseFigBuffer } = await import('@open-pencil/fig')
+  const { nodeChanges: ns } = parseFigBuffer(data)
+  const vars = ns.filter((n) => n.type === 'VARIABLE')
+  const a = vars.find((n) => n.name === '가')!
+  assert.equal(vars.length, 7)
+  assert.equal(ns.find((n) => n.type === 'VARIABLE_SET')?.variableSetModes?.length, 2)
+  assert.deepEqual(
+    vars.find((n) => n.name === '나')?.variableDataValues?.entries?.[0].variableData.value?.alias?.guid,
+    a.guid,
+  )
+  const style = ns.find((n) => n.styleType === 'FILL')!
+  assert.deepEqual(
+    style.fillPaints?.[0].colorVar?.value?.alias?.guid,
+    vars.find((n) => n.name === '배경')!.guid,
+  )
+  assert.deepEqual(ns.find((n) => n.type === 'FRAME')?.styleIdForFill?.guid, style.guid)
+  const copy = await readFig(data, 'modes.fig')
+  const { tokens, styles } = describeLibrary(copy)
+  assert.equal(Object.keys(tokens).length, 7)
+  assert(Object.values(tokens).some((t) => t.name === '[삭제됨] 표면/옛값'))
+  const frame = copy.pages[0].children[0]
+  assert.equal(frame.frameMode, 'dark')
+  assert.equal(frame.fill, '#111111')
+  assert.equal(styles[frame.sharedStyle!].name, '카드')
+  const text = frame.children![0]
+  assert.equal(text.fill, '#EEEEEE')
+  assert.equal(tokens[text.bindings!.foreground!].name, '표면/글자')
+  assert.deepEqual(
+    text.textStyles!.map((r) => tokens[r.colorToken!].name),
+    ['표면/가', '표면/나'],
+  )
 })

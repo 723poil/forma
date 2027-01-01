@@ -17,6 +17,8 @@
 
 ## 프로젝트 스타일
 
+[라이브러리의 스타일 탭](pdd/evidence/themes/styles.png)은 토큰과 컴포넌트 사이에 둔다. 왼쪽에서 이름과 종류로 검색하고 오른쪽에서 스타일 값, 연결된 토큰과 사용처를 본다. [좁은 창](pdd/evidence/themes/styles-mobile.png)에서는 목록과 상세 정보를 위아래로 배치한다.
+
 [테마 시안](../projects/forma.json)의 속성 페이지에서 `theme-panel`을 기준으로 삼는다. [프레임 모드](pdd/evidence/themes/cards.png)는 상속, 라이트, 다크 순으로 배치한다. 상속 중에도 실제 모드를 제목 오른쪽에 표시한다. [좁은 창](pdd/evidence/themes/mobile.png)에서도 공유 스타일 목록, 편집과 추가 버튼을 한 줄에 둔다. 토큰과 효과는 편집할 때만 펼친다.
 
 ## macOS 창

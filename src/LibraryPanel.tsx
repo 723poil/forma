@@ -1,3 +1,4 @@
+import { StyleLibrary } from './StyleLibrary.tsx'
 import { componentImpact } from './componentImpact.ts'
 import { LibrarySync } from './LibrarySync.tsx'
 import { LibraryTools } from './LibraryTools.tsx'
@@ -282,10 +283,9 @@ export function LibraryPanel({
   busy: boolean
   error: string
 }) {
-  const { tokens, components, uses, instances, parents, scope, mode } = useMemo(
-    () => index ?? describeLibrary(doc),
-    [index, doc],
-  )
+  const library = useMemo(() => index ?? describeLibrary(doc), [index, doc])
+  const { tokens, components, uses, instances, parents, scope, mode } = library
+  const [styleTab, showStyles] = useState<string>()
   const [tool, setTool] = useState(0)
   const tools = (
     <LibraryTools
@@ -481,23 +481,55 @@ export function LibraryPanel({
   const binding = slot && available.includes(slot) ? slot : available[0]
   const colorValue = (value: unknown) =>
     /^#[0-9a-f]{6}$/i.test(String(value)) ? String(value) : '#000000'
+  const tabs = (
+    <Tabs
+      label="라이브러리 종류"
+      items={['토큰', '스타일', '컴포넌트', '트리 등록', '병합', '동기화']}
+      selected={styleTab !== undefined ? 1 : tab === 1 ? 2 : 0}
+      onSelect={(position) => {
+        if (position === 1) {
+          select(id)
+          showStyles('')
+          return
+        }
+        showStyles(undefined)
+        const i = position > 1 ? position - 1 : position
+        if (i >= 2) {
+          setTool(i)
+          return
+        }
+        setTab(i)
+        select(first(i))
+        filter('')
+        search('')
+      }}
+    />
+  )
+  if (styleTab !== undefined)
+    return (
+      <>
+        {tabs}
+        <StyleLibrary
+          doc={doc}
+          library={library}
+          initial={styleTab}
+          save={save}
+          busy={busy}
+          error={error}
+          goTo={goTo}
+          token={(key) => {
+            showStyles(undefined)
+            setTab(0)
+            select(key)
+            filter('')
+            search('')
+          }}
+        />
+      </>
+    )
   return (
     <>
-      <Tabs
-        label="라이브러리 종류"
-        items={['토큰', '컴포넌트', '트리 등록', '병합', '동기화']}
-        selected={tab}
-        onSelect={(i) => {
-          if (i >= 2) {
-            setTool(i)
-            return
-          }
-          setTab(i)
-          select(first(i))
-          filter('')
-          search('')
-        }}
-      />
+      {tabs}
       <div className="library-body" data-library-draft={draft ? true : undefined}>
         <div className="library-list">
           <div className="library-filter">
@@ -961,7 +993,7 @@ export function LibraryPanel({
                               if (ref.startsWith('style:')) {
                                 const key = ref.slice(6).split('.')[0]
                                 const target = doc.library!.styles?.[key]
-                                if (target) say(target.name + ' 공유 스타일에서 사용합니다.')
+                                if (target) showStyles(key)
                                 return
                               }
                               if (tab || ref.startsWith('layer:')) {

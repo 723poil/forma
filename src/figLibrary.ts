@@ -61,7 +61,12 @@ export function importLibrary(
         kinds.set(id, 'radius')
       else if (value >= 0 && value <= 40 && (v.scopes?.includes('GAP') || /space|간격/i.test(v.name)))
         kinds.set(id, 'space')
-      else if (value >= 100 && value <= 900 && /weight/i.test(v.name)) kinds.set(id, 'weight')
+      else if (
+        value >= 100 &&
+        value <= 900 &&
+        (v.scopes?.includes('FONT_STYLE') || /weight/i.test(v.name))
+      )
+        kinds.set(id, 'weight')
       else if (value >= 20 && value <= 64 && /height|높이|field|hit/i.test(v.name)) kinds.set(id, 'size')
       else if (value >= 1 && value <= 1600 && /width|너비/i.test(v.name)) kinds.set(id, 'measure')
     }
@@ -120,7 +125,14 @@ export function importLibrary(
   }
   function refs(n: SceneNode, target: Destination) {
     const extra: VariableRefs = {}
-    for (const [field, source] of Object.entries(n.boundVariables)) {
+    for (const [rawField, source] of Object.entries(n.boundVariables)) {
+      let field = rawField === 'text' ? 'characters' : rawField
+      const fill = /^fills\/(\d+)\/color$/.exec(field)
+      if (fill && 'type' in target && target.imageIndex !== undefined) {
+        const index = Number(fill[1])
+        if (index === target.imageIndex) continue
+        if (index > target.imageIndex) field = 'fills/' + (index - 1) + '/color'
+      }
       const token = ids.get(source)
       if (!token || !variableKind(field)) continue
       const def = lib.tokens[token]
@@ -194,6 +206,14 @@ export function importLibrary(
     ;(lib.styles ??= {})[id] = s
   }
   for (const [n, l] of layers) {
+    if (l.type === 'frame') {
+      for (const [set, id] of Object.entries(n.variableModes)) {
+        const collection = graph.variableCollections.get(set)
+        if (!collection?.modes.some((m) => /dark|다크|어두/i.test(m.name))) continue
+        const mode = collection.modes.find((m) => m.modeId === id)
+        if (mode) l.frameMode = /dark|다크|어두/i.test(mode.name) ? 'dark' : 'light'
+      }
+    }
     for (const ref of [n.textStyleId, n.effectStyleId, n.fillStyleId]) {
       const id = ref && styles.get(ref)
       if (!id) continue

@@ -1,3 +1,4 @@
+import { exportLibrary } from './figExportLibrary.ts'
 import { hex, importLibrary } from './figLibrary.ts'
 import { geometryPath, glyphs } from './figGeometry.ts'
 import { layoutKey } from './layout.ts'
@@ -90,7 +91,15 @@ function fillPaint(p: Paint, l: Layer): Fill {
     })),
   }
 }
-function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: Map<Layer, string>) {
+function add(
+  graph: SceneGraph,
+  parent: string,
+  l: Layer,
+  faces: Faces,
+  hashes: Map<Layer, string>,
+  layers: Map<string, Layer>,
+  parentLayer?: Layer,
+) {
   const fills = l.type === 'image' ? [] : (l.fills?.map((p) => fillPaint(p, l)) ?? solid(l.fill))
   if (l.src) {
     const imageHash = hashes.get(l)!
@@ -141,6 +150,26 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
       dashPattern: l.dash,
     })),
   }
+  if (l.layout === 'horizontal' || l.layout === 'vertical') {
+    const row = l.layout === 'horizontal'
+    props.layoutMode = row ? 'HORIZONTAL' : 'VERTICAL'
+    props.itemSpacing = l.stackOverlap ? -l.stackOverlap : (l.gap ?? 0)
+    for (const key of ['paddingLeft', 'paddingRight', 'paddingTop', 'paddingBottom'] as const)
+      props[key] = l[key] ?? l.padding ?? 0
+    const align = (a?: string) => (a === 'end' ? 'MAX' : a === 'center' ? 'CENTER' : 'MIN')
+    props.primaryAxisAlign = l.justify === 'space-between' ? 'SPACE_BETWEEN' : align(l.justify)
+    props.counterAxisAlign = align(l.alignItems)
+    props.primaryAxisSizing = (row ? l.widthMode : l.heightMode) === 'hug' ? 'HUG' : 'FIXED'
+    props.counterAxisSizing = (row ? l.heightMode : l.widthMode) === 'hug' ? 'HUG' : 'FIXED'
+  }
+  if (parentLayer?.layout && parentLayer.layout !== 'none') {
+    const row = parentLayer.layout === 'horizontal'
+    if (l.absolute) props.layoutPositioning = 'ABSOLUTE'
+    else {
+      if ((row ? l.widthMode : l.heightMode) === 'fill') props.layoutGrow = 1
+      if ((row ? l.heightMode : l.widthMode) === 'fill') props.layoutAlignSelf = 'STRETCH'
+    }
+  }
   if (l.corners) {
     props.independentCorners = true
     ;[props.topLeftRadius, props.topRightRadius, props.bottomRightRadius, props.bottomLeftRadius] =
@@ -165,6 +194,8 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
           ...(run.lineHeight ? { lineHeight: { unit: 'PIXELS' as const, value: run.lineHeight } } : {}),
           ...(run.hyperlink ? { hyperlink: { type: 'URL' as const, value: run.hyperlink } } : {}),
           ...(run.color ? { fills: solid(run.color) } : {}),
+          // Keep equal colours with different aliases in distinct character overrides.
+          ...(run.colorToken ? { boundVariables: { 'fills/0/color': run.colorToken } } : {}),
           ...(run.underline ? { textDecoration: 'UNDERLINE' as const } : {}),
         },
       }))
@@ -200,7 +231,9 @@ function add(graph: SceneGraph, parent: string, l: Layer, faces: Faces, hashes: 
     parent,
     props,
   )
-  for (const child of l.children ?? []) add(graph, n.id, child, faces, hashes)
+  layers.set(n.id, l)
+  for (const child of l.children ?? []) add(graph, n.id, child, faces, hashes, layers, l)
+  return n
 }
 export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new Map()) {
   await initCodec()
@@ -210,6 +243,13 @@ export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new M
   const changes: NodeChange[] = [makeDocumentNodeChange(root, 'srgb')]
   const blobs = new FigBlobTable()
   const counter = { value: doc.pages.length + 2 }
+  const layers = new Map<string, Layer>()
+  const nodeIdToGuid = new Map<string, NonNullable<NodeChange['guid']>>()
+  const bind = exportLibrary(doc, changes, (l) => {
+    const samples = new SceneGraph()
+    const n = add(samples, samples.getPages()[0].id, l, faces, hashes, new Map())
+    return sceneNodeToKiwi(n, root, 0, counter, samples, blobs)[0]
+  })
   const backgroundColor = { r: 0.95, g: 0.95, b: 0.95, a: 1 }
   for (const [index, p] of doc.pages.entries()) {
     const page = index ? graph.addPage(p.name) : graph.getPages()[0]
@@ -221,9 +261,15 @@ export async function writeFig(doc: Doc, knot?: Uint8Array, faces: Faces = new M
         backgroundOpacity: 1,
       }),
     )
-    for (const layer of p.children) add(graph, page.id, layer, faces, hashes)
+    for (const layer of p.children) add(graph, page.id, layer, faces, hashes, layers)
     for (const [i, node] of graph.getChildren(page.id).entries()) {
-      for (const record of sceneNodeToKiwi(node, guid, i, counter, graph, blobs)) changes.push(record)
+      const records = sceneNodeToKiwi(node, guid, i, counter, graph, blobs, { nodeIdToGuid })
+      if (bind) {
+        const byId = new Map(records.map((n) => [n.guid!.localID, n]))
+        for (const [id, g] of nodeIdToGuid) bind(byId.get(g.localID)!, layers.get(id)!, id === node.id)
+        nodeIdToGuid.clear()
+      }
+      for (const record of records) changes.push(record)
     }
   }
   const images = figImageEntries(graph.images, nameImagesForFigma(changes, graph.images))
@@ -504,7 +550,20 @@ export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces
       if (n.styleType) n.isSoftDeleted = false
     }
   }
+  // The scene reader substitutes the master effects. Keep the per-instance
+  // radius so importLibrary can recover its scale relative to the master.
+  const radii = new Map<string, number>()
+  for (const n of nodeChanges) {
+    const radius = n.effects?.[0]?.radius
+    if (n.guid && n.styleIdForEffect && radius && radius > 0)
+      radii.set(n.guid.sessionID + ':' + n.guid.localID, radius)
+  }
   const { graph } = materializeDocument(nodeChanges, blobs, { images: new Map(images) })
+  for (const [id, radius] of radii) {
+    const node = graph.getNode(id)
+    if (node?.effectStyleId && node.effects[0] && node.effects[0].radius !== radius)
+      node.effects = [{ ...node.effects[0], radius }, ...node.effects.slice(1)]
+  }
   // A FONT_STYLE record may wrap a numeric font weight reference. The graph
   // reader materializes its value but omits that nested binding on text nodes.
   const assets = new Map([...graph.variables.values()].filter((v) => v.key).map((v) => [v.key, v.id]))
