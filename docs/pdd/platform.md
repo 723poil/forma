@@ -238,3 +238,10 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 ### Forma 0.14.6 토큰과 스타일 가져오기 배포
 
 [토큰과 스타일을 대조한 문서](delivery.md#f41-변수와-공유-스타일-가져오기)를 설치본에서 새 이름으로 연다. 저장한 사본의 토큰, 스타일, 레이어와 참조가 일치해야 한다. 기존 작업과 글꼴을 백업하고 실패해도 기존 문서를 그대로 둔다.
+
+2027-01-01, macOS 26.5.2 arm64, Node.js 24.6.0. [배포 소스](https://github.com/723poil/forma/commit/e4501dc51e9cb693338a0fa349b63aac69abdf7e), [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.6), [Homebrew와 업데이트 정보](https://github.com/723poil/homebrew-tap/commit/b97c5fb2e4d0be557150bd596ed50b6fe024500b).
+
+1. `npm run desktop`, `python3.13 desktop/codec_sources.py`, `hdiutil verify`, `codesign --verify --deep --strict`, `npm run test:desktop`을 통과했다. 설치 이미지의 앱 787개 항목과 플러그인 파일 3개가 빌드와 일치했다. 별도 프로필에서 배포본 CLI의 `validate`, `tokens`로 사본을 읽어 토큰 91개, 별칭 42개, 스타일 15개, 스타일 연결 463곳을 확인했다. 로컬 검증 기록은 임시 폴더 `forma-release.qymDcjwM`의 `desktop146.log`, `verify146.log`, `tests146.log`, `tokens146.json`에 있다.
+2. `desktop/publish.sh` 실행 후 `gh release view`로 확인한 SHA256은 DMG `852d3d8495c7c07f0c85ea5c0053d57323756febaaa30cdcf7cff81a51850f4a`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 두 값과 `gh api`로 받은 Cask, 업데이트 기록이 로컬과 일치했다.
+3. 로컬 저장을 확인하고 앱을 종료한 뒤 문서, 연결 정보와 글꼴을 백업했다. 검증한 DMG를 캐시에 두고 `brew upgrade --cask 723poil/tap/forma`로 0.14.5에서 0.14.6으로 교체했다. 설치본 버전, 서명, CLI 링크, Homebrew 관리 상태와 787개 항목을 확인했다.
+4. 이전 작업 탭을 다시 열고 **Figma에서 가져오기**의 **플러그인용 JSON**에서 대조한 사본의 36개 항목으로 새 문서를 만들었다. 두 번째 페이지의 **라이브러리**에서 자간 0.5, 줄 높이 24px, 굵기 400을 확인했다. 저장한 문서는 이름을 제외하고 사본과 동일했다. 5페이지, 레이어 5,427개, 토큰 연결 3,776곳, 스타일 연결 463곳이 유지됐다. 기존 로컬 문서, 글꼴, iCloud 문서 3개는 백업과 바이트가 같았다. Apple 공증, 빈 Mac 설치, 이전 버전 복구는 진행하지 않았다.
