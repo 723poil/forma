@@ -249,3 +249,10 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 ### Forma 0.14.7 스타일 탭과 Figma 내보내기 배포
 
 0.14.6에서 작업한 문서를 백업하고 0.14.7 설치본에서 같은 문서를 다시 연다. [스타일 탭](library.md#f22-라이브러리-스타일-탭)과 [.fig 내보내기](delivery.md#f41-변수와-공유-스타일-내보내기)를 배포본에 포함한다. 기존 문서의 토큰, 공유 스타일, 컴포넌트 연결을 유지하고 사용자가 수정한 기본 디자인이 있으면 복구 사본을 확인한다.
+
+2027-01-01, macOS 26.5.2 arm64, Node.js 24.6.0. [배포 소스](https://github.com/723poil/forma/commit/5f144428d4b178480fb480fe4b2c49eff4aa900c), [공개 파일](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.7), [Homebrew와 업데이트 정보](https://github.com/723poil/homebrew-tap/commit/3e2c4bf6355c256940f878316bc98870a824c0e5).
+
+1. `npm run desktop`, `npm test` 252개, `npm run test:desktop`, desktop 폴더의 `node design-source.test.mjs`를 통과했다. `hdiutil verify`와 `codesign --verify --deep --strict`로 설치 이미지와 앱 서명을 확인했다. 앱 787개 항목과 플러그인 파일 3개가 빌드와 같았다. 임시 폴더 `forma-release.qymDcjwM`에 `desktop147.log`, `unit147.log`, `tests147.log`, `design-source147.log`, `verify147.log`와 배포본 CLI로 사본을 읽은 `tokens147.json`을 남겼다.
+2. `desktop/publish.sh` 실행 후 `gh release view`로 확인한 SHA256은 DMG `01d5484cc6c02c7c679e5ac879a6ab3cb551fb8cdd17c73dd12c9494dc38d98e`, 소스 ZIP `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`이다. 두 값과 `gh api`로 받은 Cask, 업데이트 정보가 로컬과 일치했다.
+3. 저장을 확인하고 앱을 종료해 문서, 연결 정보, 글꼴을 백업했다. `brew upgrade --cask 723poil/tap/forma`로 0.14.6에서 0.14.7로 교체했다. 설치본 버전, 앱 서명, CLI 링크, Homebrew 관리 상태와 787개 항목을 확인했다. 기본 디자인은 새 배포본과 같고 자동 복구 사본은 이전 기본 디자인과 같았다. 기존 로컬 작업 문서, 글꼴, iCloud 문서 3개도 백업과 바이트가 일치했다.
+4. 이전 탭을 복원하고 같은 프로젝트 ID의 두 번째 페이지에서 **라이브러리 → 스타일**을 열었다. 삭제 표시를 포함해 15개가 보였고 한글 키보드 글자 스타일은 320곳에 연결돼 있었다. 문서에서 5페이지, 레이어 5,427개, 토큰 91개, 별칭 42개, 토큰 연결 3,776곳, 스타일 연결 463곳, 컴포넌트 연결 335곳, 글자 윤곽 1,849곳을 확인했다. Apple 공증, 빈 Mac 설치, 이전 버전 복구와 Figma 앱에서의 열기는 진행하지 않았다.
