@@ -11,7 +11,7 @@
 | 로컬 글꼴 | 앱과 CLI가 등록을 공유한다. 다른 Mac에서는 허용한 폴더의 글꼴만 자동 등록한다. | [0050 글꼴](0050-font-registry.md), [0053 공유 문서 자동 등록](0053-shared-fonts.md) |
 | 글자 렌더링과 이미지 음영 | 선택한 레이어에만 적용한다. | [0051 렌더링 정밀도](0051-render-precision.md) |
 | Figma 파일 교환 | .fig의 반복 이미지는 [문서 안에서 공유](0006-format.md#문서-안에서-이미지-공유)한다. [변수와 스타일 연결](0044-figma.md#2027-01-01-변수와-스타일-연결), [원본 모양과 편집](0044-figma.md#2027-01-01-원본-모양과-편집-유지)을 함께 유지한다. 내보낼 때 WebP와 음영은 PNG로 변환한다. | [오토레이아웃](0044-figma.md#오토레이아웃-원본-설정), [컴포넌트 내보내기](0044-figma.md#2027-01-01-컴포넌트-내보내기), [원본 라이브러리 정보](0044-figma.md#2027-01-01-원본-라이브러리-정보), [변수와 스타일 내보내기](0044-figma.md#2027-01-01-변수와-스타일-내보내기), [0044 파일 교환](0044-figma.md) |
-| FIG 왕복 검사 | 원본과 출력의 Figma 재저장본을 대조하고 재생 순서와 편집 결과를 별도로 판정한다. | [0052 손실 판정과 수정 순서](0052-fig-roundtrip.md) |
+| FIG 왕복 검사 | 원본과 출력의 Figma 재저장본을 대조하고 재생 순서와 편집 결과를 별도로 판정한다. | [0052 손실 판정과 수정 순서](0052-fig-roundtrip.md), [0054 편집 차이](0054-fig-editing.md) |
 | 디자인 검사 | 규칙과 측정값을 공유하고 변경 계획을 대조한 뒤 적용한다. | [0043 디자인 검사](0043-design-audit.md) |
 | 일괄 내보내기 | 프레임 순서와 배율은 출력할 때만 적용한다. PDF는 프레임마다 한 페이지로 만든다. | [0042 출력](0042-batch-export.md) |
 | 화면 연결과 개발 명세 | 시작 화면과 클릭 동작만 저장한다. 검사 탭과 CLI는 문서 좌표를 사용한다. | [0040 재생](0040-prototype.md), [0041 검사](0041-inspection.md) |
@@ -85,12 +85,14 @@
 | 0049 | [자체 시안의 선과 테마 연결](0049-editor-bindings.md) | 채택 | [0012 라이브러리](0012-editor-library.md), [0039 공유 스타일](0039-shared-styles.md) | [F34](../pdd/forma.md#선과-글자-크기-테마-연결) |
 | 0050 | [앱과 CLI의 로컬 글꼴 공유](0050-font-registry.md) | 채택 | [0037 등록](0037-local-fonts.md), [0042 출력](0042-batch-export.md), [0044 Figma](0044-figma.md) | [F20](../pdd/graphics.md#로컬-글꼴-관리), [F28](../pdd/delivery.md#cli에서-로컬-글꼴로-출력하기) |
 | 0051 | [글자 렌더링과 이미지 음영](0051-render-precision.md) | 채택 | [0026 이미지 구도](0026-image-framing.md), [0050 글꼴](0050-font-registry.md) | [검증](../pdd/graphics.md#글자-렌더링과-이미지-음영) |
-| 0052 | [FIG 왕복 변환의 손실 판정과 수정 순서](0052-fig-roundtrip.md) | 일부 채택 | [0044 파일 교환](0044-figma.md), [0040 화면 연결](0040-prototype.md) | [F43](../pdd/delivery.md#f43) |
+| 0052 | [FIG 왕복 변환의 손실 판정과 수정 순서](0052-fig-roundtrip.md) | 채택 | [0044 파일 교환](0044-figma.md), [0040 화면 연결](0040-prototype.md), [0054 편집 차이](0054-fig-editing.md) | [F43](../pdd/delivery.md#f43), [지연과 클릭](../pdd/delivery.md#0052-동작이-있는-예제), [변형 전환](../pdd/delivery.md#0052-변형-전환) |
 | 0053 | [공유 문서의 글꼴을 다른 Mac에서 자동 등록](0053-shared-fonts.md) | 일부 채택 | [0048 공유 폴더](0048-shared-file.md), [0050 글꼴](0050-font-registry.md) | [F42](../pdd/workspace.md#f42), [F20](../pdd/graphics.md#로컬-글꼴-관리) |
+| 0054 | [FIG 왕복 후 편집 차이의 판정 기준](0054-fig-editing.md) | 일부 채택 | [0052 FIG 왕복](0052-fig-roundtrip.md) | [F43 편집 검증](../pdd/delivery.md#0054-편집-검증) |
 
 ## 남은 결정
 
-[0052](0052-fig-roundtrip.md)는 Figma 재생과 편집, [0053](0053-shared-fonts.md)은 두 Mac의 실제 iCloud Drive에서 확인해야 한다.
+- [0053](0053-shared-fonts.md)은 [문자별 대체](../pdd/graphics.md#원본-윤곽과-문자별-대체-표시)와 [오류 복구](../pdd/workspace.md#공유-글꼴의-도착-순서와-복구)를 확인했다. 두 Mac의 iCloud Drive에서 전송과 재열기를 확인한다.
+- [0054](0054-fig-editing.md)는 [변수 표시, 배율과 채우기](../pdd/delivery.md#0054-편집-검증)를 확인했다. [그림자, 벡터 직접 편집](../pdd/delivery.md#0054-직접-편집)을 확인했고 [외부 라이브러리 게시와 수신](../pdd/delivery.md#외부-라이브러리-전파-보류)은 보류했다.
 
 [MCP 어댑터 F16](../pdd/automation.md#f16)은 보류 중이다. AI 도구는 [로컬 CLI](0007-operations.md)로 편집한다.
 

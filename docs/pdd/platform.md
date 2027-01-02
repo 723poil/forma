@@ -316,3 +316,13 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 - `gh release view`에서 초안과 사전 배포가 모두 꺼져 있었다. `gh release download forma-v0.14.11 -R 723poil/homebrew-tap`으로 임시 폴더에 내려받은 두 파일이 원본과 일치했다. `shasum -a 256` 결과는 DMG가 `fcd0f11aa4f71d11a0afb983aaefdf81e95808fc51561e54e570e4671303f2a6`, 소스 ZIP이 `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0`였다.
 - 공개 DMG도 `hdiutil verify`를 통과했다. 읽기 전용으로 연결한 뒤 `ditto`로 임시 폴더에 복사한 앱의 서명, 전체 파일과 버전을 다시 확인했다. 실행 중인 기존 앱은 교체하지 않았다.
 - 이 사본을 대상으로 `node desktop/fig-roundtrip.test.mjs "$app"`, `node tests/shared-fonts.mjs "$app"`을 차례로 실행했다. FIG 가져오기, 다시 열기, 클릭 이동, 키보드로 돌아가기와 내보내기를 통과했다. 두 프로필에서 글꼴 공유와 자동 등록을 확인했고 앱과 CLI의 PNG는 8,827바이트로 일치했다. 첫 배포 확인에서 추가 오류는 재현되지 않았다.
+
+### Forma 0.14.12 FIG 편집 수정 배포
+
+[FIG 편집](delivery.md#0054-편집-검증)과 [공유 글꼴](graphics.md#원본-윤곽과-문자별-대체-표시)을 임시 프로필에서 검사한다. 공개 DMG와 소스 ZIP, 업데이트 내역을 대조한다. 실행 중인 앱은 정상 종료한 뒤 문서와 연결 정보, 글꼴을 백업한다. Homebrew로 0.14.11에서 업데이트하고 서명, 버전, CLI와 기존 데이터 보존을 확인한다. 저장이나 백업에 실패하면 교체하지 않는다.
+
+2027-01-02, macOS 26.5.2 arm64, Node.js 24.6.0, Chrome 159.0.8154.113, Electron 45.8.1. `npm run build`, `npm test` 299개, `npm run test:ui`, `npm run test:proof`, `npm run desktop`, `npm run test:desktop` 통과. 760, 1061, 1440px에서 가려진 상단 버튼은 0개였다.
+
+- `node desktop/fig-roundtrip.test.mjs desktop/dist/mac-arm64/Forma.app`에서 중첩 섹션, 기기, 시작점, 클릭 이동과 키보드 복귀, PNG 설정을 확인했다. [공유 글꼴 검사](graphics.md#원본-윤곽과-문자별-대체-표시)도 통과했다. desktop 폴더에서 `node design-source.test.mjs`, `node shared-files.test.mjs dist/mac-arm64/Forma.app`으로 기본 디자인 백업, 연결 해제, 충돌과 재실행을 확인했다.
+- `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`는 24.6.0과 25.8.1에서 [Electron 대역 로딩](../development-notes.md#업데이트-알림-검사에서-browserwindow를-찾지-못할-때)에 실패했다. Node.js 24.24.0에서 1개 통과했다.
+- `python3.13 desktop/codec_sources.py`, desktop 폴더에서 `node release.mjs "$tap"`, `ruby -c dist/forma.rb` 통과. `hdiutil verify` 후 읽기 전용 DMG의 앱에 `codesign --verify --deep --strict`를 실행하고 빌드와 파일 전체를 대조했다. 버전, 업데이트 내역, 기본 디자인, 편집기와 워커, Figma 플러그인 파일이 일치했다. 임시 폴더 `forma-1412.Bo5S8M7p`에 `unit.log`, `ui.log`, `proof.log`, `desktop-test.log`, `app-font.log`, `fig.log`, `dmg.log`를 남겼다.

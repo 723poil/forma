@@ -1,5 +1,6 @@
 import type { NodeChange } from '@open-pencil/kiwi/fig/codec'
 import { fractionalPosition } from '@open-pencil/scene-graph/order-keys'
+import { componentBinding } from './figExportLibrary.ts'
 import { treeLayers } from './componentTree.ts'
 import type { Doc, Layer } from './model.ts'
 
@@ -90,7 +91,6 @@ const fields = [
   'textAlignHorizontal',
   'textAlignVertical',
   'textAutoResize',
-  'variableConsumptionMap',
   'styleIdForText',
   'styleIdForEffect',
   'styleIdForFill',
@@ -154,13 +154,28 @@ function unscale(n: NodeChange, scale: number) {
     const v = n[k]
     if (v?.units === 'PIXELS') result[k] = { ...v, value: v.value / scale }
   }
+  if (n.variableConsumptionMap?.entries)
+    result.variableConsumptionMap = {
+      entries: n.variableConsumptionMap.entries.map((entry) =>
+        entry.variableData?.resolvedDataType === 'FLOAT' && entry.variableField !== 'OPACITY'
+          ? { ...entry, variableData: componentBinding(entry.variableData, scale) }
+          : entry,
+      ),
+    }
   if (n.effects)
-    result.effects = n.effects.map((e) => ({
-      ...e,
-      ...(e.radius !== undefined ? { radius: e.radius / scale } : {}),
-      ...(e.spread !== undefined ? { spread: e.spread / scale } : {}),
-      ...(e.offset ? { offset: { x: e.offset.x / scale, y: e.offset.y / scale } } : {}),
-    }))
+    result.effects = n.effects.map((e) => {
+      const effect = {
+        ...e,
+        ...(e.radius !== undefined ? { radius: e.radius / scale } : {}),
+        ...(e.spread !== undefined ? { spread: e.spread / scale } : {}),
+        ...(e.offset ? { offset: { x: e.offset.x / scale, y: e.offset.y / scale } } : {}),
+      }
+      for (const field of ['radiusVar', 'spreadVar', 'xVar', 'yVar'] as const) {
+        const ref = e[field]
+        if (ref) effect[field] = componentBinding(ref, scale)
+      }
+      return effect
+    })
   return result
 }
 
@@ -181,8 +196,37 @@ function instance(layer: Layer, master: Layer, definitions: Map<string, Layer>, 
     const override: Override = { guidPath }
     const props = unscale(current, uniformScaleFactor)
     for (const k of fields) {
+      if (
+        (k === 'lineHeight' || k === 'letterSpacing') &&
+        props[k]?.units === 'PIXELS' &&
+        original[k]?.units === 'PIXELS' &&
+        !different(props[k].value, original[k].value)
+      )
+        continue
       if (props[k] !== undefined && different(props[k], original[k]))
         Object.assign(override, { [k]: props[k] })
+    }
+    // An empty paint array clears an inherited paint. Omitting the field inherits it.
+    if (original.fillPaints?.length && !props.fillPaints) override.fillPaints = []
+    const inherited = original.variableConsumptionMap?.entries ?? []
+    const assigned = props.variableConsumptionMap?.entries ?? []
+    const entries = assigned.filter((entry) =>
+      different(
+        entry,
+        inherited.find((e) => e.variableField === entry.variableField),
+      ),
+    )
+    // The reader does not expose all FONT_STYLE bindings on instances.
+    // Only clear numeric bindings that have an editable counterpart.
+    for (const { variableField, variableData } of inherited)
+      if (
+        variableData?.resolvedDataType === 'FLOAT' &&
+        !assigned.some((entry) => entry.variableField === variableField)
+      )
+        entries.push({ variableField })
+    if (entries.length) {
+      override.variableConsumptionMap = { entries }
+      override.parameterConsumptionMap = { entries }
     }
     if (original.textDecoration && !props.textDecoration) override.textDecoration = 'NONE'
     if (original.dashPattern && !props.dashPattern) override.dashPattern = []

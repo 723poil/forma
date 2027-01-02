@@ -210,6 +210,47 @@ test('F43 Forma 재생 예제의 시작점과 클릭 다섯 개를 FIG를 거쳐
   )
 })
 
+test('F43 ID가 바뀌어도 스위치의 초기 변형과 양방향 전환을 유지한다', async () => {
+  const bytes = Uint8Array.from(readFileSync('docs/pdd/evidence/exchange/fig-variant-0052.fig')).buffer
+  const doc = parseDocument(Buffer.from(serialize(await readFig(bytes, 'switch.fig'))))
+  const [frame, set] = doc.pages[0].children
+  const [off, on] = set.children!
+  assert.equal(frame.flowStart, true)
+  assert.equal(connections(doc).links.length, 0)
+  assert.equal(off.interaction, undefined)
+  assert.equal(on.interaction, undefined)
+
+  on.figFlow!.reactions![0].actions[0].transitionDuration = 1.2
+  doc.pages[0].children.unshift(make('rect', { name: '앞에 추가' }))
+  const original = parseFigBuffer(bytes).nodeChanges
+  const nodes = await output(prepare(doc))
+  const find = (name: string) => nodes.find((n) => n.name === name)!
+  assert.deepEqual(nodes[1].prototypeStartNodeID, find('Switch test').guid)
+  for (const [instance, source, target, ms] of [
+    ['Top', 'State=Off', 'State=On', 250],
+    ['Bottom', 'State=On', 'State=Off', 1200],
+  ] as const) {
+    const master = find(source)
+    assert.notDeepEqual(master.guid, original.find((n) => n.name === source)!.guid)
+    assert.deepEqual((find(instance).symbolData as { symbolID: unknown }).symbolID, master.guid)
+    assert.equal(reactions(master).length, 1)
+    const [{ event, actions }] = reactions(master)
+    assert.deepEqual(event, click)
+    assert.equal(actions.length, 1)
+    const [{ transitionDuration, ...action }] = actions
+    assert.equal(Math.round(Number(transitionDuration) * 1000), ms)
+    assert.deepEqual(action, {
+      connectionType: 'INTERNAL_NODE',
+      navigationType: 'SWAP_STATE',
+      transitionNodeID: find(target).guid,
+      transitionType: 'SMART_ANIMATE',
+      easingType: 'INOUT_CUBIC',
+    })
+  }
+  const single = await output(portion(doc, doc.pages, new Set([off.id])))
+  assert.equal(single.find((n) => n.name === 'State=Off')!.prototypeInteractions, undefined)
+})
+
 test('F43 지연과 변형, 외부 링크를 보존하고 부분 범위 밖의 동작만 제외한다', async () => {
   const external = {
     connectionType: 'URL',

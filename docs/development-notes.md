@@ -266,3 +266,15 @@ Figma에서 스타일을 편집해 저장하면 레이어에 이전 글자 크�
 
 - FIG 기기 정보에는 종류 없이 식별자와 크기만 들어오기도 한다. [재생 정보 검사](../tests/figFlow.test.ts)에서 종류가 있는 경우와 없는 경우를 모두 유지한다. [여러 페이지 검사](../tests/fig-roundtrip.test.ts)의 순서는 중첩 섹션의 자식을 부모 트리에서 만나는 순서다.
 - 글꼴 목록이 문서보다 늦게 도착하면 파일 저장 성공과 등록 성공을 구분한다. [두 프로필 검사](../tests/shared-fonts.mjs)에서 파일을 늦게 넣고 문서를 다시 저장하지 않은 채 등록을 재시도한다.
+
+### FIG에서 표시값과 변수 연결이 다를 때
+
+[사본 비교](pdd/delivery.md#0054-편집-검증)에서 Figma의 숫자 입력과 변수 버튼을 구분한다. `variableConsumptionMap`에 별칭이 남아도 `parameterConsumptionMap.entries`가 비어 있으면 연결을 해제한 상태다. 축소 인스턴스는 `uniformScaleFactor`와 자식의 곱셈 수식을 함께 확인한다. `fillPaints`를 생략하면 원본을 상속하고 빈 목록을 쓰면 지운다. [회귀 검사](../tests/figEditing.test.ts)
+
+### 축소 인스턴스의 PNG가 다를 때
+
+[직접 편집 검사](pdd/delivery.md#직접-편집-결과)에서는 인스턴스 안을 선택하기 전에 전체 PNG를 출력한다. 설정 수가 달라지면 같은 선택 순서를 기준본에서 반복한다. 모서리 몇 픽셀만 다르면 원본과 출력의 `derivedSymbolData.size`를 비교한다. 장면을 펼친 뒤에는 같은 배율로 다시 계산돼 파일에 있던 차이가 보이지 않을 수 있다.
+
+### 업데이트 알림 검사에서 BrowserWindow를 찾지 못할 때
+
+[업데이트 알림 검사](../desktop/update-notice.test.mjs)는 `t.mock.module`의 `exports`를 쓴다. Node.js 24.6.0과 25.8.1에서는 Electron 대역을 불러오지 못했다. [배포 검사](../desktop/README.md#업데이트-검사)에서 사용한 24.24.0으로 같은 명령을 실행해 확인한다.

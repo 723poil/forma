@@ -292,3 +292,77 @@ test('F42 권한 거부, 하드 링크, 다운로드 대기, 크기 초과와 �
   assert.deepEqual((await open()).registered, [first.name])
   assert.deepEqual(readFileSync(file), bundle)
 })
+
+test('F42 두 폴더에서 문서와 목록의 도착 순서, 오프라인과 충돌 해소 후 재시도', async () => {
+  const { sender, share, mac, file, index, font } = setup()
+  register(inter, first.name)
+  await share(sender, first)
+  const previous = readFileSync(index)
+  const { doc, revision } = readExisting(sender)
+  doc.name = '수정본'
+  const saved = design(sender).changes.save(doc, revision)
+  assert.equal(saved.fontWarning, undefined)
+  const current = readFileSync(index)
+  const updated = readFileSync(file)
+  assert.notEqual(saved.revision, revision)
+
+  for (const manifestFirst of [true, false]) {
+    const dir = mkdtempSync(join(root, 'receiver-'))
+    const local = join(dir, '문서.forma.json')
+    const manifest = local + '.fonts.json'
+    const fonts = join(dir, 'fonts')
+    const path = join(fonts, first.id)
+    mkdirSync(fonts)
+    writeFileSync(path, inter)
+    writeFileSync(local, manifestFirst ? bundle : updated)
+    writeFileSync(manifest, manifestFirst ? current : previous)
+    const receiver = mac(manifestFirst ? '목록 먼저' : '문서 먼저', local)
+    const allow = { action: 'allow', folderId: digest(dir), enabled: true }
+    assert.match((await sharedFonts(receiver, allow, check)).issues.join(), /리비전/)
+    assert.deepEqual(listFonts(), [])
+    assert.deepEqual(readFileSync(manifest), manifestFirst ? current : previous)
+    assert.deepEqual(readFileSync(local), manifestFirst ? bundle : updated)
+    if (manifestFirst) writeFileSync(local, updated)
+    else writeFileSync(manifest, current)
+
+    async function retry(issue?: RegExp) {
+      const before = listFonts()
+      const result = await sharedFonts(receiver, { action: 'retry' }, check)
+      if (issue) {
+        assert.match(result.issues.join(), issue)
+        assert.deepEqual(result.registered, [])
+        assert.deepEqual(listFonts(), before)
+      } else assert.deepEqual(result.issues, [])
+      assert.deepEqual(readFileSync(local), updated)
+      assert.deepEqual(readFileSync(manifest), current)
+      return result.registered
+    }
+    const pending = join(fonts, '.' + first.id + '.icloud')
+    renameSync(path, pending)
+    await retry(/다운로드/)
+    renameSync(pending, path)
+    if (process.getuid?.() !== 0) {
+      chmodSync(fonts, 0)
+      try {
+        await retry(/권한/)
+      } finally {
+        chmodSync(fonts, 0o700)
+      }
+    }
+    writeFileSync(path, space)
+    await retry(/해시/)
+    assert.deepEqual(readFileSync(path), space)
+    writeFileSync(path, inter)
+    register(space, first.name)
+    await retry(/같은 이름/)
+    unregister(first.name)
+    assert.deepEqual(await retry(), [first.name])
+    assert.deepEqual(await retry(), [])
+    assert.deepEqual(
+      listFonts().map((f) => f.id),
+      [first.id],
+    )
+    assert.deepEqual(readFileSync(path), inter)
+    assert.deepEqual(readFileSync(font), inter)
+  }
+})

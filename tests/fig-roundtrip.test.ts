@@ -81,3 +81,40 @@ test('F43 가상 문서의 5페이지, 32개 섹션과 재생 후보 129개의 �
     doc = await readFig(data, 'Again.fig')
   }
 })
+
+test('F43 점 편집과 저장한 반경의 변수 계산 차이를 구분한다', async () => {
+  const { SceneGraph } = await import('@open-pencil/scene-graph')
+  const { fromFigGraph } = await import('../src/figFile.ts')
+  const { make } = await import('../src/model.ts')
+  const g = new SceneGraph(),
+    set = g.createCollection('Corners')
+  const r = g.createVariable('Radius', 'FLOAT', set.id, 3)
+  g.createNode('POLYGON', g.getPages()[0].id, {
+    cornerRadius: 3,
+    pointCount: 5,
+    boundVariables: { cornerRadius: r.id },
+  })
+  const doc = fromFigGraph(g, 'Shapes.fig')
+  const v = make('path', {
+    w: 10,
+    h: 10,
+    vector: { d: 'M0 0L5 0L10 10Z', w: 10, h: 10, cap: 'butt', join: 'miter', rule: 'nonzero' },
+  })
+  doc.pages[0].children.push(v)
+  const dir = mkdtempSync(join(tmpdir(), 'forma-roundtrip-')),
+    a = join(dir, 'a.fig'),
+    b = join(dir, 'b.fig')
+  writeFileSync(a, await writeFig(doc))
+  doc.pages[0].children[0].radius = 4
+  v.vector!.d = 'M0 0L6 0L10 10Z'
+  writeFileSync(b, await writeFig(doc))
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/fig-roundtrip.mjs', a, a, b, b],
+    { encoding: 'utf8' },
+  )
+  assert.equal(status, 0, stderr)
+  const { stages, comparisons } = JSON.parse(stdout)
+  assert.deepEqual(stages.saved.polygonRadii.examples, [{ path: '1.1', saved: 4, resolved: 3 }])
+  assert.deepEqual(comparisons.result.vectors, { VECTOR: { changedPath: 1 } })
+})

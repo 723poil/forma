@@ -1,0 +1,288 @@
+{
+  "date": "2027-01-02",
+  "figma": "126.13.7",
+  "sampleSha256": "0c67f8d219418756852302c88157867fc21c581dfc30fb92c610b21357a05307",
+  "before": {
+    "Master": {
+      "scale": 1,
+      "corner": 8,
+      "y": 4,
+      "figmaBlur": 6,
+      "formaBlur": 3,
+      "tracking": 0.5,
+      "lineHeight": 24,
+      "bindings": [
+        "letterSpacing",
+        "lineHeight"
+      ],
+      "lineStarts": [
+        0,
+        20
+      ]
+    },
+    "Full": {
+      "scale": 1,
+      "corner": 8,
+      "y": 4,
+      "figmaBlur": 6,
+      "formaBlur": 3,
+      "tracking": 0.5,
+      "lineHeight": 24,
+      "bindings": [
+        "letterSpacing",
+        "lineHeight"
+      ],
+      "lineStarts": [
+        0,
+        20
+      ]
+    },
+    "Small": {
+      "scale": 0.65,
+      "corner": 5.2,
+      "y": 2.6,
+      "figmaBlur": 3.9,
+      "formaBlur": 1.95,
+      "tracking": 0.325,
+      "lineHeight": 15.6,
+      "bindings": [
+        "letterSpacing",
+        "lineHeight"
+      ],
+      "lineStarts": [
+        0,
+        20
+      ]
+    },
+    "Custom": {
+      "scale": 0.65,
+      "corner": 13,
+      "y": 7.8,
+      "figmaBlur": 10.4,
+      "formaBlur": 5.2,
+      "tracking": 0.65,
+      "lineHeight": 18.2,
+      "bindings": [],
+      "lineStarts": null
+    }
+  },
+  "after": {
+    "Master": {
+      "scale": 1,
+      "corner": 16,
+      "y": 10,
+      "figmaBlur": 14,
+      "formaBlur": 7,
+      "tracking": 3,
+      "lineHeight": 32,
+      "bindings": [
+        "letterSpacing",
+        "lineHeight"
+      ],
+      "lineStarts": [
+        0,
+        16,
+        32
+      ]
+    },
+    "Full": {
+      "scale": 1,
+      "corner": 16,
+      "y": 10,
+      "figmaBlur": 14,
+      "formaBlur": 7,
+      "tracking": 3,
+      "lineHeight": 32,
+      "bindings": [
+        "letterSpacing",
+        "lineHeight"
+      ],
+      "lineStarts": [
+        0,
+        16,
+        32
+      ]
+    },
+    "Small": {
+      "scale": 0.65,
+      "corner": 10.4,
+      "y": 6.5,
+      "figmaBlur": 9.1,
+      "formaBlur": 4.55,
+      "tracking": 1.95,
+      "lineHeight": 20.8,
+      "bindings": [
+        "letterSpacing",
+        "lineHeight"
+      ],
+      "lineStarts": [
+        0,
+        16,
+        32
+      ]
+    },
+    "Custom": {
+      "scale": 0.65,
+      "corner": 13,
+      "y": 7.8,
+      "figmaBlur": 10.4,
+      "formaBlur": 5.2,
+      "tracking": 0.65,
+      "lineHeight": 18.2,
+      "bindings": [],
+      "lineStarts": null
+    }
+  },
+  "shapes": {
+    "Point": {
+      "type": "VECTOR",
+      "path": "M0 120L70 0L120 120L60 90L0 120Z",
+      "regions": [
+        [
+          "EVENODD",
+          1
+        ]
+      ]
+    },
+    "Regions": {
+      "type": "VECTOR",
+      "path": "M0 0L58 0L48 120L0 120L0 0ZM72 0L120 0L120 120L72 120L72 0Z",
+      "regions": [
+        [
+          "EVENODD",
+          2
+        ]
+      ]
+    },
+    "Hole": {
+      "type": "VECTOR",
+      "path": "M0 0L120 0L120 120L0 120L0 0ZM30 40L90 30L90 90L30 90L30 40Z",
+      "regions": [
+        [
+          "EVENODD",
+          2
+        ]
+      ]
+    },
+    "Round": {
+      "type": "ROUNDED_RECTANGLE",
+      "corner": 24
+    },
+    "Poly": {
+      "type": "POLYGON",
+      "corner": 3,
+      "count": 5
+    }
+  },
+  "png1x": {
+    "Point": {
+      "width": 120,
+      "height": 120,
+      "bytes": 1572,
+      "sha256": "9f7fc5b2f5bb1dc5bfd94ed18e430d7742ce6c0b65ff9c6c15b9241c194bcfbd",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 0,
+      "differentPixels": 0
+    },
+    "Regions": {
+      "width": 120,
+      "height": 120,
+      "bytes": 723,
+      "sha256": "d6428d42c1b0046126d765ac0b555c7c8fcccf8a420276ff375fde85981075ce",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 0,
+      "differentPixels": 0
+    },
+    "Hole": {
+      "width": 120,
+      "height": 120,
+      "bytes": 535,
+      "sha256": "4f57ab0ccc43a2ee2a33afd88d7062fb062c3e609fbf8d7f1700848b8b08cf0d",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 0,
+      "differentPixels": 0
+    },
+    "Round": {
+      "width": 120,
+      "height": 120,
+      "bytes": 1146,
+      "sha256": "d8637dd2d359a783f87780d5f353b5f9db516115e190c19c194e2372c73d31f4",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 0,
+      "differentPixels": 0
+    },
+    "Poly": {
+      "width": 114,
+      "height": 108,
+      "bytes": 1579,
+      "sha256": "c87e8221ac1e7d9af0fd871503cc27738cc5f3f2df45dbfd0b2d9af6229ec63b",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 0,
+      "differentPixels": 0
+    },
+    "Master": {
+      "width": 208,
+      "height": 260,
+      "bytes": 17021,
+      "sha256": "e34f64ad1820aa427c4953b5a101079a2a70d2c8949df29a34f3ae444fefcf0e",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 0,
+      "differentPixels": 0
+    },
+    "Full": {
+      "width": 208,
+      "height": 260,
+      "bytes": 17021,
+      "sha256": "e34f64ad1820aa427c4953b5a101079a2a70d2c8949df29a34f3ae444fefcf0e",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 0,
+      "differentPixels": 0
+    },
+    "Small": {
+      "width": 136,
+      "height": 169,
+      "bytes": 8822,
+      "sha256": "9f023e5f09c6110d69abd8e04b87785eb13eaaee2a367b896969d96d52915f4c",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 1,
+      "differentPixels": 0
+    },
+    "Custom": {
+      "width": 138,
+      "height": 169,
+      "bytes": 10042,
+      "sha256": "bedb82cb284d4a79687a5377c520bc4e6d5bd272f0253e2b46138e07376e7f58",
+      "identical": true,
+      "differentPixelsAfterRestoringSettingsBeforeFix": 2,
+      "differentPixels": 0
+    }
+  },
+  "afterSelectingScaledChildren": {
+    "remainingExports": [
+      "Point",
+      "Regions",
+      "Hole",
+      "Round",
+      "Poly",
+      "Master",
+      "Full"
+    ],
+    "identicalInBothFiles": true
+  },
+  "largeFile": {
+    "framePathCounts": [
+      5,
+      19,
+      27,
+      54,
+      24
+    ],
+    "sections": 32,
+    "settings": {
+      "png": 44
+    },
+    "geometry": 0,
+    "sceneFieldsWithDifferences": 31,
+    "liveLibraryUpdateTested": false
+  }
+}

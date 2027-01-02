@@ -1,8 +1,10 @@
 // Read-only inventory. A field difference is a lead for inspection, not a verdict.
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { vectorNetworkToSVGPaths } from '@open-pencil/scene-graph/vector-network'
 import { initCodec } from '@open-pencil/kiwi/fig/codec'
-import { materializeFigArchive, parseFigBuffer } from '@open-pencil/fig'
+import { preferParameterBindings } from '../src/figBindings.ts'
+import { materializeDocument, parseFigBuffer } from '@open-pencil/fig'
 
 const files = process.argv.slice(2)
 if (files.length !== 4)
@@ -15,8 +17,7 @@ const increment = (counts, key) => (counts[key] = (counts[key] ?? 0) + 1)
 function inspect(file) {
   const bytes = readFileSync(file)
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
-  const { nodeChanges } = parseFigBuffer(buffer)
-  const { graph } = materializeFigArchive(buffer)
+  const { nodeChanges, blobs, images: assets } = parseFigBuffer(buffer)
   const raw = {},
     records = new Map(),
     types = {},
@@ -27,6 +28,8 @@ function inspect(file) {
     records.set(guid(node.guid), node)
     for (const key of Object.keys(node)) increment(raw, key)
   }
+  preferParameterBindings(nodeChanges)
+  const { graph } = materializeDocument(nodeChanges, blobs, { images: new Map(assets) })
   const paths = new Map()
   function visit(node, path, insideSections) {
     paths.set(node.id, path)
@@ -54,6 +57,17 @@ function inspect(file) {
     .filter((n) => !n.internalOnly)
     .forEach((n, i) => visit(n, String(i + 1), false))
   const images = new Map([...graph.images].map(([id, bytes]) => [id, hash(bytes)]))
+  // A saved literal can disagree with a live binding. Report both without
+  // treating the resolved scene as proof of what Figma displayed.
+  const polygonRadii = { count: 0, examples: [] }
+  for (const { node, path } of layers) {
+    if (node.type !== 'POLYGON') continue
+    const saved = records.get(node.id)?.cornerRadius
+    if (!Number.isFinite(saved) || Math.abs(saved - node.cornerRadius) <= 0.001) continue
+    polygonRadii.count++
+    if (polygonRadii.examples.length < 5)
+      polygonRadii.examples.push({ path, saved, resolved: node.cornerRadius })
+  }
   const referenced = new Set(),
     settings = {}
   for (const { node } of layers) {
@@ -66,6 +80,7 @@ function inspect(file) {
     summary: {
       sha256: hash(bytes),
       pages,
+      polygonRadii,
       types,
       raw,
       sceneFields: [...fields].sort(),
@@ -136,7 +151,8 @@ function compare(a, b) {
       examples: unmatched.slice(0, 5).map((r) => r.path),
     }
   let geometry = 0
-  const checks = {}
+  const checks = {},
+    vectors = {}
   for (const { node: left, path } of a.layers) {
     const right = byPath.get(path)
     if (left.type !== right.type) increment(conversions, left.type + ' → ' + right.type)
@@ -152,6 +168,8 @@ function compare(a, b) {
         left.strokes.some((f) => f.visible !== false) && left.strokeAlign !== right.strokeAlign,
       instanceScale:
         left.type === 'INSTANCE' && Math.abs(left.componentScale - right.componentScale) > 0.001,
+      lineHeightValue:
+        left.type === 'TEXT' && Math.abs(left.lineHeight?.value - right.lineHeight?.value) > 0.001,
       letterSpacingValue:
         left.type === 'TEXT' && Math.abs(left.letterSpacing?.value - right.letterSpacing?.value) > 0.001,
       imageContent: JSON.stringify(imageRefs(left, a)) !== JSON.stringify(imageRefs(right, b)),
@@ -165,6 +183,18 @@ function compare(a, b) {
         JSON.stringify(normalized(left[key], a, key)) === JSON.stringify(normalized(right[key], b, key))
       )
         continue
+      if (key === 'vectorNetwork') {
+        const counts = (vectors[left.type] ??= {})
+        if (!left[key] || !right[key]) increment(counts, left[key] ? 'removed' : 'added')
+        else {
+          // Compare commands separately from how Figma groups subpaths.
+          const a = vectorNetworkToSVGPaths(left[key], 3)
+          const b = vectorNetworkToSVGPaths(right[key], 3)
+          if (a.join('') !== b.join('')) increment(counts, 'changedPath')
+          else if (JSON.stringify(a) !== JSON.stringify(b)) increment(counts, 'regrouped')
+          else increment(counts, 'samePath')
+        }
+      }
       const diff = (fields[key] ??= { count: 0, examples: [] })
       diff.count++
       if (diff.examples.length < 5) diff.examples.push(path)
@@ -175,6 +205,7 @@ function compare(a, b) {
     status: 'compared',
     geometry,
     checks,
+    vectors,
     conversions,
     missingImageBytes: [...a.images.values()].filter((v) => !hashes.has(v)).length,
     fields,

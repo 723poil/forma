@@ -69,6 +69,28 @@ function literal(t: Token, dark = false): VariableDataEntry {
           : { floatValue: Number(t.value) }
   return { value, dataType, resolvedDataType: dataType }
 }
+function scaledAlias(ref: VariableDataEntry, scale: number): VariableDataEntry {
+  if (scale === 1) return ref
+  return {
+    dataType: 'EXPRESSION',
+    resolvedDataType: 'FLOAT',
+    value: {
+      expressionValue: {
+        expressionFunction: 'MULTIPLY',
+        expressionArguments: [literal({ type: 'number', value: scale }), ref],
+      },
+    },
+  }
+}
+
+// Only called on aliases and products created above. An override lives in
+// component coordinates, while Forma references use the placed layer's units.
+export function componentBinding(data: VariableDataEntry, factor: number) {
+  const args = data.value?.expressionValue?.expressionArguments
+  const scale = (args?.[0]?.value?.floatValue ?? 1) / factor
+  return scaledAlias(args?.[1] ?? data, Math.abs(scale - 1) < 1e-6 ? 1 : scale)
+}
+
 function slots(bindings: Bindings = {}, text: boolean) {
   const refs: VariableRefs = {}
   const fields = {
@@ -127,17 +149,7 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
       resolvedDataType: variableType(tokens[key]),
       value: { alias: reference(id, tokens[key].fig) },
     }
-    if (scale === 1) return ref
-    return {
-      dataType: 'EXPRESSION',
-      resolvedDataType: 'FLOAT',
-      value: {
-        expressionValue: {
-          expressionFunction: 'MULTIPLY',
-          expressionArguments: [literal({ type: 'number', value: scale }), ref],
-        },
-      },
-    }
+    return scaledAlias(ref, scale)
   }
   type Group = { id: Guid; name: string; info?: FigCollection; light: Guid; dark?: Guid }
   const groups = new Map<string, Group>()
@@ -242,6 +254,8 @@ export function exportLibrary(doc: Doc, changes: NodeChange[], sample: (l: Layer
           : ref
         const map = (n.variableConsumptionMap ??= {})
         ;(map.entries ??= []).push({ variableField, variableData })
+        // Figma's editor uses the parameter map for the variable controls.
+        n.parameterConsumptionMap = map
       }
     }
   }

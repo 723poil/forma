@@ -2,6 +2,7 @@ import { importFigLayout, exportFigLayout, finishFigLayout } from './figLayout.t
 import { importFigStyle, exportFigStyle, nativeShape, finishFigStyle } from './figAppearance.ts'
 import { componentPlan } from './figComponents.ts'
 import { importFigFlow, exportFigFlow } from './figFlow.ts'
+import { preferParameterBindings } from './figBindings.ts'
 import { exportLibrary } from './figExportLibrary.ts'
 import { hex, importLibrary } from './figLibrary.ts'
 import { geometryPath, glyphs } from './figGeometry.ts'
@@ -27,6 +28,7 @@ import {
 } from '@open-pencil/fig/node-change'
 import { initCodec, encodeMessage, getSchemaBytes, type NodeChange } from '@open-pencil/kiwi/fig/codec'
 import { SceneGraph, type SceneNode, type Fill } from '@open-pencil/scene-graph'
+import { instanceLayerId } from '@open-pencil/scene-graph/instances'
 import { figImages } from './figImages.ts'
 import { fractionalPosition } from '@open-pencil/scene-graph/order-keys'
 import { parseVectorPathData } from '@open-pencil/scene-graph/parse-path'
@@ -565,15 +567,18 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
     n.vectorNetwork &&
     !l.figStyle?.polygon &&
     !l.figStyle?.rounded
-  )
+  ) {
+    // Keep control points at full precision when they fit the v1 path limit.
+    const path = vectorNetworkToSVGPaths(n.vectorNetwork, null).join(' ')
     l.vector = {
-      d: vectorNetworkToSVGPaths(n.vectorNetwork).join(' '),
+      d: path.length <= 65536 ? path : vectorNetworkToSVGPaths(n.vectorNetwork).join(' '),
       w: l.w,
       h: l.h,
       rule: n.vectorNetwork.regions[0]?.windingRule === 'EVENODD' ? 'evenodd' : 'nonzero',
       cap: 'butt',
       join: 'miter',
     }
+  }
   if (type === 'path' && !l.vector && n.fillGeometry?.length) {
     l.vector = {
       d: n.fillGeometry.map((p) => geometryPath(p.commandsBlob)).join(' '),
@@ -586,10 +591,33 @@ function layer(graph: SceneGraph, n: SceneNode, faces: Faces, context: ImportCon
   }
   return l
 }
+// The reader recomputes instance dimensions using a float32 scale. Preserve
+// the saved dimension only within rounding error, never a stale layout cache.
+function restoreInstanceSizes(graph: SceneGraph, records: NodeChange[]) {
+  type Guid = NonNullable<NodeChange['guid']>
+  type Derived = { guidPath?: { guids?: Guid[] }; size?: { x: number; y: number } }
+  const id = (guid: Guid) => guid.sessionID + ':' + guid.localID
+  const dimension = (value: number, saved: number) =>
+    Math.abs(value - saved) <= Math.min(0.0001, value * 2 ** -23) ? saved : value
+  for (const n of records) {
+    if (n.type !== 'INSTANCE' || !n.guid || !n.derivedSymbolData) continue
+    const owner = id(n.guid)
+    if (graph.getNode(owner)?.componentScale === 1) continue
+    for (const { guidPath, size } of n.derivedSymbolData as Derived[]) {
+      if (!size || !guidPath?.guids?.length) continue
+      const child = graph.getNode(instanceLayerId(owner, guidPath.guids.map(id)))
+      if (!child) continue
+      child.width = dimension(child.width, size.x)
+      child.height = dimension(child.height, size.y)
+    }
+  }
+}
+
 export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces = new Map()) {
   checkSize(bytes.byteLength)
   await initCodec()
   const { nodeChanges, blobs, images } = parseFigBuffer(bytes)
+  preferParameterBindings(nodeChanges)
   const deleted = new Set<string>()
   for (const n of nodeChanges) {
     if (n.isSoftDeleted && n.guid && (n.styleType || n.type === 'VARIABLE')) {
@@ -607,6 +635,7 @@ export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces
       radii.set(n.guid.sessionID + ':' + n.guid.localID, radius)
   }
   const { graph } = materializeDocument(nodeChanges, blobs, { images: new Map(images) })
+  restoreInstanceSizes(graph, nodeChanges)
   for (const [id, radius] of radii) {
     const node = graph.getNode(id)
     if (node?.effectStyleId && node.effects[0] && node.effects[0].radius !== radius)
@@ -616,10 +645,10 @@ export async function readFig(bytes: ArrayBuffer, filename: string, faces: Faces
   // reader materializes its value but omits that nested binding on text nodes.
   const assets = new Map([...graph.variables.values()].filter((v) => v.key).map((v) => [v.key, v.id]))
   for (const n of nodeChanges) {
-    if (!n.guid || !n.variableConsumptionMap) continue
+    if (!n.guid) continue
     const node = graph.getNode(n.guid.sessionID + ':' + n.guid.localID)
     if (!node || node.type !== 'TEXT') continue
-    for (const item of n.variableConsumptionMap.entries ?? []) {
+    for (const item of n.parameterConsumptionMap?.entries ?? n.variableConsumptionMap?.entries ?? []) {
       if (item.variableField !== 'FONT_STYLE') continue
       const alias = item.variableData?.value?.fontStyleValue?.asFloat?.value?.alias
       const id = alias?.guid

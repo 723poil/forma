@@ -18,7 +18,8 @@ import { join, resolve } from 'node:path'
 import { pack } from '../application/bundle.ts'
 import { metadata } from '../application/fontMetadata.ts'
 import { make, prepare } from '../src/model.ts'
-import { fontName } from '../src/fontNames.ts'
+import { textKey } from '../src/importedText.ts'
+import { eachText, fontName } from '../src/fontNames.ts'
 const dir = realpathSync(mkdtempSync(join(tmpdir(), 'forma-font-check-')))
 const cloud = join(dir, 'Designs')
 mkdirSync(cloud)
@@ -27,22 +28,68 @@ const appPath = process.argv[2] && resolve(process.argv[2], 'Contents')
 console.log(dir, appPath || 'Chrome')
 const paths = ['dist/inter.woff2', 'dist/space-grotesk.woff2'].map((p) => resolve(p))
 const [first, second] = paths.map((p) => metadata(readFileSync(p)).name)
-const title = make('text', {
-  id: 'title',
-  text: 'Sample heading for a test',
-  font: first,
-  fontSize: 24,
-  w: 160,
-  h: 120,
-  textWrap: 'word',
-  textStyles: [{ start: 0, end: 6, weight: 700 }],
-})
+// Optional private FIG input. Only copy the typography and paths of a numeric
+// label into the temporary document, never the page or the original assets.
+const source = process.env.FORMA_TEST_FIG
+async function numericLabel(path) {
+  const { readFig } = await import('../src/figFile.ts')
+  const face = metadata(readFileSync(paths[0]))
+  const imported = await readFig(
+    Uint8Array.from(readFileSync(path)).buffer,
+    'input.fig',
+    new Map([[first, face]]),
+  )
+  let label
+  eachText(imported, (l) => {
+    if (
+      !label &&
+      l.figText &&
+      l.font === first &&
+      l.weight === 700 &&
+      l.fontSize === 40 &&
+      !l.textStyles &&
+      !l.textWrap &&
+      /^\d{2}$/.test(l.text)
+    )
+      label = l
+  })
+  assert(label, 'Inter Bold 40px 숫자 두 자리의 윤곽이 필요합니다.')
+  const { text, font, fontSize, weight, leading, tracking, align, w, h, figText } = label
+  const layer = make('text', {
+    id: 'title',
+    text,
+    font,
+    fontSize,
+    weight,
+    leading,
+    tracking,
+    align,
+    w,
+    h,
+    figText,
+  })
+  assert.equal(textKey(layer), figText.key)
+  return layer
+}
+const title = source
+  ? await numericLabel(source)
+  : make('text', {
+      id: 'title',
+      text: 'Sample heading for a test',
+      font: first,
+      fontSize: 24,
+      w: 160,
+      h: 120,
+      textWrap: 'word',
+      textStyles: [{ start: 0, end: 6, weight: 700 }],
+    })
+if (!source) title.figText = { key: textKey(title), paths: [{ d: 'M0 0L80 0L80 24L0 24Z' }] }
 const card = make('frame', {
   id: 'card',
   name: 'Card',
   fill: '#ffffff',
   w: 250,
-  h: 140,
+  h: source ? 180 : 140,
   children: [title],
 })
 const extra = make('text', { id: 'extra', text: 'Extra', font: second, x: 310 })
@@ -149,14 +196,7 @@ for (const profile of ['author', 'reader']) {
       assert.equal(list().fonts.length, 1)
       assert.deepEqual(readdirSync(join(cloud, 'fonts')), [list().fonts[0].id])
       assert.equal(list().fonts[0].name, first)
-      const saved = cli(
-        'set',
-        'title',
-        '--text',
-        'Sample heading after editing',
-        '--revision',
-        before.revision,
-      )
+      const saved = cli('set', 'extra', '--text', 'Updated caption', '--revision', before.revision)
       assert.equal(list().revision, saved.revision)
       assert.equal(saved.fontWarning, undefined)
     } else {
@@ -189,6 +229,68 @@ for (const profile of ['author', 'reader']) {
       assert.deepEqual(cli('font-check').missing, [second])
       assert.deepEqual(readFileSync(file), snapshot)
       await page.keyboard.press('Escape')
+      const heading = page.locator('g[data-layer="title"]')
+      assert.deepEqual(cli('get', 'title').figText, title.figText)
+      assert.equal(await heading.locator('path').first().getAttribute('d'), title.figText.paths[0].d)
+      await heading.locator(':scope > rect').dblclick()
+      const input = page.locator('.inline-text textarea')
+      await input.waitFor()
+      await page.keyboard.press('ArrowRight')
+      const suffix = source ? '\nA\n한' : ' after editing'
+      await page.keyboard.insertText(suffix)
+      if (source) {
+        await page.keyboard.press('ArrowLeft')
+        await page.keyboard.press('ArrowLeft')
+        await page.keyboard.press('Shift+ArrowLeft')
+        await page.keyboard.press('Control+b')
+      }
+      const saved = page.waitForResponse((r) => r.request().method() === 'PUT')
+      await page.keyboard.press('Control+Enter')
+      assert.equal((await saved).status(), 200)
+      await page.locator('.saved').filter({ hasText: '이 Mac에 저장됨' }).waitFor({ state: 'attached' })
+      const edited = cli('get', 'title')
+      assert.equal(edited.text, title.text + suffix)
+      assert.equal(edited.figText, undefined)
+      assert.deepEqual(
+        edited.textStyles,
+        source ? [{ start: 3, end: 4, weight: 400 }] : title.textStyles,
+      )
+      assert.deepEqual(cli('font-check').missing, [second])
+      assert.equal(list().revision, cli('font-check').revision)
+      const lines = heading.locator('text > tspan')
+      const expected = await lines.allTextContents()
+      assert(expected.length > 1)
+      await page.reload()
+      await lines.first().waitFor()
+      assert.deepEqual(await lines.allTextContents(), expected)
+      if (source) {
+        assert.deepEqual(expected, [title.text, 'A', '한'])
+        assert.equal(await heading.locator('text').getAttribute('font-weight'), '700')
+        assert.equal(await heading.locator('tspan[font-weight="400"]').textContent(), 'A')
+        await page.evaluate(() => document.fonts.ready)
+        const session = await page.context().newCDPSession(page)
+        await session.send('DOM.enable')
+        await session.send('CSS.enable')
+        const { root } = await session.send('DOM.getDocument')
+        const lineSelector = 'g[data-layer="title"] text > tspan'
+        for (const [selector, family, count] of [
+          [lineSelector + ':nth-child(1)', 'Inter', 2],
+          [lineSelector + ':nth-child(2) > tspan', 'Inter', 1],
+          [lineSelector + ':nth-child(3)', 'Pretendard Variable', 1],
+          ['g[data-layer="extra"] text', 'Pretendard Variable', 'Updated caption'.length],
+        ]) {
+          const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+          const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId })
+          console.log(selector, fonts)
+          assert.deepEqual(
+            fonts.map((f) => [f.familyName, f.isCustomFont, f.glyphCount]),
+            [[family, true, count]],
+          )
+        }
+        await session.detach()
+      } else
+        assert.equal(await heading.locator('tspan[font-weight="700"]').first().textContent(), 'Sample')
+      console.log('reopened', expected)
       const result = cli('export-batch', join(dir, 'output'), '--ids', 'card', '--formats', 'png')
       assert.deepEqual(result.retry, [])
       await btn('내보내기').click()

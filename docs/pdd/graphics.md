@@ -382,3 +382,29 @@ macOS arm64, Node.js 24.6.0, Chrome 159.0.8154.113. [결정](../adr/0051-render-
 2027-01-02, macOS arm64, Node.js 24.6.0, Chrome 159. `node tests/shared-fonts.mjs`를 임시 폴더에서 실행했다. [시안](evidence/fonts/share-design.png)에 새 프레임이 기존 빈 목록과 겹쳐 Y를 1658로 옮겼다. `node --test tests/forma.test.ts` 3개를 통과했다. 브라우저에서 체크박스를 Space로 선택하고 [390 × 465 창](evidence/fonts/share-small.png)에서 스크롤 후 버튼 중앙을 클릭했다. 가로 넘침은 없었다.
 
 작성 프로필에서 등록한 두 파일 중 선택한 Inter 한 개만 복사됐다. CLI로 문구를 수정한 뒤 문서와 목록의 리비전이 일치했다. 다른 프로필에서 파일을 늦게 도착시키자 누락 2개가 유지됐다. **다시 시도**로 1개를 등록했다. 등록 해제 후 문서를 열자 자동으로 다시 등록됐고 한 번 더 열어도 1개였다. 문서 바이트가 바뀌지 않았고 브라우저와 CLI가 출력한 PNG는 8,827바이트로 같았다. 두 Mac의 iCloud 전송, 글자 윤곽이 있는 실제 원본의 편집과 문자별 대체 표시는 확인하지 않았다.
+
+#### 공유 글꼴 등록 후 문구 수정
+
+두 번째 프로필에서 가상 윤곽이 있는 제목을 열고 공유 글꼴을 등록한다. 등록만으로 문서가 바뀌면 안 된다. 문구 끝에 단어를 추가하고 다시 열면 이전 윤곽이 빠지고 첫 여섯 글자의 굵기와 줄바꿈이 유지돼야 한다. 편집기와 CLI에서 같은 프레임을 PNG로 출력해 비교한다. 복사하지 않은 글꼴은 계속 누락으로 표시한다.
+
+2027-01-02, macOS arm64, Node.js 24.6.0, Chrome 159.0.8154.113, 패키지 0.14.11. [두 프로필 검사](../../tests/shared-fonts.mjs)를 `node tests/shared-fonts.mjs`와 `node tests/shared-fonts.mjs desktop/dist/mac-arm64/Forma.app`으로 실행했다. 각 실행마다 새 임시 폴더를 썼다.
+
+- 작성자가 두 글꼴 중 Inter만 복사했다. 수신자가 다운로드 대기 후 다시 시도하고 등록 해제와 재열기를 거쳐도 등록은 1개, 누락은 1개였다. 편집 전까지 문서 바이트와 가상 윤곽이 그대로였다.
+- 제목을 두 번 눌러 끝에 ` after editing`을 붙이고 Control+Enter로 저장했다. 윤곽이 제거됐고 첫 여섯 글자의 굵기 700과 네 줄의 문구가 다시 열어도 같았다. 문서와 목록 리비전이 맞았다. 두 환경에서 각각 편집기와 CLI의 PNG가 10,574바이트로 일치했다.
+- 같은 Mac에서 두 프로필을 사용했다. 실제 윤곽과 문자별 대체 표시는 아래에서 따로 검사했다.
+
+#### 원본 윤곽과 문자별 대체 표시
+
+실제 FIG 사본에서 Inter 굵기 700의 두 자리 숫자와 윤곽만 가져와 임시 문서에 넣는다. 두 번째 프로필에서 등록 후에도 윤곽과 문서 바이트가 같아야 한다. 숫자 아래 두 줄에 A와 한을 추가하고 A만 굵기 400으로 바꾼다. 다시 열어 줄과 굵기, 실제로 그린 서체를 대조한다. A는 Inter, 한은 Pretendard로 그리되 등록 누락에는 공유하지 않은 글꼴만 남아야 한다. 앱과 CLI의 PNG가 같아야 한다. 원본 FIG와 사용자 등록소는 변경하지 않는다.
+
+2027-01-02, macOS 26.5.2 arm64, Node.js 24.6.0, Chrome 159.0.8154.113, Forma 0.14.12 패키지. [두 프로필 검사](../../tests/shared-fonts.mjs)에 [기존 FIG 원본](delivery.md#01411-실제-원본-검증)의 임시 사본 경로를 지정했다. `readFig`로 Inter Bold 40px 두 자리 숫자를 골라 글자와 서식, 윤곽만 옮겼다. 실제 파일은 저장소에 포함하지 않았다.
+
+```sh
+FORMA_TEST_FIG="$SOURCE" node tests/shared-fonts.mjs
+FORMA_TEST_FIG="$SOURCE" node tests/shared-fonts.mjs desktop/dist/mac-arm64/Forma.app
+```
+
+- 공유 허용 전 누락 2개, 등록 후 누락 1개였다. 해제와 두 번의 재열기 후에도 등록은 Inter 1개였고 편집 전 문서와 윤곽 경로가 같았다.
+- 두 줄을 추가하고 A만 선택해 Control+B, Control+Enter를 눌렀다. 기존 윤곽은 제거됐고 다시 열어도 숫자, A, 한의 세 줄과 굵기 700, 400, 700이 유지됐다.
+- 두 환경에서 `CSS.getPlatformFontsForNode`로 실제 사용한 서체를 확인했다. 숫자 2개와 A는 Inter, 한은 Pretendard Variable이었다. 공유하지 않은 Space Grotesk Light 문구는 15자 모두 Pretendard Variable이었다. CLI의 `font-check`에는 Space Grotesk Light만 누락으로 남았다. 이 명령은 등록 여부만 검사한다.
+- 두 편집기와 각 CLI의 PNG 4개가 4,613바이트로 일치했다. SHA-256은 `482195aa0ec0a8781eef5648d9e696ed74e9518dc1f7f56ea49fdaf339433096`이다. 원본 경로 없이 두 검사를 반복했을 때 가상 윤곽 문구는 자동 줄바꿈 4줄, PNG 10,574바이트였다. [두 Mac 간 전송](workspace.md#공유-글꼴의-도착-순서와-복구)은 미검증이다.

@@ -72,6 +72,12 @@ export function syncTree(live: Layer, old: Layer, next: Layer, root = true) {
   ])
   // A detached instance can have exactly the same literal as its master.
   // Compare the source of a value as well as its previously resolved value.
+  // A hidden solid and a cleared paint both have fill = 'none'. Treat
+  // the fallback color and paint stack as a single instance override.
+  if (live.fill !== old.fill || JSON.stringify(live.fills) !== JSON.stringify(old.fills)) {
+    keep.add('fill')
+    keep.add('fills')
+  }
   if (old.bindings)
     for (const [field, token] of Object.entries(old.bindings)) {
       if (live.bindings?.[field as keyof typeof old.bindings] === token) continue

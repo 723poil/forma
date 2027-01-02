@@ -1,0 +1,146 @@
+{
+  "date": "2027-01-02",
+  "figmaDesktop": "126.13.7",
+  "fixture": "fig-variant-0052.fig",
+  "start": "Switch test",
+  "instances": {
+    "Top": "State=Off",
+    "Bottom": "State=On"
+  },
+  "event": "ON_CLICK",
+  "connectionType": "INTERNAL_NODE",
+  "navigationType": "SWAP_STATE",
+  "transitionType": "SMART_ANIMATE",
+  "easingType": "INOUT_CUBIC",
+  "targets": {
+    "State=Off": "State=On",
+    "State=On": "State=Off"
+  },
+  "durationMsByRecord": {
+    "A": {
+      "State=Off": 250,
+      "State=On": 250
+    },
+    "A_saved": {
+      "State=Off": 250,
+      "Top": 250,
+      "State=On": 250,
+      "Bottom": 250
+    },
+    "B": {
+      "State=Off": 250,
+      "State=On": 250
+    },
+    "B_saved": {
+      "State=Off": 250,
+      "Top": 250,
+      "State=On": 250,
+      "Bottom": 250
+    },
+    "A_edited": {
+      "State=Off": 250,
+      "Top": 250,
+      "State=On": 1200,
+      "Bottom": 1200
+    },
+    "C": {
+      "State=Off": 250,
+      "Top": 250,
+      "State=On": 1200,
+      "Bottom": 1200
+    },
+    "C_saved": {
+      "State=Off": 250,
+      "Top": 250,
+      "State=On": 1200,
+      "Bottom": 1200
+    },
+    "C_edited": {
+      "State=Off": 250,
+      "Top": 250,
+      "State=On": 400,
+      "Bottom": 400
+    }
+  },
+  "comparisons": {
+    "figmaOnly": {
+      "geometry": 0,
+      "fields": [
+        "source",
+        "sharedSymbolVersion"
+      ],
+      "checks": {},
+      "conversions": {}
+    },
+    "forma": {
+      "geometry": 0,
+      "fields": [],
+      "checks": {},
+      "conversions": {}
+    },
+    "reopen": {
+      "geometry": 0,
+      "fields": [
+        "source",
+        "sharedSymbolVersion"
+      ],
+      "checks": {},
+      "conversions": {}
+    },
+    "result": {
+      "geometry": 0,
+      "fields": [],
+      "checks": {},
+      "conversions": {}
+    }
+  },
+  "manualPresent": {
+    "files": [
+      "A",
+      "B",
+      "C"
+    ],
+    "order": [
+      "Top",
+      "Bottom"
+    ],
+    "clicks": [
+      "Top",
+      "Bottom",
+      "Top",
+      "Bottom",
+      "Top",
+      "Restart"
+    ],
+    "states": [
+      [
+        "Off",
+        "On"
+      ],
+      [
+        "On",
+        "On"
+      ],
+      [
+        "On",
+        "Off"
+      ],
+      [
+        "Off",
+        "Off"
+      ],
+      [
+        "Off",
+        "On"
+      ],
+      [
+        "On",
+        "On"
+      ],
+      [
+        "Off",
+        "On"
+      ]
+    ]
+  }
+}

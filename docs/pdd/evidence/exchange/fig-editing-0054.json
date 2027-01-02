@@ -1,0 +1,267 @@
+{
+  "date": "2027-01-02",
+  "figma": "126.13.7",
+  "baseline": "fig-roundtrip-01411.json",
+  "stages": {
+    "original": {
+      "frameCandidates": [
+        5,
+        19,
+        27,
+        54,
+        24
+      ],
+      "sections": 32,
+      "settings": {
+        "png": 44
+      },
+      "hiddenFills": 305,
+      "scaledInstances": 51,
+      "hyperlinkRuns": 41,
+      "activeVariables": 69,
+      "activeCodeSyntax": 7,
+      "referenced": 48,
+      "missing": 0,
+      "parameterConsumptionMap": 711,
+      "polygonRadii": {
+        "count": 0,
+        "examples": []
+      }
+    },
+    "baseline": {
+      "frameCandidates": [
+        5,
+        19,
+        27,
+        54,
+        24
+      ],
+      "sections": 32,
+      "settings": {
+        "png": 44
+      },
+      "hiddenFills": 305,
+      "scaledInstances": 51,
+      "hyperlinkRuns": 41,
+      "activeVariables": 69,
+      "activeCodeSyntax": 7,
+      "referenced": 48,
+      "missing": 0,
+      "parameterConsumptionMap": 711,
+      "polygonRadii": {
+        "count": 0,
+        "examples": []
+      }
+    },
+    "output": {
+      "frameCandidates": [
+        5,
+        19,
+        27,
+        54,
+        24
+      ],
+      "sections": 32,
+      "settings": {
+        "png": 44
+      },
+      "hiddenFills": 305,
+      "scaledInstances": 51,
+      "hyperlinkRuns": 41,
+      "activeVariables": 69,
+      "activeCodeSyntax": 7,
+      "referenced": 48,
+      "missing": 0,
+      "parameterConsumptionMap": 711,
+      "polygonRadii": {
+        "count": 0,
+        "examples": []
+      }
+    },
+    "saved": {
+      "frameCandidates": [
+        5,
+        19,
+        27,
+        54,
+        24
+      ],
+      "sections": 32,
+      "settings": {
+        "png": 44
+      },
+      "hiddenFills": 305,
+      "scaledInstances": 51,
+      "hyperlinkRuns": 41,
+      "activeVariables": 69,
+      "activeCodeSyntax": 7,
+      "referenced": 48,
+      "missing": 0,
+      "parameterConsumptionMap": 711,
+      "polygonRadii": {
+        "count": 0,
+        "examples": []
+      }
+    }
+  },
+  "comparisons": {
+    "figmaOnly": {
+      "status": "compared",
+      "geometry": 0,
+      "conversions": {},
+      "checks": {},
+      "fields": {
+        "source": 382
+      }
+    },
+    "forma": {
+      "status": "compared",
+      "geometry": 0,
+      "conversions": {},
+      "checks": {},
+      "fields": {
+        "source": 4523,
+        "fillGeometry": 2275,
+        "pluginData": 5427,
+        "fills": 1476,
+        "derivedLayout": 1849,
+        "boundVariables": 2027,
+        "derivedTextGlyphs": 1849,
+        "styleRuns": 50,
+        "strokeGeometry": 662,
+        "fontWeight": 980,
+        "vectorNetwork": 328,
+        "derivedTextHeight": 409,
+        "effectStyleId": 143,
+        "strokeAlign": 473,
+        "strokeJoin": 1,
+        "strokeWeight": 365,
+        "componentPropertyDefinitions": 2,
+        "sharedSymbolVersion": 55,
+        "variantPropSpecs": 24,
+        "componentId": 73,
+        "deletedFrom": 284,
+        "borderTopWeight": 95,
+        "borderRightWeight": 95,
+        "borderBottomWeight": 95,
+        "borderLeftWeight": 95,
+        "x": 18,
+        "y": 18,
+        "rotation": 18,
+        "strokes": 32,
+        "textStyleId": 320,
+        "letterSpacing": 320
+      }
+    },
+    "reopen": {
+      "status": "compared",
+      "geometry": 0,
+      "conversions": {},
+      "checks": {},
+      "fields": {
+        "source": 3493,
+        "fills": 1003,
+        "derivedLayout": 45,
+        "pluginData": 1950,
+        "derivedTextGlyphs": 45,
+        "styleRuns": 9,
+        "fontWeight": 1,
+        "sharedSymbolVersion": 55
+      }
+    },
+    "result": {
+      "status": "compared",
+      "geometry": 0,
+      "conversions": {},
+      "checks": {},
+      "fields": {
+        "source": 4483,
+        "fillGeometry": 2275,
+        "pluginData": 5427,
+        "boundVariables": 2027,
+        "strokeGeometry": 662,
+        "vectorNetwork": 328,
+        "styleRuns": 41,
+        "derivedLayout": 1804,
+        "derivedTextGlyphs": 1804,
+        "fontWeight": 979,
+        "derivedTextHeight": 409,
+        "effectStyleId": 143,
+        "strokeAlign": 473,
+        "fills": 968,
+        "strokeJoin": 1,
+        "strokeWeight": 365,
+        "componentPropertyDefinitions": 2,
+        "sharedSymbolVersion": 55,
+        "variantPropSpecs": 24,
+        "componentId": 73,
+        "deletedFrom": 284,
+        "borderTopWeight": 95,
+        "borderRightWeight": 95,
+        "borderBottomWeight": 95,
+        "borderLeftWeight": 95,
+        "x": 18,
+        "y": 18,
+        "rotation": 18,
+        "strokes": 32,
+        "textStyleId": 320,
+        "letterSpacing": 320
+      }
+    }
+  },
+  "previousResult": {
+    "checks": {
+      "hiddenFillCount": 11,
+      "lineHeightValue": 18,
+      "letterSpacingValue": 18
+    },
+    "vectors": {
+      "ROUNDED_RECTANGLE": {
+        "removed": 76
+      },
+      "VECTOR": {
+        "changedPath": 207,
+        "samePath": 113
+      },
+      "POLYGON": {
+        "removed": 4
+      }
+    }
+  },
+  "vectors": {
+    "ROUNDED_RECTANGLE": {
+      "removed": 76
+    },
+    "VECTOR": {
+      "regrouped": 112,
+      "samePath": 129,
+      "changedPath": 7
+    },
+    "POLYGON": {
+      "removed": 4
+    }
+  },
+  "vectorCommands": {
+    "differentCommands": 0,
+    "maxCoordinateDelta": 0.000012371991147119843
+  },
+  "present": {
+    "firstExportOrderMatchesBaseline": true,
+    "finalExportPathsMatchFirst": true,
+    "frameCounts": [
+      5,
+      19,
+      27,
+      54,
+      24
+    ]
+  },
+  "png": {
+    "path": "3.2.13",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "bytes": 538514,
+    "identical": true
+  }
+}

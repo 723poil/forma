@@ -5,7 +5,9 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
 import { apply } from '../src/ops.ts'
-import { write } from '../store.ts'
+import { readExisting, write } from '../store.ts'
+import { readFig, writeFig } from '../src/figFile.ts'
+import { connections } from '../src/prototype.ts'
 const dir = mkdtempSync(join(tmpdir(), 'forma-delivery-'))
 const env = {
   ...process.env,
@@ -198,6 +200,37 @@ try {
   assert(!cli('links').links.find((l) => l.source === 'enter').broken)
   assert.deepEqual(errors, [])
   console.log('broken links and undo passed')
+
+  const source = apply({ name: '재생', version: 1, pages: [] }, ops('prototype')).doc
+  const reopened = await readFig((await writeFig(source)).slice().buffer, 'Flow.fig')
+  const { links, start } = connections(reopened)
+  assert.deepEqual(
+    links.map((l) => l.action),
+    ['navigate', 'back', 'overlay', 'overlay', 'close'],
+  )
+  const [login, back, details, more, done] = links
+  await page.goto('about:blank')
+  write(reopened, readExisting(env.FORMA_FILE).revision, env.FORMA_FILE)
+  const saved = raw()
+  await page.goto('http://127.0.0.1:' + env.PORT)
+  await page.getByTitle('미리보기', { exact: true }).click()
+  await scene(start).waitFor()
+  await hit(login.source).click()
+  await scene(login.target).waitFor()
+  await hit(back.source).click()
+  await scene(start).waitFor()
+  await hit(login.source).click()
+  await hit(details.source).click()
+  await hit(more.source).click()
+  await scene(more.target).waitFor()
+  await hit(done.source).click()
+  await scene(more.target).waitFor({ state: 'hidden' })
+  await scene(details.target).waitFor()
+  await key('Escape')
+  await scene(login.target).waitFor()
+  assert.equal(raw(), saved)
+  assert.deepEqual(errors, [])
+  console.log('F43 FIG playback passed')
 } finally {
   await browser?.close()
   server.kill()
