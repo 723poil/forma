@@ -326,3 +326,18 @@ desktop에서 `node release.mjs`, `ruby -c dist/forma.rb`, `hdiutil verify`를 �
 - `node desktop/fig-roundtrip.test.mjs desktop/dist/mac-arm64/Forma.app`에서 중첩 섹션, 기기, 시작점, 클릭 이동과 키보드 복귀, PNG 설정을 확인했다. [공유 글꼴 검사](graphics.md#원본-윤곽과-문자별-대체-표시)도 통과했다. desktop 폴더에서 `node design-source.test.mjs`, `node shared-files.test.mjs dist/mac-arm64/Forma.app`으로 기본 디자인 백업, 연결 해제, 충돌과 재실행을 확인했다.
 - `node --experimental-test-module-mocks --test desktop/update-notice.test.mjs`는 24.6.0과 25.8.1에서 [Electron 대역 로딩](../development-notes.md#업데이트-알림-검사에서-browserwindow를-찾지-못할-때)에 실패했다. Node.js 24.24.0에서 1개 통과했다.
 - `python3.13 desktop/codec_sources.py`, desktop 폴더에서 `node release.mjs "$tap"`, `ruby -c dist/forma.rb` 통과. `hdiutil verify` 후 읽기 전용 DMG의 앱에 `codesign --verify --deep --strict`를 실행하고 빌드와 파일 전체를 대조했다. 버전, 업데이트 내역, 기본 디자인, 편집기와 워커, Figma 플러그인 파일이 일치했다. 임시 폴더 `forma-1412.Bo5S8M7p`에 `unit.log`, `ui.log`, `proof.log`, `desktop-test.log`, `app-font.log`, `fig.log`, `dmg.log`를 남겼다.
+
+#### 0.14.12 공개 배포와 설치
+
+2027-01-02, [소스 9c92d58](https://github.com/723poil/forma/commit/9c92d586de9f7c5d3155981550c90a90824caa43)에서 `bash desktop/publish.sh "$tap" forma-v0.14.12`로 [정식 버전](https://github.com/723poil/homebrew-tap/releases/tag/forma-v0.14.12)을 공개했다. `gh release view`로 공개 상태와 SHA-256을 확인하고 `gh release download`로 내려받은 두 파일을 로컬과 대조했다. [탭 fcb430e](https://github.com/723poil/homebrew-tap/commit/fcb430e462a6adf559fae7924b6b7b4e14fc696c)의 Cask와 업데이트 내역도 `gh api`로 받아 일치함을 확인했다.
+
+| 파일 | SHA-256 |
+| --- | --- |
+| Forma-0.14.12-arm64.dmg | `9de5daebd5c219b758c50768f78e9ad432c46b64842d4b7a1e1988a1c8bbf93b` |
+| Forma-0.14.12-sources.zip | `f537ecd5a1fda2a1ec283778123c35d7a217651fd348d27f230a40c48af65fd0` |
+
+프로젝트 홈에서 0.14.11을 정상 종료하고 백업했다. 공개 DMG를 Homebrew 캐시에 넣고 `brew upgrade --cask 723poil/tap/forma`로 0.14.12를 설치했다. 설치본의 서명과 전체 파일, Homebrew 영수증, CLI 링크를 확인했다. 교체 전후 로컬 문서, 기본 디자인, 연결 정보, 글꼴과 iCloud 문서 4개가 백업과 일치했다.
+
+설치본에서 `FORMA_TEST_FIG="$SOURCE" node tests/shared-fonts.mjs /Applications/Forma.app`, `node desktop/fig-roundtrip.test.mjs /Applications/Forma.app` 통과. 세 줄의 서체와 PNG 4,613바이트가 패키지 검사와 같았다. 실제 프로필로 다시 열어 프로젝트 목록과 **Forma 정보**의 현재 버전 0.14.12, Homebrew 최신 버전 표시를 확인했다. 재실행 뒤 기존 로컬 문서와 iCloud 문서, 기본 디자인, 글꼴과 연결 정보가 백업과 일치했다.
+
+같은 임시 폴더에 `publish.log`, `remote.log`, `brew.log`, `installed-font.log`, `installed-fig.log`를 남겼다. Apple 공증, 두 Mac의 iCloud 전송, 앱 안에서 업데이트 취소와 이전 버전 복구는 확인하지 않았다.
