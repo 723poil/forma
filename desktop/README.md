@@ -35,6 +35,8 @@ Node.js 24.24.0에서 `node --experimental-test-module-mocks --test desktop/upda
 
 ## 새 버전 배포
 
+공개 후 [설치 링크](../README.md#macos-앱-설치)와 [변경 이력](../docs/changes.md)을 갱신한다. 실행 명령, 체크섬과 관측값은 [버전별 배포 검증 기록](../docs/pdd/releases.md)에 남긴다. [F32](../docs/pdd/platform.md#현재-검증-상태)에는 확인한 경로와 남은 검사를 구분한다.
+
 앱의 업데이트 내역에는 `## 새로운 기능`, `## 개선 사항`, `## 오류 수정` 중 필요한 제목만 쓴다. 사용자가 할 수 있는 일이나 해결된 문제를 한 줄에 하나씩 `- `로 적는다. 설치 명령과 배포 절차는 별도 안내로 둔다.
 
 1. [앱 버전](package.json)과 잠금 파일을 함께 올리고 [변경 사항](notes.md)을 작성한다. Electron 변경 시 [FFmpeg 리비전과 패치](licenses/codecs.json), [소스 빌드 안내](licenses/SOURCES.md)를 재검토한다.

@@ -505,7 +505,7 @@ PNG 배율, 접미사, 영역 옵션과 플랫폼별 코드 표기를 지정한 
 
 ### 0.14.11 실제 원본 검증
 
-2027-01-02 한국 시간, macOS arm64, Node.js 24.6.0, [공개 DMG의 Forma 0.14.11](platform.md#01411-공개-배포-확인), Figma Desktop 126.13.7. [기준 측정](#01410-기준-측정)의 원본과 SHA-256이 같은 로컬 사본을 썼다. 원본의 기존 Figma 재저장본은 대조군으로 재사용했다. 두 파일의 집계는 이전 기록과 같았다.
+2027-01-02 한국 시간, macOS arm64, Node.js 24.6.0, [공개 DMG의 Forma 0.14.11](releases.md#01411-공개-배포-확인), Figma Desktop 126.13.7. [기준 측정](#01410-기준-측정)의 원본과 SHA-256이 같은 로컬 사본을 썼다. 원본의 기존 Figma 재저장본은 대조군으로 재사용했다. 두 파일의 집계는 이전 기록과 같았다.
 
 1. 임시 프로필에서 원본을 **Figma에서 가져오기 → 새 문서**로 열었다. 다시 열고 **Figma로 내보내기 → 전체 문서**로 64,388,342바이트를 저장했다. 기존 작업 사본은 사용하지 않았다.
 2. Figma Drafts의 **Import from computer**로 출력을 열고 편집 전에 **Save local copy**로 64,739,149바이트를 저장했다. `node scripts/fig-roundtrip.mjs "$SOURCE" "$BASELINE" "$OUTPUT" "$RESAVED"`의 네 비교가 모두 완료됐다. [비식별 집계와 실제 재생 순서](evidence/exchange/fig-roundtrip-01411.json)에는 문서 이름, 파일 해시, URL, 노드 ID를 제외했다.
